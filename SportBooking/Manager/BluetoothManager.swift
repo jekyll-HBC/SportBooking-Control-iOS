@@ -1,0 +1,339 @@
+//
+//  BluetoothManager.swift
+//  SportBooking
+//
+//  Created by 张龙 on 2024/1/22.
+//
+
+import CoreBluetooth
+import UIKit
+
+extension Notification.Name {
+    static let PeripheralsUpdated = Notification.Name("SportBooking-PeripheralsUpdatedNotification")
+    static let ConnectionUpdated = Notification.Name("SportBooking-ConnectionUpdatedNotification")
+}
+
+struct Peripheral: Equatable {
+    var peripheral: CBPeripheral
+    var rssi: Int
+    
+    static func == (lhs: Peripheral, rhs: Peripheral) -> Bool {
+        return lhs.peripheral.identifier == rhs.peripheral.identifier
+    }
+}
+
+class BluetoothManager: NSObject {
+    static let shared = BluetoothManager()
+    
+    private var centralManager: CBCentralManager!
+    private var peripheralManager: CBPeripheralManager!
+    private let serviceId = "9F07533D-9CE7-44E4-B369-85A45D9F75FF"
+    private let characteristicId = "ECEEC5FC-0AA7-428A-A633-D250DA5D4FEA"
+    private let targetServiceId = "0000FF10-0000-1000-8000-00805F9B34FB"
+    private let targetWriteId = "0000FF11-0000-1000-8000-00805F9B34FB"
+    private var serviceAdded = false
+    
+    private(set) var isCentralPoweredOn = false
+    private(set) var isPeripheralPoweredOn = false
+    private(set) var isScanning = false
+    private(set) var isAdvertising = false
+    private(set) var isConnected = false {
+        didSet {
+            NotificationCenter.default.post(name: .ConnectionUpdated, object: nil)
+        }
+    }
+    
+    var peripherals = [Peripheral]()
+    var selectedPeripheral: Peripheral?
+    
+    func setup() {
+        let options: [String: Any] = [
+            CBCentralManagerOptionShowPowerAlertKey: NSNumber(booleanLiteral: true),
+            CBCentralManagerOptionRestoreIdentifierKey: "SportBooking-Central"
+        ]
+        centralManager = CBCentralManager(delegate: self, queue: nil, options: options)
+    }
+    
+    func startConnect(_ peripheral: Peripheral?) {
+        if let peripheral {
+            peripheral.peripheral.delegate = self
+            centralManager.stopScan()
+            centralManager.connect(peripheral.peripheral, options: nil)
+        }
+    }
+    
+    func stopConnect() {
+        if let selectedPeripheral {
+            centralManager.cancelPeripheralConnection(selectedPeripheral.peripheral)
+        }
+    }
+    
+    func send(message: Data) {
+        guard let peripheral = selectedPeripheral?.peripheral else {
+            return
+        }
+        
+        if let service = peripheral.services?[1], let characteristic = service.characteristics?[1] {
+            peripheral.writeValue(message, for: characteristic, type: .withResponse)
+        }
+    }
+    
+    func startAdvertising() {
+        if peripheralManager.isAdvertising {
+            return
+        }
+        
+        let serviceUUID = CBUUID(string: serviceId)
+        let advertisementData: [String : Any] = [
+            CBAdvertisementDataLocalNameKey: "SportBooking-\(UIDevice.getDeviceName())",
+            CBAdvertisementDataServiceUUIDsKey: [serviceUUID],
+        ]
+        peripheralManager.startAdvertising(advertisementData)
+    }
+    
+    func stopAdvertising() {
+        isAdvertising = false
+        peripheralManager.stopAdvertising()
+    }
+    
+    func addService() {
+        if serviceAdded {
+            return
+        }
+        
+        peripheralManager.removeAllServices()
+        
+        let serviceUUID = CBUUID(string: serviceId)
+        let service = CBMutableService(type: serviceUUID, primary: true)
+        
+        // 添加特征到服务
+        let characteristicUUID = CBUUID(string: characteristicId)
+        let characteristic = CBMutableCharacteristic(
+            type: characteristicUUID,
+            properties: [.read, .write, .notify],
+            value: nil,
+            permissions: [.readable, .writeable]
+        )
+        
+        service.characteristics = [characteristic]
+        
+        // 将服务添加到外设
+        peripheralManager.add(service)
+    }
+    
+    func startScan() {
+        isScanning = true
+        
+        let serviceUUIDs = [CBUUID(string: targetServiceId)]
+        let connectedPeripherals = centralManager.retrieveConnectedPeripherals(withServices: serviceUUIDs)
+        if connectedPeripherals.isEmpty {
+            //            centralManager.scanForPeripherals(withServices: serviceUUIDs, options: nil)
+            centralManager.scanForPeripherals(withServices: nil, options: nil)
+        } else {
+            selectedPeripheral = Peripheral(peripheral: connectedPeripherals[0], rssi: -66)
+            startConnect(selectedPeripheral)
+        }
+    }
+    
+    func stopScan() {
+        isScanning = false
+        centralManager.stopScan()
+    }
+    
+    private func addPeripheral(_ peripheral: Peripheral) {
+        peripherals.append(peripheral)
+        NotificationCenter.default.post(name: .PeripheralsUpdated, object: peripheral)
+    }
+    
+    func clearPeripherals() {
+        peripherals.removeAll()
+        NotificationCenter.default.post(name: .PeripheralsUpdated, object: nil)
+    }
+}
+
+// MARK: - CBCentralManagerDelegate
+
+extension BluetoothManager: CBCentralManagerDelegate {
+    func centralManager(_ central: CBCentralManager, willRestoreState dict: [String : Any]) {
+        print("central willRestoreState: \(dict)")
+    }
+    
+    func centralManagerDidUpdateState(_ central: CBCentralManager) {
+        print("centralManagerDidUpdateState: \(central.state)")
+        isCentralPoweredOn = central.state == .poweredOn
+        if isCentralPoweredOn {
+            let options = [CBPeripheralManagerOptionRestoreIdentifierKey: "SportBooking-Peripheral"]
+            peripheralManager = CBPeripheralManager(delegate: self, queue: nil, options: options)
+        }
+    }
+    
+    func centralManager(_ central: CBCentralManager, didDiscover peripheral: CBPeripheral, advertisementData: [String: Any], rssi RSSI: NSNumber) {
+        if peripheral.name != nil, RSSI.intValue > -85 {
+            let serviceUUIDs = advertisementData["kCBAdvDataServiceUUIDs"] as? [CBUUID] ?? []
+            
+            print("didDiscover peripheral:\n======\n\(peripheral.name!):\(peripheral.identifier.uuidString)\nserviceUUIDs: \(serviceUUIDs.map { $0.uuidString })\nrssi: \(RSSI)\n++++++")
+            let peripheralWithRSSI = Peripheral(peripheral: peripheral, rssi: RSSI.intValue)
+            if !peripherals.contains(peripheralWithRSSI) {
+                addPeripheral(peripheralWithRSSI)
+            }
+        }
+    }
+    
+    func centralManager(_ central: CBCentralManager, didConnect peripheral: CBPeripheral) {
+        print("didConnect: \(peripheral.name ?? ""):\(peripheral.identifier.uuidString)")
+        selectedPeripheral?.peripheral.discoverServices(nil)
+        isConnected = true
+        selectedPeripheral = Peripheral(peripheral: peripheral, rssi: -66)
+        HUD.show(status: .success, subtitle: "连接成功", direction: .horizontal)
+    }
+    
+    func centralManager(_ central: CBCentralManager, connectionEventDidOccur event: CBConnectionEvent, for peripheral: CBPeripheral) {
+        isConnected = event == .peerConnected
+        if isConnected {
+            HUD.show(status: .none, subtitle: "已连接", direction: .horizontal)
+            selectedPeripheral = Peripheral(peripheral: peripheral, rssi: -66)
+        } else {
+            HUD.show(status: .none, subtitle: "已断开连接", direction: .horizontal)
+        }
+    }
+    
+    func centralManager(_ central: CBCentralManager, didDisconnectPeripheral peripheral: CBPeripheral, error: Error?) {
+        if let error {
+            HUD.show(status: .error, subtitle: "断开连接失败，\(error.localizedDescription)", direction: .horizontal)
+        } else {
+            HUD.show(status: .success, subtitle: "断开连接成功", direction: .horizontal)
+            isConnected = false
+        }
+    }
+    
+    func centralManager(_ central: CBCentralManager, didDisconnectPeripheral peripheral: CBPeripheral, timestamp: CFAbsoluteTime, isReconnecting: Bool, error: Error?) {
+        HUD.show(status: .error, subtitle: "已断开连接", direction: .horizontal)
+        isConnected = false
+    }
+    
+    func centralManager(_ central: CBCentralManager, didFailToConnect peripheral: CBPeripheral, error: Error?) {
+        if let error {
+            HUD.show(status: .error, subtitle: "连接失败，\(error.localizedDescription)", direction: .horizontal)
+        } else {
+            isConnected = false
+            DispatchQueue.main.asyncAfter(deadline: .now() + 1) {
+                self.startConnect(self.selectedPeripheral)
+            }
+        }
+    }
+}
+
+// MARK: - CBPeripheralManagerDelegate
+
+extension BluetoothManager: CBPeripheralManagerDelegate {
+    func peripheralManager(_ peripheral: CBPeripheralManager, willRestoreState dict: [String : Any]) {
+        print("peripheral willRestoreState: \(dict)")
+    }
+    
+    func peripheralManagerDidUpdateState(_ peripheral: CBPeripheralManager) {
+        print("peripheralManagerDidUpdateState: \(peripheral.state)")
+        isPeripheralPoweredOn = peripheral.state == .poweredOn
+        if isPeripheralPoweredOn {
+            addService()
+        }
+    }
+    
+    func peripheralManager(_ peripheral: CBPeripheralManager, didAdd service: CBService, error: Error?) {
+        if let error {
+            print("Failed to add service: \(error.localizedDescription)")
+        } else {
+            print("Service added successfully")
+            serviceAdded = true
+            startAdvertising()
+        }
+    }
+    
+    func peripheralManager(_ peripheral: CBPeripheralManager, didReceiveWrite requests: [CBATTRequest]) {
+        let characteristicUUID = CBUUID(string: characteristicId)
+        if let request = requests.first, request.characteristic.uuid == characteristicUUID, let data = request.value {
+            peripheralManager.respond(to: request, withResult: .success)
+            
+            let string = String(data: data, encoding: .utf8)
+            print("didReceiveWrite:\(string)")
+            
+            if OrderManager.shared.selectedSite == nil {
+                HUD.show(status: .error, subtitle: "请先设置本机场地信息")
+                return
+            }
+            
+            let decoder = JSONDecoder()
+            if let playUser = try? decoder.decode(PlayUser.self, from: data) {
+                OrderManager.shared.checkUserOrders(playUser.userId)
+            } else {
+                HUD.show(status: .error, subtitle: "用户信息错误")
+            }
+        } else {
+            HUD.show(status: .error, subtitle: "未收到订单信息")
+        }
+    }
+    
+    func peripheralManagerDidStartAdvertising(_ peripheral: CBPeripheralManager, error: Error?) {
+        if let error = error {
+            print("peripheralManagerDidStartAdvertising: \(error.localizedDescription)")
+            isAdvertising = true
+        } else {
+            print("peripheralManagerDidStartAdvertising successfully")
+        }
+    }
+}
+
+// MARK: - CBPeripheralDelegate
+
+extension BluetoothManager: CBPeripheralDelegate {
+    func peripheral(_ peripheral: CBPeripheral, didDiscoverServices error: Error?) {
+        if let error = error {
+            print("Error discovering services: \(error.localizedDescription)")
+            return
+        }
+        
+        peripheral.services?.forEach({ service in
+            print(service)
+        })
+        
+        peripheral.services?.forEach {
+            selectedPeripheral?.peripheral.discoverCharacteristics(nil, for: $0)
+        }
+    }
+    
+    func peripheral(_ peripheral: CBPeripheral, didDiscoverCharacteristicsFor service: CBService, error: Error?) {
+        print("didDiscoverCharacteristicsFor: \(service)")
+        
+        if let error = error {
+            print("Error discovering characteristics: \(error.localizedDescription)")
+            return
+        }
+        
+        service.characteristics?.forEach({ characteristic in
+            print(peripheral.readValue(for: characteristic))
+        })
+    }
+    
+    func peripheral(_ peripheral: CBPeripheral, didUpdateValueFor characteristic: CBCharacteristic, error: Error?) {
+        print("didUpdateValueFor: \(characteristic)")
+        
+        if let error = error {
+            print("Error updating value for characteristic: \(error.localizedDescription)")
+            return
+        }
+        
+        if let value = characteristic.value {
+            for byte in value {
+                print(String(format: "0x%02X", byte), terminator: " ")
+            }
+        }
+    }
+    
+    func peripheral(_ peripheral: CBPeripheral, didWriteValueFor characteristic: CBCharacteristic, error: Error?) {
+        if let error = error {
+            HUD.show(status: .error, subtitle: "发送失败，\(error.localizedDescription)", direction: .horizontal)
+        } else {
+            HUD.show(status: .success, subtitle: "发送成功", direction: .horizontal)
+            peripheral.readValue(for: characteristic)
+        }
+    }
+}

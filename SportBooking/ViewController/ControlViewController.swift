@@ -1,0 +1,149 @@
+//
+//  ControlViewController.swift
+//  SportBooking
+//
+//  Created by 张龙 on 2024/1/21.
+//
+
+import UIKit
+import SnapKit
+import JXSegmentedView
+
+class ControlViewController: UIViewController {
+    private lazy var connectBarButtonItem = makeBarButtonItem(image: "bolt.fill", action: #selector(actionConnect))
+    private lazy var testBarButtonItem = makeBarButtonItem(image: "ipod", action: #selector(actionTest))
+    private lazy var segmentedControl = makeSegmentedControl()
+    private lazy var listContainerView = makeListContainerView()
+    
+//    private let titles = ["按水平", "按落点", "自定义"]
+    private let titles = ["按落点"]
+
+    // MARK: - Life cycle
+    
+    override func viewDidLoad() {
+        super.viewDidLoad()
+        
+        setup()
+        createUI()
+    }
+    
+    deinit {
+        NotificationCenter.default.removeObserver(self)
+    }
+    
+    // MARK: - Setup
+    
+    private func setup() {
+        title = "发球机"
+        
+        view.backgroundColor = .systemBackground
+        
+        NotificationCenter.default.addObserver(self, selector: #selector(onConnectionUpdated), name: .ConnectionUpdated, object: nil)
+    }
+    
+    // MARK: - Create UI
+    
+    private func createUI() {
+        navigationItem.leftBarButtonItem = connectBarButtonItem
+        navigationItem.rightBarButtonItem = testBarButtonItem
+        
+        navigationItem.titleView = segmentedControl
+        
+        view.addSubview(listContainerView)
+        
+        listContainerView.snp.makeConstraints { make in
+            make.leading.equalTo(0)
+            make.trailing.equalTo(0)
+            make.top.equalTo(view.safeAreaLayoutGuide.snp.top)
+            make.bottom.equalTo(view.safeAreaLayoutGuide.snp.bottom)
+        }
+    }
+    
+    private func makeBarButtonItem(image: String, action: Selector) -> UIBarButtonItem {
+        let barButtonItem = UIBarButtonItem(image: UIImage(systemName: image), style: .plain, target: self, action: action)
+        barButtonItem.tintColor = .systemGreen
+        return barButtonItem
+    }
+    
+    private func makeSegmentedControl() -> UISegmentedControl {
+        let segmentedControl = UISegmentedControl(items: titles)
+        segmentedControl.setTitleTextAttributes([.foregroundColor: UIColor.label], for: .normal)
+        segmentedControl.setTitleTextAttributes([.foregroundColor: UIColor.systemGreen], for: .selected)
+        segmentedControl.selectedSegmentIndex = 0
+        segmentedControl.addTarget(self, action: #selector(actionSelectType), for: .valueChanged)
+        return segmentedControl
+    }
+    
+    private func makeListContainerView() -> JXSegmentedListContainerView {
+        let listContainerView = JXSegmentedListContainerView(dataSource: self)
+        listContainerView.frame = view.bounds
+        listContainerView.contentScrollView().isScrollEnabled = false
+        return listContainerView
+    }
+    
+    // MARK: - Actions
+    
+    @objc private func actionSelectType() {
+        let index = segmentedControl.selectedSegmentIndex
+        listContainerView.didClickSelectedItem(at: index)
+        let contentScrollView = listContainerView.contentScrollView()
+        contentScrollView.setContentOffset(CGPoint(x: CGFloat(index) * contentScrollView.bounds.size.width, y: 0), animated: false)
+    }
+    
+    @objc private func actionConnect() {
+        if BluetoothManager.shared.isConnected {
+            let alert = UIAlertController(title: "提示", message: "是否断开连接？", preferredStyle: .alert)
+            alert.addAction(UIAlertAction(title: "取消", style: .cancel))
+            alert.addAction(UIAlertAction(title: "确定", style: .default, handler: { _ in
+                BluetoothManager.shared.stopConnect()
+            }))
+            present(alert, animated: true)
+        } else {
+            let view = ScannedDevicesView.show()
+            view.connectAction = { [weak self] in
+                self?.connectBarButtonItem.isEnabled = false
+                self?.updateConnectBarButtonItem("bolt.badge.clock.fill")
+                BluetoothManager.shared.startConnect(BluetoothManager.shared.selectedPeripheral)
+            }
+        }
+    }
+    
+    @objc private func actionTest() {
+        let vc = TestControlViewContoller()
+        vc.hidesBottomBarWhenPushed = true
+        navigationController?.pushViewController(vc, animated: true)
+    }
+    
+    // MARK: - Notifications
+    
+    @objc private func onConnectionUpdated() {
+        connectBarButtonItem.isEnabled = true
+        let image = BluetoothManager.shared.isConnected ? "bolt.badge.checkmark.fill" : "bolt.fill"
+        updateConnectBarButtonItem(image)
+    }
+    
+    // MARK: - Private methods
+    
+    private func updateConnectBarButtonItem(_ image: String) {
+        connectBarButtonItem.image = UIImage(systemName: image)
+    }
+}
+
+// MARK: - JXSegmentedListContainerViewDataSource
+
+extension ControlViewController: JXSegmentedListContainerViewDataSource {
+    func numberOfLists(in listContainerView: JXSegmentedListContainerView) -> Int {
+        return titles.count
+    }
+    
+    func listContainerView(_ listContainerView: JXSegmentedListContainerView, initListAt index: Int) -> JXSegmentedListContainerViewListDelegate {
+        return ControlPositionViewController()
+//        if index == 0 {
+//            return ControlLevelsViewController()
+//        } else if index == 1 {
+//            return ControlPositionViewController()
+//        } else {
+//            return ControlCustomViewController()
+//        }
+    }
+}

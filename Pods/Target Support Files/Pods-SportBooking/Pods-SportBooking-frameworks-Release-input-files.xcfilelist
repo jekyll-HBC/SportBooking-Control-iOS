@@ -1,0 +1,5 @@
+${PODS_ROOT}/Target Support Files/Pods-SportBooking/Pods-SportBooking-frameworks.sh
+${BUILT_PRODUCTS_DIR}/Alamofire/Alamofire.framework
+${PODS_ROOT}/EZOpenSDK/dist/EZOpenSDK/dynamicSDK/EZOpenSDKFramework.framework
+${BUILT_PRODUCTS_DIR}/JXSegmentedView/JXSegmentedView.framework
+${BUILT_PRODUCTS_DIR}/SnapKit/SnapKit.framework

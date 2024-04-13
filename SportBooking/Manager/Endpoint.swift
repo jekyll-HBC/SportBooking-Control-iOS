@@ -1,0 +1,200 @@
+//
+//  Endpoint.swift
+//  SportBooking
+//
+//  Created by 张龙 on 2024/2/27.
+//
+
+import Foundation
+import Alamofire
+
+struct CloudFileList: Codable {
+    var fileList = [CloudFile]()
+}
+
+struct CloudFile: Codable {
+    var fileID = ""
+    var tempFileURL = ""
+}
+
+struct Endpoint {
+    static let tokenURL = "https://api.weixin.qq.com/cgi-bin/token"
+    static let tokenGrantType = "client_credential"
+    static let appId = "wxd6e7b94d4fe9bf16"
+    static let secret = "5ca980b3fd55653fa859e2b47108198a"
+    
+    static let cloudfunctionURL = "https://api.weixin.qq.com/tcb/invokecloudfunction"
+    static let cloudEnv = "tt-cloud-3gmp5vxye8a33522"
+    
+    typealias ErrorMsg = String
+    
+    static func getAccessToken(refresh: Bool = false, completion: @escaping (String?, ErrorMsg?) -> Void) {
+        let expiresDate = UserDefaults.standard.object(forKey: "SportBooking-ExpiresDate") as? TimeInterval
+        if refresh || expiresDate == nil || expiresDate! < Date().timeIntervalSince1970 {
+            AF.request(tokenURL, parameters: ["grant_type": tokenGrantType, "appid": appId, "secret": secret]).responseDecodable(of: AccessToken.self) { response in
+                debugPrint("Response: \(response)")
+                switch response.result {
+                case .success(let value):
+                    UserDefaults.standard.set(value.access_token, forKey: "SportBooking-AccessToken")
+                    let expiresDate = Date().timeIntervalSince1970 + value.expires_in
+                    UserDefaults.standard.set(expiresDate, forKey: "SportBooking-ExpiresDate")
+                    completion(value.access_token, nil)
+                case .failure(let error):
+                    completion(nil, "获取 Token 失败，\(error.localizedDescription)")
+                }
+            }
+        } else {
+            let accessToken = UserDefaults.standard.object(forKey: "SportBooking-AccessToken") as? String
+            completion(accessToken!, nil)
+        }
+    }
+    
+    static func getSites(refresh: Bool, completion: @escaping ([Site]?, Site?, ErrorMsg?) -> Void) {
+        if !refresh, let data = UserDefaults.standard.object(forKey: "SportBooking-Sites") as? Data {
+            let decoder = JSONDecoder()
+            let sites = (try? decoder.decode([Site].self, from: data))!
+            let siteData = UserDefaults.standard.object(forKey: "SportBooking-Site") as! Data
+            let site = (try? decoder.decode(Site.self, from: siteData))!
+            completion(sites, site, nil)
+        } else {
+            getAccessToken(refresh: refresh) { accessToken, error in
+                if error != nil {
+                    completion(nil, nil, error)
+                    return
+                }
+                AF.request(cloudfunctionURL(accessToken!, "getPlaceAndSites"), method: .post, parameters: ["placeId": "b6cb41766551f5e700101ff7062c950c"], encoder: JSONParameterEncoder.default).responseDecodable(of: ResponseDecodable.self) { response in
+                    debugPrint("Response: \(response)")
+                    switch response.result {
+                    case .success(let value):
+                        if let jsonData = value.resp_data?.data(using: .utf8) {
+                            let decoder = JSONDecoder()
+                            let placeList = try? decoder.decode(PlaceList.self, from: jsonData)
+                            if let sites = placeList?.list.first?.sites, !sites.isEmpty {
+                                let sorted = sites.sorted { $0.order < $1.order }
+                                let encoder = JSONEncoder()
+                                if let encoded = try? encoder.encode(sorted) {
+                                    UserDefaults.standard.set(encoded, forKey: "SportBooking-Sites")
+                                }
+                                if let encoded = try? encoder.encode(sorted.first) {
+                                    UserDefaults.standard.set(encoded, forKey: "SportBooking-Site")
+                                }
+                                completion(sorted, sorted.first, nil)
+                            } else {
+                                completion(nil, nil, "场地列表为空")
+                            }
+                        } else {
+                            completion(nil, nil, "场地列表数据格式错误")
+                        }
+                    case .failure(let error):
+                        completion(nil, nil, "获取场地列表失败，\(error.localizedDescription)")
+                    }
+                }
+            }
+        }
+    }
+    
+    static func getLevels(completion: @escaping ([Level]?, ErrorMsg?) -> Void) {
+        getAccessToken() { accessToken, error in
+            if error != nil {
+                completion(nil, error)
+                return
+            }
+            AF.request(cloudfunctionURL(accessToken!, "getLevelList"), method: .post).responseDecodable(of: ResponseDecodable.self) { response in
+                debugPrint("Response: \(response)")
+                switch response.result {
+                case .success(let value):
+                    if let jsonData = value.resp_data?.data(using: .utf8) {
+                        let decoder = JSONDecoder()
+                        let levelList = try? decoder.decode(LevelList.self, from: jsonData)
+                        if let levels = levelList?.data, !levels.isEmpty {
+                            let sorted = levels.sorted { $0.order < $1.order }
+                            completion(sorted, nil)
+                        } else {
+                            completion(nil, "水平列表为空")
+                        }
+                    } else {
+                        completion(nil, "水平列表数据格式错误")
+                    }
+                case .failure(let error):
+                    completion(nil, "获取水平列表失败，\(error.localizedDescription)")
+                }
+            }
+        }
+    }
+    
+    static func getTempFileURL(fileList: [String], completion: @escaping ([CloudFile]?, ErrorMsg?) -> Void) {
+        getAccessToken() { accessToken, error in
+            if error != nil {
+                completion(nil, error)
+                return
+            }
+            AF.request(cloudfunctionURL(accessToken!, "getTempFileURL"), method: .post, parameters: ["fileList": fileList], encoder: JSONParameterEncoder.default).responseDecodable(of: ResponseDecodable.self) { response in
+                debugPrint("Response: \(response)")
+                switch response.result {
+                case .success(let value):
+                    if let jsonData = value.resp_data?.data(using: .utf8) {
+                        let decoder = JSONDecoder()
+                        let fileList = try? decoder.decode(CloudFileList.self, from: jsonData)
+                        if let files = fileList?.fileList, !files.isEmpty {
+                            completion(files, nil)
+                        } else {
+                            completion(nil, "文件列表为空")
+                        }
+                    } else {
+                        completion(nil, "文件列表数据格式错误")
+                    }
+                case .failure(let error):
+                    completion(nil, "获取文件列表失败，\(error.localizedDescription)")
+                }
+            }
+        }
+    }
+    
+    static func getUserOrderList(userId: String, completion: @escaping (Data?, ErrorMsg?) -> Void) {
+        getAccessToken() { accessToken, error in
+            if error != nil {
+                completion(nil, error)
+                return
+            }
+            AF.request(cloudfunctionURL(accessToken!, "getUserOrderList"), method: .post, parameters: ["userId": userId], encoder: JSONParameterEncoder.default).responseDecodable(of: ResponseDecodable.self) { response in
+                debugPrint("Response: \(response)")
+                switch response.result {
+                case .success(let value):
+                    if let jsonData = value.resp_data?.data(using: .utf8) {
+                        completion(jsonData, nil)
+                    } else {
+                        completion(nil, "订单列表数据格式错误")
+                    }
+                case .failure(let error):
+                    completion(nil, "获取订单列表失败，\(error.localizedDescription)")
+                }
+            }
+        }
+    }
+    
+    static func getOrderDetail(orderId: String, completion: @escaping (Data?, ErrorMsg?) -> Void) {
+        getAccessToken() { accessToken, error in
+            if error != nil {
+                completion(nil, error)
+                return
+            }
+            AF.request(cloudfunctionURL(accessToken!, "getOrderDetail"), method: .post, parameters: ["_id": orderId], encoder: JSONParameterEncoder.default).responseDecodable(of: ResponseDecodable.self) { response in
+                debugPrint("Response: \(response)")
+                switch response.result {
+                case .success(let value):
+                    if let jsonData = value.resp_data?.data(using: .utf8) {
+                        completion(jsonData, nil)
+                    } else {
+                        completion(nil, "订单数据格式错误")
+                    }
+                case .failure(let error):
+                    completion(nil, "获取订单失败，\(error.localizedDescription)")
+                }
+            }
+        }
+    }
+    
+    private static func cloudfunctionURL(_ accessToken: String, _ name: String) -> String {
+        return "\(cloudfunctionURL)?access_token=\(accessToken)&env=\(cloudEnv)&name=\(name)"
+    }
+}

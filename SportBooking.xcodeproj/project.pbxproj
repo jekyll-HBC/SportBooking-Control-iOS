@@ -7,23 +7,115 @@
 	objects = {
 
 /* Begin PBXBuildFile section */
+		4DCDC696A399AD3C4CD8BD06 /* Pods_SportBooking.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 37EA77F83B34BD2DE58D7604 /* Pods_SportBooking.framework */; };
+		E41191762B610B2E00F676C4 /* Modes.swift in Sources */ = {isa = PBXBuildFile; fileRef = E411916D2B610B2E00F676C4 /* Modes.swift */; };
+		E41191772B610B2E00F676C4 /* CGPath+Extensions.swift in Sources */ = {isa = PBXBuildFile; fileRef = E411916E2B610B2E00F676C4 /* CGPath+Extensions.swift */; };
+		E41191782B610B2E00F676C4 /* PlayButton.swift in Sources */ = {isa = PBXBuildFile; fileRef = E411916F2B610B2E00F676C4 /* PlayButton.swift */; };
+		E41191792B610B2E00F676C4 /* AnimationGroup.swift in Sources */ = {isa = PBXBuildFile; fileRef = E41191702B610B2E00F676C4 /* AnimationGroup.swift */; };
+		E411917A2B610B2E00F676C4 /* CA+Extensions.swift in Sources */ = {isa = PBXBuildFile; fileRef = E41191712B610B2E00F676C4 /* CA+Extensions.swift */; };
+		E411917B2B610B2E00F676C4 /* AnimationKeys.swift in Sources */ = {isa = PBXBuildFile; fileRef = E41191722B610B2E00F676C4 /* AnimationKeys.swift */; };
+		E411917C2B610B2E00F676C4 /* AnimationStates.swift in Sources */ = {isa = PBXBuildFile; fileRef = E41191732B610B2E00F676C4 /* AnimationStates.swift */; };
+		E411917D2B610B2E00F676C4 /* PlayButton+tvOS.swift in Sources */ = {isa = PBXBuildFile; fileRef = E41191742B610B2E00F676C4 /* PlayButton+tvOS.swift */; };
+		E411917E2B610B2E00F676C4 /* PlayButtonPreviews.swift in Sources */ = {isa = PBXBuildFile; fileRef = E41191752B610B2E00F676C4 /* PlayButtonPreviews.swift */; };
+		E42C4A6E2B87219600A79DE7 /* ControlLevelsViewController.swift in Sources */ = {isa = PBXBuildFile; fileRef = E42C4A6D2B87219600A79DE7 /* ControlLevelsViewController.swift */; };
+		E42C4A702B8721E100A79DE7 /* ControlPositionViewController.swift in Sources */ = {isa = PBXBuildFile; fileRef = E42C4A6F2B8721E100A79DE7 /* ControlPositionViewController.swift */; };
+		E44F138F2B8869A900305AFF /* ControlLevelViewController.swift in Sources */ = {isa = PBXBuildFile; fileRef = E44F138E2B8869A900305AFF /* ControlLevelViewController.swift */; };
+		E44F13912B886EA000305AFF /* ActionsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = E44F13902B886EA000305AFF /* ActionsView.swift */; };
+		E44F13942B88874800305AFF /* Popup.swift in Sources */ = {isa = PBXBuildFile; fileRef = E44F13932B88874800305AFF /* Popup.swift */; };
+		E44F13962B889BB000305AFF /* TeachView.swift in Sources */ = {isa = PBXBuildFile; fileRef = E44F13952B889BB000305AFF /* TeachView.swift */; };
+		E44F13982B889E5F00305AFF /* TeachTextView.swift in Sources */ = {isa = PBXBuildFile; fileRef = E44F13972B889E5F00305AFF /* TeachTextView.swift */; };
+		E44F139A2B889E6C00305AFF /* TeachVideoView.swift in Sources */ = {isa = PBXBuildFile; fileRef = E44F13992B889E6C00305AFF /* TeachVideoView.swift */; };
+		E44F139D2B88A18F00305AFF /* RadioButton.swift in Sources */ = {isa = PBXBuildFile; fileRef = E44F139C2B88A18F00305AFF /* RadioButton.swift */; };
 		E45E17772B5D2C60002E3D00 /* AppDelegate.swift in Sources */ = {isa = PBXBuildFile; fileRef = E45E17762B5D2C60002E3D00 /* AppDelegate.swift */; };
-		E45E17792B5D2C60002E3D00 /* SceneDelegate.swift in Sources */ = {isa = PBXBuildFile; fileRef = E45E17782B5D2C60002E3D00 /* SceneDelegate.swift */; };
-		E45E177B2B5D2C60002E3D00 /* ViewController.swift in Sources */ = {isa = PBXBuildFile; fileRef = E45E177A2B5D2C60002E3D00 /* ViewController.swift */; };
-		E45E177E2B5D2C60002E3D00 /* Main.storyboard in Resources */ = {isa = PBXBuildFile; fileRef = E45E177C2B5D2C60002E3D00 /* Main.storyboard */; };
+		E45E177B2B5D2C60002E3D00 /* ControlViewController.swift in Sources */ = {isa = PBXBuildFile; fileRef = E45E177A2B5D2C60002E3D00 /* ControlViewController.swift */; };
 		E45E17802B5D2C61002E3D00 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = E45E177F2B5D2C61002E3D00 /* Assets.xcassets */; };
 		E45E17832B5D2C61002E3D00 /* LaunchScreen.storyboard in Resources */ = {isa = PBXBuildFile; fileRef = E45E17812B5D2C61002E3D00 /* LaunchScreen.storyboard */; };
+		E46025202BA30F64009FF0C3 /* finish_tip.mp3 in Resources */ = {isa = PBXBuildFile; fileRef = E460251F2BA30F64009FF0C3 /* finish_tip.mp3 */; };
+		E48456852B5E282400662F9E /* OrderManager.swift in Sources */ = {isa = PBXBuildFile; fileRef = E48456842B5E282400662F9E /* OrderManager.swift */; };
+		E48456872B5E287700662F9E /* BookingOrder.swift in Sources */ = {isa = PBXBuildFile; fileRef = E48456862B5E287700662F9E /* BookingOrder.swift */; };
+		E484568A2B5E368300662F9E /* BluetoothManager.swift in Sources */ = {isa = PBXBuildFile; fileRef = E48456892B5E368300662F9E /* BluetoothManager.swift */; };
+		E484568D2B5E404C00662F9E /* Device.swift in Sources */ = {isa = PBXBuildFile; fileRef = E484568C2B5E404C00662F9E /* Device.swift */; };
+		E48456932B5E460D00662F9E /* HUDView.swift in Sources */ = {isa = PBXBuildFile; fileRef = E484568F2B5E460D00662F9E /* HUDView.swift */; };
+		E48456942B5E460D00662F9E /* HUD.swift in Sources */ = {isa = PBXBuildFile; fileRef = E48456902B5E460D00662F9E /* HUD.swift */; };
+		E48456952B5E460D00662F9E /* HUD.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = E48456912B5E460D00662F9E /* HUD.xcassets */; };
+		E48456962B5E460D00662F9E /* HUD+Extension.swift in Sources */ = {isa = PBXBuildFile; fileRef = E48456922B5E460D00662F9E /* HUD+Extension.swift */; };
+		E48456992B5E4B7200662F9E /* ProgressView.swift in Sources */ = {isa = PBXBuildFile; fileRef = E48456982B5E4B7200662F9E /* ProgressView.swift */; };
+		E4B451362B5E0CE20013E834 /* LoginViewController.swift in Sources */ = {isa = PBXBuildFile; fileRef = E4B451352B5E0CE20013E834 /* LoginViewController.swift */; };
+		E4B451392B5E0D0D0013E834 /* VideosViewController.swift in Sources */ = {isa = PBXBuildFile; fileRef = E4B451382B5E0D0D0013E834 /* VideosViewController.swift */; };
+		E4B6A9CA2B8E07080093B439 /* Level.swift in Sources */ = {isa = PBXBuildFile; fileRef = E4B6A9C92B8E07080093B439 /* Level.swift */; };
+		E4B6A9CC2B8E08C80093B439 /* Endpoint.swift in Sources */ = {isa = PBXBuildFile; fileRef = E4B6A9CB2B8E08C80093B439 /* Endpoint.swift */; };
+		E4B6A9CE2B8F0E4C0093B439 /* WebViewController.swift in Sources */ = {isa = PBXBuildFile; fileRef = E4B6A9CD2B8F0E4C0093B439 /* WebViewController.swift */; };
+		E4B6A9D02B8F172B0093B439 /* View.swift in Sources */ = {isa = PBXBuildFile; fileRef = E4B6A9CF2B8F172B0093B439 /* View.swift */; };
+		E4B81E972B5FB857003BFF2B /* ScannedDevicesView.swift in Sources */ = {isa = PBXBuildFile; fileRef = E4B81E962B5FB857003BFF2B /* ScannedDevicesView.swift */; };
+		E4DC7AB92B6CD48000A97B4D /* ScanResultViewController.swift in Sources */ = {isa = PBXBuildFile; fileRef = E4DC7AB82B6CD48000A97B4D /* ScanResultViewController.swift */; };
+		E4DC7ABB2B6E5C4800A97B4D /* HelpViewController.swift in Sources */ = {isa = PBXBuildFile; fileRef = E4DC7ABA2B6E5C4800A97B4D /* HelpViewController.swift */; };
+		E4DC7ABD2B6E5E1900A97B4D /* TestControlViewContoller.swift in Sources */ = {isa = PBXBuildFile; fileRef = E4DC7ABC2B6E5E1900A97B4D /* TestControlViewContoller.swift */; };
+		E4E2A2BB2B5FF887006EBEA3 /* PositionsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = E4E2A2BA2B5FF887006EBEA3 /* PositionsView.swift */; };
+		E4E2A2BD2B5FF89C006EBEA3 /* SelectedBallsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = E4E2A2BC2B5FF89C006EBEA3 /* SelectedBallsView.swift */; };
+		E4E2A2C12B5FF8B8006EBEA3 /* ControlView.swift in Sources */ = {isa = PBXBuildFile; fileRef = E4E2A2C02B5FF8B8006EBEA3 /* ControlView.swift */; };
+		E4E552612B63D56E0045F50E /* ScanQrcodeViewController.swift in Sources */ = {isa = PBXBuildFile; fileRef = E4E552602B63D56E0045F50E /* ScanQrcodeViewController.swift */; };
+		E4EC446A2B635094005F83C4 /* Control.swift in Sources */ = {isa = PBXBuildFile; fileRef = E4EC44692B635094005F83C4 /* Control.swift */; };
+		E4FC0D762B8F30FD008533EC /* NavigationController.swift in Sources */ = {isa = PBXBuildFile; fileRef = E4FC0D752B8F30FD008533EC /* NavigationController.swift */; };
+		E4FC0D782B8F3CF6008533EC /* ControlCustomViewController.swift in Sources */ = {isa = PBXBuildFile; fileRef = E4FC0D772B8F3CF6008533EC /* ControlCustomViewController.swift */; };
+		E4FC0D7A2B918647008533EC /* CourtView.swift in Sources */ = {isa = PBXBuildFile; fileRef = E4FC0D792B918647008533EC /* CourtView.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXFileReference section */
+		37EA77F83B34BD2DE58D7604 /* Pods_SportBooking.framework */ = {isa = PBXFileReference; explicitFileType = wrapper.framework; includeInIndex = 0; path = Pods_SportBooking.framework; sourceTree = BUILT_PRODUCTS_DIR; };
+		8A8C7529C69DD693B8A7E666 /* Pods-SportBooking.debug.xcconfig */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.xcconfig; name = "Pods-SportBooking.debug.xcconfig"; path = "Target Support Files/Pods-SportBooking/Pods-SportBooking.debug.xcconfig"; sourceTree = "<group>"; };
+		DE553E8332A2866AF78EDB01 /* Pods-SportBooking.release.xcconfig */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.xcconfig; name = "Pods-SportBooking.release.xcconfig"; path = "Target Support Files/Pods-SportBooking/Pods-SportBooking.release.xcconfig"; sourceTree = "<group>"; };
+		E411916D2B610B2E00F676C4 /* Modes.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = Modes.swift; sourceTree = "<group>"; };
+		E411916E2B610B2E00F676C4 /* CGPath+Extensions.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = "CGPath+Extensions.swift"; sourceTree = "<group>"; };
+		E411916F2B610B2E00F676C4 /* PlayButton.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = PlayButton.swift; sourceTree = "<group>"; };
+		E41191702B610B2E00F676C4 /* AnimationGroup.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = AnimationGroup.swift; sourceTree = "<group>"; };
+		E41191712B610B2E00F676C4 /* CA+Extensions.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = "CA+Extensions.swift"; sourceTree = "<group>"; };
+		E41191722B610B2E00F676C4 /* AnimationKeys.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = AnimationKeys.swift; sourceTree = "<group>"; };
+		E41191732B610B2E00F676C4 /* AnimationStates.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = AnimationStates.swift; sourceTree = "<group>"; };
+		E41191742B610B2E00F676C4 /* PlayButton+tvOS.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = "PlayButton+tvOS.swift"; sourceTree = "<group>"; };
+		E41191752B610B2E00F676C4 /* PlayButtonPreviews.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = PlayButtonPreviews.swift; sourceTree = "<group>"; };
+		E42C4A6D2B87219600A79DE7 /* ControlLevelsViewController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ControlLevelsViewController.swift; sourceTree = "<group>"; };
+		E42C4A6F2B8721E100A79DE7 /* ControlPositionViewController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ControlPositionViewController.swift; sourceTree = "<group>"; };
+		E44F138E2B8869A900305AFF /* ControlLevelViewController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ControlLevelViewController.swift; sourceTree = "<group>"; };
+		E44F13902B886EA000305AFF /* ActionsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ActionsView.swift; sourceTree = "<group>"; };
+		E44F13932B88874800305AFF /* Popup.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Popup.swift; sourceTree = "<group>"; };
+		E44F13952B889BB000305AFF /* TeachView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TeachView.swift; sourceTree = "<group>"; };
+		E44F13972B889E5F00305AFF /* TeachTextView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TeachTextView.swift; sourceTree = "<group>"; };
+		E44F13992B889E6C00305AFF /* TeachVideoView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TeachVideoView.swift; sourceTree = "<group>"; };
+		E44F139C2B88A18F00305AFF /* RadioButton.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RadioButton.swift; sourceTree = "<group>"; };
 		E45E17732B5D2C60002E3D00 /* SportBooking.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = SportBooking.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		E45E17762B5D2C60002E3D00 /* AppDelegate.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppDelegate.swift; sourceTree = "<group>"; };
-		E45E17782B5D2C60002E3D00 /* SceneDelegate.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SceneDelegate.swift; sourceTree = "<group>"; };
-		E45E177A2B5D2C60002E3D00 /* ViewController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ViewController.swift; sourceTree = "<group>"; };
-		E45E177D2B5D2C60002E3D00 /* Base */ = {isa = PBXFileReference; lastKnownFileType = file.storyboard; name = Base; path = Base.lproj/Main.storyboard; sourceTree = "<group>"; };
+		E45E177A2B5D2C60002E3D00 /* ControlViewController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ControlViewController.swift; sourceTree = "<group>"; };
 		E45E177F2B5D2C61002E3D00 /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
 		E45E17822B5D2C61002E3D00 /* Base */ = {isa = PBXFileReference; lastKnownFileType = file.storyboard; name = Base; path = Base.lproj/LaunchScreen.storyboard; sourceTree = "<group>"; };
 		E45E17842B5D2C61002E3D00 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
+		E460251F2BA30F64009FF0C3 /* finish_tip.mp3 */ = {isa = PBXFileReference; lastKnownFileType = audio.mp3; path = finish_tip.mp3; sourceTree = "<group>"; };
+		E48456842B5E282400662F9E /* OrderManager.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OrderManager.swift; sourceTree = "<group>"; };
+		E48456862B5E287700662F9E /* BookingOrder.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BookingOrder.swift; sourceTree = "<group>"; };
+		E48456892B5E368300662F9E /* BluetoothManager.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BluetoothManager.swift; sourceTree = "<group>"; };
+		E484568C2B5E404C00662F9E /* Device.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Device.swift; sourceTree = "<group>"; };
+		E484568F2B5E460D00662F9E /* HUDView.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = HUDView.swift; sourceTree = "<group>"; };
+		E48456902B5E460D00662F9E /* HUD.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = HUD.swift; sourceTree = "<group>"; };
+		E48456912B5E460D00662F9E /* HUD.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = HUD.xcassets; sourceTree = "<group>"; };
+		E48456922B5E460D00662F9E /* HUD+Extension.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = "HUD+Extension.swift"; sourceTree = "<group>"; };
+		E48456982B5E4B7200662F9E /* ProgressView.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = ProgressView.swift; sourceTree = "<group>"; };
+		E4B451352B5E0CE20013E834 /* LoginViewController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LoginViewController.swift; sourceTree = "<group>"; };
+		E4B451382B5E0D0D0013E834 /* VideosViewController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = VideosViewController.swift; sourceTree = "<group>"; };
+		E4B6A9C92B8E07080093B439 /* Level.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Level.swift; sourceTree = "<group>"; };
+		E4B6A9CB2B8E08C80093B439 /* Endpoint.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Endpoint.swift; sourceTree = "<group>"; };
+		E4B6A9CD2B8F0E4C0093B439 /* WebViewController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WebViewController.swift; sourceTree = "<group>"; };
+		E4B6A9CF2B8F172B0093B439 /* View.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = View.swift; sourceTree = "<group>"; };
+		E4B81E962B5FB857003BFF2B /* ScannedDevicesView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ScannedDevicesView.swift; sourceTree = "<group>"; };
+		E4DC7AB82B6CD48000A97B4D /* ScanResultViewController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ScanResultViewController.swift; sourceTree = "<group>"; };
+		E4DC7ABA2B6E5C4800A97B4D /* HelpViewController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HelpViewController.swift; sourceTree = "<group>"; };
+		E4DC7ABC2B6E5E1900A97B4D /* TestControlViewContoller.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TestControlViewContoller.swift; sourceTree = "<group>"; };
+		E4E2A2BA2B5FF887006EBEA3 /* PositionsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PositionsView.swift; sourceTree = "<group>"; };
+		E4E2A2BC2B5FF89C006EBEA3 /* SelectedBallsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SelectedBallsView.swift; sourceTree = "<group>"; };
+		E4E2A2C02B5FF8B8006EBEA3 /* ControlView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ControlView.swift; sourceTree = "<group>"; };
+		E4E552602B63D56E0045F50E /* ScanQrcodeViewController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ScanQrcodeViewController.swift; sourceTree = "<group>"; };
+		E4EC44692B635094005F83C4 /* Control.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Control.swift; sourceTree = "<group>"; };
+		E4FC0D752B8F30FD008533EC /* NavigationController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NavigationController.swift; sourceTree = "<group>"; };
+		E4FC0D772B8F3CF6008533EC /* ControlCustomViewController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ControlCustomViewController.swift; sourceTree = "<group>"; };
+		E4FC0D792B918647008533EC /* CourtView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CourtView.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -31,17 +123,77 @@
 			isa = PBXFrameworksBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				4DCDC696A399AD3C4CD8BD06 /* Pods_SportBooking.framework in Frameworks */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
 /* End PBXFrameworksBuildPhase section */
 
 /* Begin PBXGroup section */
+		AC6802323C011F9584BF3F99 /* Pods */ = {
+			isa = PBXGroup;
+			children = (
+				8A8C7529C69DD693B8A7E666 /* Pods-SportBooking.debug.xcconfig */,
+				DE553E8332A2866AF78EDB01 /* Pods-SportBooking.release.xcconfig */,
+			);
+			path = Pods;
+			sourceTree = "<group>";
+		};
+		B5AAD0831044ED6125567F93 /* Frameworks */ = {
+			isa = PBXGroup;
+			children = (
+				37EA77F83B34BD2DE58D7604 /* Pods_SportBooking.framework */,
+			);
+			name = Frameworks;
+			sourceTree = "<group>";
+		};
+		E411916C2B610B2E00F676C4 /* PlayButton */ = {
+			isa = PBXGroup;
+			children = (
+				E411916D2B610B2E00F676C4 /* Modes.swift */,
+				E411916E2B610B2E00F676C4 /* CGPath+Extensions.swift */,
+				E411916F2B610B2E00F676C4 /* PlayButton.swift */,
+				E41191702B610B2E00F676C4 /* AnimationGroup.swift */,
+				E41191712B610B2E00F676C4 /* CA+Extensions.swift */,
+				E41191722B610B2E00F676C4 /* AnimationKeys.swift */,
+				E41191732B610B2E00F676C4 /* AnimationStates.swift */,
+				E41191742B610B2E00F676C4 /* PlayButton+tvOS.swift */,
+				E41191752B610B2E00F676C4 /* PlayButtonPreviews.swift */,
+			);
+			path = PlayButton;
+			sourceTree = "<group>";
+		};
+		E44F13922B88872700305AFF /* Popup */ = {
+			isa = PBXGroup;
+			children = (
+				E44F13932B88874800305AFF /* Popup.swift */,
+			);
+			path = Popup;
+			sourceTree = "<group>";
+		};
+		E44F139B2B88A18400305AFF /* RadioButton */ = {
+			isa = PBXGroup;
+			children = (
+				E44F139C2B88A18F00305AFF /* RadioButton.swift */,
+			);
+			path = RadioButton;
+			sourceTree = "<group>";
+		};
+		E44F139E2B88A6CD00305AFF /* Resource */ = {
+			isa = PBXGroup;
+			children = (
+				E460251E2BA30F48009FF0C3 /* Audio */,
+			);
+			path = Resource;
+			sourceTree = "<group>";
+		};
 		E45E176A2B5D2C60002E3D00 = {
 			isa = PBXGroup;
 			children = (
 				E45E17752B5D2C60002E3D00 /* SportBooking */,
 				E45E17742B5D2C60002E3D00 /* Products */,
+				AC6802323C011F9584BF3F99 /* Pods */,
+				B5AAD0831044ED6125567F93 /* Frameworks */,
 			);
 			sourceTree = "<group>";
 		};
@@ -56,15 +208,115 @@
 		E45E17752B5D2C60002E3D00 /* SportBooking */ = {
 			isa = PBXGroup;
 			children = (
+				E44F139E2B88A6CD00305AFF /* Resource */,
 				E45E17762B5D2C60002E3D00 /* AppDelegate.swift */,
-				E45E17782B5D2C60002E3D00 /* SceneDelegate.swift */,
-				E45E177A2B5D2C60002E3D00 /* ViewController.swift */,
-				E45E177C2B5D2C60002E3D00 /* Main.storyboard */,
 				E45E177F2B5D2C61002E3D00 /* Assets.xcassets */,
-				E45E17812B5D2C61002E3D00 /* LaunchScreen.storyboard */,
 				E45E17842B5D2C61002E3D00 /* Info.plist */,
+				E45E17812B5D2C61002E3D00 /* LaunchScreen.storyboard */,
+				E48456882B5E364000662F9E /* Manager */,
+				E48456832B5E280C00662F9E /* Model */,
+				E484568B2B5E3F1400662F9E /* Vendor */,
+				E4B81E952B5FB810003BFF2B /* View */,
+				E4B451372B5E0CED0013E834 /* ViewController */,
 			);
 			path = SportBooking;
+			sourceTree = "<group>";
+		};
+		E460251E2BA30F48009FF0C3 /* Audio */ = {
+			isa = PBXGroup;
+			children = (
+				E460251F2BA30F64009FF0C3 /* finish_tip.mp3 */,
+			);
+			path = Audio;
+			sourceTree = "<group>";
+		};
+		E48456832B5E280C00662F9E /* Model */ = {
+			isa = PBXGroup;
+			children = (
+				E48456862B5E287700662F9E /* BookingOrder.swift */,
+				E4B6A9C92B8E07080093B439 /* Level.swift */,
+			);
+			path = Model;
+			sourceTree = "<group>";
+		};
+		E48456882B5E364000662F9E /* Manager */ = {
+			isa = PBXGroup;
+			children = (
+				E48456842B5E282400662F9E /* OrderManager.swift */,
+				E48456892B5E368300662F9E /* BluetoothManager.swift */,
+				E4EC44692B635094005F83C4 /* Control.swift */,
+				E4B6A9CB2B8E08C80093B439 /* Endpoint.swift */,
+			);
+			path = Manager;
+			sourceTree = "<group>";
+		};
+		E484568B2B5E3F1400662F9E /* Vendor */ = {
+			isa = PBXGroup;
+			children = (
+				E44F139B2B88A18400305AFF /* RadioButton */,
+				E44F13922B88872700305AFF /* Popup */,
+				E411916C2B610B2E00F676C4 /* PlayButton */,
+				E48456972B5E4B7200662F9E /* ProgressView */,
+				E484568E2B5E460D00662F9E /* HUD */,
+				E484568C2B5E404C00662F9E /* Device.swift */,
+				E4B6A9CF2B8F172B0093B439 /* View.swift */,
+			);
+			path = Vendor;
+			sourceTree = "<group>";
+		};
+		E484568E2B5E460D00662F9E /* HUD */ = {
+			isa = PBXGroup;
+			children = (
+				E484568F2B5E460D00662F9E /* HUDView.swift */,
+				E48456902B5E460D00662F9E /* HUD.swift */,
+				E48456912B5E460D00662F9E /* HUD.xcassets */,
+				E48456922B5E460D00662F9E /* HUD+Extension.swift */,
+			);
+			path = HUD;
+			sourceTree = "<group>";
+		};
+		E48456972B5E4B7200662F9E /* ProgressView */ = {
+			isa = PBXGroup;
+			children = (
+				E48456982B5E4B7200662F9E /* ProgressView.swift */,
+			);
+			path = ProgressView;
+			sourceTree = "<group>";
+		};
+		E4B451372B5E0CED0013E834 /* ViewController */ = {
+			isa = PBXGroup;
+			children = (
+				E4B451352B5E0CE20013E834 /* LoginViewController.swift */,
+				E45E177A2B5D2C60002E3D00 /* ControlViewController.swift */,
+				E42C4A6D2B87219600A79DE7 /* ControlLevelsViewController.swift */,
+				E44F138E2B8869A900305AFF /* ControlLevelViewController.swift */,
+				E42C4A6F2B8721E100A79DE7 /* ControlPositionViewController.swift */,
+				E4FC0D772B8F3CF6008533EC /* ControlCustomViewController.swift */,
+				E4B451382B5E0D0D0013E834 /* VideosViewController.swift */,
+				E4DC7ABA2B6E5C4800A97B4D /* HelpViewController.swift */,
+				E4E552602B63D56E0045F50E /* ScanQrcodeViewController.swift */,
+				E4DC7AB82B6CD48000A97B4D /* ScanResultViewController.swift */,
+				E4DC7ABC2B6E5E1900A97B4D /* TestControlViewContoller.swift */,
+				E4B6A9CD2B8F0E4C0093B439 /* WebViewController.swift */,
+				E4FC0D752B8F30FD008533EC /* NavigationController.swift */,
+			);
+			path = ViewController;
+			sourceTree = "<group>";
+		};
+		E4B81E952B5FB810003BFF2B /* View */ = {
+			isa = PBXGroup;
+			children = (
+				E4B81E962B5FB857003BFF2B /* ScannedDevicesView.swift */,
+				E4E2A2BA2B5FF887006EBEA3 /* PositionsView.swift */,
+				E4E2A2BC2B5FF89C006EBEA3 /* SelectedBallsView.swift */,
+				E4E2A2C02B5FF8B8006EBEA3 /* ControlView.swift */,
+				E44F13902B886EA000305AFF /* ActionsView.swift */,
+				E44F13952B889BB000305AFF /* TeachView.swift */,
+				E44F13972B889E5F00305AFF /* TeachTextView.swift */,
+				E44F13992B889E6C00305AFF /* TeachVideoView.swift */,
+				E4FC0D792B918647008533EC /* CourtView.swift */,
+			);
+			path = View;
 			sourceTree = "<group>";
 		};
 /* End PBXGroup section */
@@ -74,9 +326,12 @@
 			isa = PBXNativeTarget;
 			buildConfigurationList = E45E17872B5D2C61002E3D00 /* Build configuration list for PBXNativeTarget "SportBooking" */;
 			buildPhases = (
+				2A9B341E4A3E40844180FA86 /* [CP] Check Pods Manifest.lock */,
 				E45E176F2B5D2C60002E3D00 /* Sources */,
 				E45E17702B5D2C60002E3D00 /* Frameworks */,
 				E45E17712B5D2C60002E3D00 /* Resources */,
+				FC15C6F598089CA2064130D1 /* [CP] Embed Pods Frameworks */,
+				6BFC3E8E1B03FE141B01FD17 /* [CP] Copy Pods Resources */,
 			);
 			buildRules = (
 			);
@@ -126,35 +381,130 @@
 			buildActionMask = 2147483647;
 			files = (
 				E45E17832B5D2C61002E3D00 /* LaunchScreen.storyboard in Resources */,
+				E46025202BA30F64009FF0C3 /* finish_tip.mp3 in Resources */,
 				E45E17802B5D2C61002E3D00 /* Assets.xcassets in Resources */,
-				E45E177E2B5D2C60002E3D00 /* Main.storyboard in Resources */,
+				E48456952B5E460D00662F9E /* HUD.xcassets in Resources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
 /* End PBXResourcesBuildPhase section */
+
+/* Begin PBXShellScriptBuildPhase section */
+		2A9B341E4A3E40844180FA86 /* [CP] Check Pods Manifest.lock */ = {
+			isa = PBXShellScriptBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			inputFileListPaths = (
+			);
+			inputPaths = (
+				"${PODS_PODFILE_DIR_PATH}/Podfile.lock",
+				"${PODS_ROOT}/Manifest.lock",
+			);
+			name = "[CP] Check Pods Manifest.lock";
+			outputFileListPaths = (
+			);
+			outputPaths = (
+				"$(DERIVED_FILE_DIR)/Pods-SportBooking-checkManifestLockResult.txt",
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+			shellPath = /bin/sh;
+			shellScript = "diff \"${PODS_PODFILE_DIR_PATH}/Podfile.lock\" \"${PODS_ROOT}/Manifest.lock\" > /dev/null\nif [ $? != 0 ] ; then\n    # print error to STDERR\n    echo \"error: The sandbox is not in sync with the Podfile.lock. Run 'pod install' or update your CocoaPods installation.\" >&2\n    exit 1\nfi\n# This output is used by Xcode 'outputs' to avoid re-running this script phase.\necho \"SUCCESS\" > \"${SCRIPT_OUTPUT_FILE_0}\"\n";
+			showEnvVarsInLog = 0;
+		};
+		6BFC3E8E1B03FE141B01FD17 /* [CP] Copy Pods Resources */ = {
+			isa = PBXShellScriptBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			inputFileListPaths = (
+				"${PODS_ROOT}/Target Support Files/Pods-SportBooking/Pods-SportBooking-resources-${CONFIGURATION}-input-files.xcfilelist",
+			);
+			name = "[CP] Copy Pods Resources";
+			outputFileListPaths = (
+				"${PODS_ROOT}/Target Support Files/Pods-SportBooking/Pods-SportBooking-resources-${CONFIGURATION}-output-files.xcfilelist",
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+			shellPath = /bin/sh;
+			shellScript = "\"${PODS_ROOT}/Target Support Files/Pods-SportBooking/Pods-SportBooking-resources.sh\"\n";
+			showEnvVarsInLog = 0;
+		};
+		FC15C6F598089CA2064130D1 /* [CP] Embed Pods Frameworks */ = {
+			isa = PBXShellScriptBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			inputFileListPaths = (
+				"${PODS_ROOT}/Target Support Files/Pods-SportBooking/Pods-SportBooking-frameworks-${CONFIGURATION}-input-files.xcfilelist",
+			);
+			name = "[CP] Embed Pods Frameworks";
+			outputFileListPaths = (
+				"${PODS_ROOT}/Target Support Files/Pods-SportBooking/Pods-SportBooking-frameworks-${CONFIGURATION}-output-files.xcfilelist",
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+			shellPath = /bin/sh;
+			shellScript = "\"${PODS_ROOT}/Target Support Files/Pods-SportBooking/Pods-SportBooking-frameworks.sh\"\n";
+			showEnvVarsInLog = 0;
+		};
+/* End PBXShellScriptBuildPhase section */
 
 /* Begin PBXSourcesBuildPhase section */
 		E45E176F2B5D2C60002E3D00 /* Sources */ = {
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
-				E45E177B2B5D2C60002E3D00 /* ViewController.swift in Sources */,
+				E4E2A2C12B5FF8B8006EBEA3 /* ControlView.swift in Sources */,
+				E41191782B610B2E00F676C4 /* PlayButton.swift in Sources */,
+				E4FC0D7A2B918647008533EC /* CourtView.swift in Sources */,
+				E44F139A2B889E6C00305AFF /* TeachVideoView.swift in Sources */,
+				E4FC0D782B8F3CF6008533EC /* ControlCustomViewController.swift in Sources */,
+				E48456932B5E460D00662F9E /* HUDView.swift in Sources */,
+				E411917C2B610B2E00F676C4 /* AnimationStates.swift in Sources */,
+				E4EC446A2B635094005F83C4 /* Control.swift in Sources */,
+				E44F139D2B88A18F00305AFF /* RadioButton.swift in Sources */,
+				E48456942B5E460D00662F9E /* HUD.swift in Sources */,
+				E411917E2B610B2E00F676C4 /* PlayButtonPreviews.swift in Sources */,
+				E4B451392B5E0D0D0013E834 /* VideosViewController.swift in Sources */,
+				E4DC7AB92B6CD48000A97B4D /* ScanResultViewController.swift in Sources */,
+				E44F13912B886EA000305AFF /* ActionsView.swift in Sources */,
+				E4B81E972B5FB857003BFF2B /* ScannedDevicesView.swift in Sources */,
+				E411917A2B610B2E00F676C4 /* CA+Extensions.swift in Sources */,
+				E4B6A9CC2B8E08C80093B439 /* Endpoint.swift in Sources */,
+				E41191762B610B2E00F676C4 /* Modes.swift in Sources */,
+				E4B451362B5E0CE20013E834 /* LoginViewController.swift in Sources */,
+				E45E177B2B5D2C60002E3D00 /* ControlViewController.swift in Sources */,
+				E48456992B5E4B7200662F9E /* ProgressView.swift in Sources */,
+				E4B6A9D02B8F172B0093B439 /* View.swift in Sources */,
+				E41191772B610B2E00F676C4 /* CGPath+Extensions.swift in Sources */,
+				E4B6A9CE2B8F0E4C0093B439 /* WebViewController.swift in Sources */,
+				E44F13942B88874800305AFF /* Popup.swift in Sources */,
+				E484568A2B5E368300662F9E /* BluetoothManager.swift in Sources */,
+				E41191792B610B2E00F676C4 /* AnimationGroup.swift in Sources */,
+				E4DC7ABB2B6E5C4800A97B4D /* HelpViewController.swift in Sources */,
+				E44F138F2B8869A900305AFF /* ControlLevelViewController.swift in Sources */,
+				E4E2A2BB2B5FF887006EBEA3 /* PositionsView.swift in Sources */,
+				E42C4A6E2B87219600A79DE7 /* ControlLevelsViewController.swift in Sources */,
 				E45E17772B5D2C60002E3D00 /* AppDelegate.swift in Sources */,
-				E45E17792B5D2C60002E3D00 /* SceneDelegate.swift in Sources */,
+				E411917D2B610B2E00F676C4 /* PlayButton+tvOS.swift in Sources */,
+				E48456962B5E460D00662F9E /* HUD+Extension.swift in Sources */,
+				E4DC7ABD2B6E5E1900A97B4D /* TestControlViewContoller.swift in Sources */,
+				E4FC0D762B8F30FD008533EC /* NavigationController.swift in Sources */,
+				E48456872B5E287700662F9E /* BookingOrder.swift in Sources */,
+				E44F13962B889BB000305AFF /* TeachView.swift in Sources */,
+				E4E2A2BD2B5FF89C006EBEA3 /* SelectedBallsView.swift in Sources */,
+				E411917B2B610B2E00F676C4 /* AnimationKeys.swift in Sources */,
+				E4B6A9CA2B8E07080093B439 /* Level.swift in Sources */,
+				E48456852B5E282400662F9E /* OrderManager.swift in Sources */,
+				E484568D2B5E404C00662F9E /* Device.swift in Sources */,
+				E44F13982B889E5F00305AFF /* TeachTextView.swift in Sources */,
+				E42C4A702B8721E100A79DE7 /* ControlPositionViewController.swift in Sources */,
+				E4E552612B63D56E0045F50E /* ScanQrcodeViewController.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
 /* End PBXSourcesBuildPhase section */
 
 /* Begin PBXVariantGroup section */
-		E45E177C2B5D2C60002E3D00 /* Main.storyboard */ = {
-			isa = PBXVariantGroup;
-			children = (
-				E45E177D2B5D2C60002E3D00 /* Base */,
-			);
-			name = Main.storyboard;
-			sourceTree = "<group>";
-		};
 		E45E17812B5D2C61002E3D00 /* LaunchScreen.storyboard */ = {
 			isa = PBXVariantGroup;
 			children = (
@@ -203,7 +553,7 @@
 				DEBUG_INFORMATION_FORMAT = dwarf;
 				ENABLE_STRICT_OBJC_MSGSEND = YES;
 				ENABLE_TESTABILITY = YES;
-				ENABLE_USER_SCRIPT_SANDBOXING = YES;
+				ENABLE_USER_SCRIPT_SANDBOXING = NO;
 				GCC_C_LANGUAGE_STANDARD = gnu17;
 				GCC_DYNAMIC_NO_PIC = NO;
 				GCC_NO_COMMON_BLOCKS = YES;
@@ -266,7 +616,7 @@
 				DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym";
 				ENABLE_NS_ASSERTIONS = NO;
 				ENABLE_STRICT_OBJC_MSGSEND = YES;
-				ENABLE_USER_SCRIPT_SANDBOXING = YES;
+				ENABLE_USER_SCRIPT_SANDBOXING = NO;
 				GCC_C_LANGUAGE_STANDARD = gnu17;
 				GCC_NO_COMMON_BLOCKS = YES;
 				GCC_WARN_64_TO_32_BIT_CONVERSION = YES;
@@ -287,57 +637,77 @@
 		};
 		E45E17882B5D2C61002E3D00 /* Debug */ = {
 			isa = XCBuildConfiguration;
+			baseConfigurationReference = 8A8C7529C69DD693B8A7E666 /* Pods-SportBooking.debug.xcconfig */;
 			buildSettings = {
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
+				CODE_SIGN_IDENTITY = "Apple Development";
 				CODE_SIGN_STYLE = Automatic;
 				CURRENT_PROJECT_VERSION = 1;
 				DEVELOPMENT_TEAM = YQMU2MY9SG;
+				ENABLE_USER_SCRIPT_SANDBOXING = NO;
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_FILE = SportBooking/Info.plist;
+				INFOPLIST_KEY_CFBundleDisplayName = "TT网球";
+				INFOPLIST_KEY_NSBluetoothAlwaysUsageDescription = "我们需要使用蓝牙设备连接，请您允许";
+				INFOPLIST_KEY_NSBluetoothPeripheralUsageDescription = "我们将使用您的设备作为外设，来广播数据";
+				INFOPLIST_KEY_NSCameraUsageDescription = "我们需要使用您的相机扫描二维码";
 				INFOPLIST_KEY_UIApplicationSupportsIndirectInputEvents = YES;
 				INFOPLIST_KEY_UILaunchStoryboardName = LaunchScreen;
-				INFOPLIST_KEY_UIMainStoryboardFile = Main;
-				INFOPLIST_KEY_UISupportedInterfaceOrientations_iPad = "UIInterfaceOrientationPortrait UIInterfaceOrientationPortraitUpsideDown UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight";
-				INFOPLIST_KEY_UISupportedInterfaceOrientations_iPhone = "UIInterfaceOrientationPortrait UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight";
+				INFOPLIST_KEY_UIRequiresFullScreen = YES;
+				INFOPLIST_KEY_UISupportedInterfaceOrientations_iPad = UIInterfaceOrientationPortrait;
+				INFOPLIST_KEY_UISupportedInterfaceOrientations_iPhone = UIInterfaceOrientationPortrait;
+				IPHONEOS_DEPLOYMENT_TARGET = 13.0;
 				LD_RUNPATH_SEARCH_PATHS = (
 					"$(inherited)",
 					"@executable_path/Frameworks",
 				);
 				MARKETING_VERSION = 1.0;
-				PRODUCT_BUNDLE_IDENTIFIER = me.amiee.sportbooking.SportBooking;
+				PRODUCT_BUNDLE_IDENTIFIER = me.amiee.sportbookingg;
 				PRODUCT_NAME = "$(TARGET_NAME)";
+				PROVISIONING_PROFILE_SPECIFIER = "";
 				SWIFT_EMIT_LOC_STRINGS = YES;
 				SWIFT_VERSION = 5.0;
 				TARGETED_DEVICE_FAMILY = "1,2";
+				USE_RECURSIVE_SCRIPT_INPUTS_IN_SCRIPT_PHASES = NO;
 			};
 			name = Debug;
 		};
 		E45E17892B5D2C61002E3D00 /* Release */ = {
 			isa = XCBuildConfiguration;
+			baseConfigurationReference = DE553E8332A2866AF78EDB01 /* Pods-SportBooking.release.xcconfig */;
 			buildSettings = {
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
+				CODE_SIGN_IDENTITY = "Apple Development";
 				CODE_SIGN_STYLE = Automatic;
 				CURRENT_PROJECT_VERSION = 1;
 				DEVELOPMENT_TEAM = YQMU2MY9SG;
+				ENABLE_USER_SCRIPT_SANDBOXING = NO;
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_FILE = SportBooking/Info.plist;
+				INFOPLIST_KEY_CFBundleDisplayName = "TT网球";
+				INFOPLIST_KEY_NSBluetoothAlwaysUsageDescription = "我们需要使用蓝牙设备连接，请您允许";
+				INFOPLIST_KEY_NSBluetoothPeripheralUsageDescription = "我们将使用您的设备作为外设，来广播数据";
+				INFOPLIST_KEY_NSCameraUsageDescription = "我们需要使用您的相机扫描二维码";
 				INFOPLIST_KEY_UIApplicationSupportsIndirectInputEvents = YES;
 				INFOPLIST_KEY_UILaunchStoryboardName = LaunchScreen;
-				INFOPLIST_KEY_UIMainStoryboardFile = Main;
-				INFOPLIST_KEY_UISupportedInterfaceOrientations_iPad = "UIInterfaceOrientationPortrait UIInterfaceOrientationPortraitUpsideDown UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight";
-				INFOPLIST_KEY_UISupportedInterfaceOrientations_iPhone = "UIInterfaceOrientationPortrait UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight";
+				INFOPLIST_KEY_UIRequiresFullScreen = YES;
+				INFOPLIST_KEY_UISupportedInterfaceOrientations_iPad = UIInterfaceOrientationPortrait;
+				INFOPLIST_KEY_UISupportedInterfaceOrientations_iPhone = UIInterfaceOrientationPortrait;
+				IPHONEOS_DEPLOYMENT_TARGET = 13.0;
 				LD_RUNPATH_SEARCH_PATHS = (
 					"$(inherited)",
 					"@executable_path/Frameworks",
 				);
 				MARKETING_VERSION = 1.0;
-				PRODUCT_BUNDLE_IDENTIFIER = me.amiee.sportbooking.SportBooking;
+				PRODUCT_BUNDLE_IDENTIFIER = me.amiee.sportbookingg;
 				PRODUCT_NAME = "$(TARGET_NAME)";
+				PROVISIONING_PROFILE_SPECIFIER = "";
 				SWIFT_EMIT_LOC_STRINGS = YES;
 				SWIFT_VERSION = 5.0;
 				TARGETED_DEVICE_FAMILY = "1,2";
+				USE_RECURSIVE_SCRIPT_INPUTS_IN_SCRIPT_PHASES = NO;
 			};
 			name = Release;
 		};
