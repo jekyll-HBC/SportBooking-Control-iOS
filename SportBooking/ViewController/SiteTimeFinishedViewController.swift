@@ -9,7 +9,7 @@ import UIKit
 import SnapKit
 
 enum SiteTimeFinishedMode {
-case stop, finish
+    case stop, finish
 }
 
 /// 场次结束
@@ -208,13 +208,8 @@ class SiteTimeFinishedViewController: UIViewController {
     }
     
     private func getSiteTimeText() -> String {
-        if let siteTime = OrderManager.shared.siteTime {
-            DateFormatter.default().dateFormat = "M月d日"
-            let date = DateFormatter.default().string(from: Date(timeIntervalSince1970: siteTime.start))
-            DateFormatter.default().dateFormat = "HH:mm"
-            let start = DateFormatter.default().string(from: Date(timeIntervalSince1970: siteTime.start))
-            let end = DateFormatter.default().string(from: Date(timeIntervalSince1970: siteTime.end))
-            return "\(date)\(start)-\(end)（\(siteTime.site.name)）"
+        if let siteTime = OrderManager.shared.finishedSiteTime {
+            return siteTime.timeText
         } else {
             return "未知场次"
         }

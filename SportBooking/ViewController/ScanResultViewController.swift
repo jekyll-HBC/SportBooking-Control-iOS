@@ -215,12 +215,7 @@ class ScanResultViewController: UIViewController {
             subtitleLabel.text = "您预定的场次是"
             
             timeSiteLabel.textColor = .systemGreen
-            DateFormatter.default().dateFormat = "M月d日"
-            let date = DateFormatter.default().string(from: Date(timeIntervalSince1970: siteTime.start))
-            DateFormatter.default().dateFormat = "HH:mm"
-            let start = DateFormatter.default().string(from: Date(timeIntervalSince1970: siteTime.start))
-            let end = DateFormatter.default().string(from: Date(timeIntervalSince1970: siteTime.end))
-            timeSiteLabel.text = "\(date)\(start)-\(end)（\(siteTime.site.name)）"
+            timeSiteLabel.text = siteTime.timeText
             timeSiteLabel.snp.updateConstraints { make in
                 make.top.equalTo(subtitleLabel.snp.bottom).offset(8)
             }
@@ -273,12 +268,7 @@ class ScanResultViewController: UIViewController {
             timeSiteLabel.textColor = .systemGreen
             var text = ""
             for siteTime in siteTimes {
-                DateFormatter.default().dateFormat = "M月d日"
-                let date = DateFormatter.default().string(from: Date(timeIntervalSince1970: siteTime.start))
-                DateFormatter.default().dateFormat = "HH:mm"
-                let start = DateFormatter.default().string(from: Date(timeIntervalSince1970: siteTime.start))
-                let end = DateFormatter.default().string(from: Date(timeIntervalSince1970: siteTime.end))
-                text.append("\(date)\(start)-\(end)（\(siteTime.site.name)）\n")
+                text.append("\(siteTime.timeText)\n")
             }
             text.removeLast()
             timeSiteLabel.text = text
@@ -311,12 +301,7 @@ class ScanResultViewController: UIViewController {
             subtitleLabel.text = "您预定的场次是"
             
             timeSiteLabel.textColor = .systemGreen
-            DateFormatter.default().dateFormat = "M月d日"
-            let date = DateFormatter.default().string(from: Date(timeIntervalSince1970: siteTime.start))
-            DateFormatter.default().dateFormat = "HH:mm"
-            let start = DateFormatter.default().string(from: Date(timeIntervalSince1970: siteTime.start))
-            let end = DateFormatter.default().string(from: Date(timeIntervalSince1970: siteTime.end))
-            timeSiteLabel.text = "\(date)\(start)-\(end)（\(siteTime.site.name)）"
+            timeSiteLabel.text = siteTime.timeText
             timeSiteLabel.snp.updateConstraints { make in
                 make.top.equalTo(subtitleLabel.snp.bottom).offset(8)
             }
@@ -347,12 +332,7 @@ class ScanResultViewController: UIViewController {
             subtitleLabel.text = "您预定的场次是"
             
             timeSiteLabel.textColor = .systemGreen
-            DateFormatter.default().dateFormat = "M月d日"
-            let date = DateFormatter.default().string(from: Date(timeIntervalSince1970: siteTime.start))
-            DateFormatter.default().dateFormat = "HH:mm"
-            let start = DateFormatter.default().string(from: Date(timeIntervalSince1970: siteTime.start))
-            let end = DateFormatter.default().string(from: Date(timeIntervalSince1970: siteTime.end))
-            timeSiteLabel.text = "\(date)\(start)-\(end)（\(siteTime.site.name)）"
+            timeSiteLabel.text = siteTime.timeText
             timeSiteLabel.snp.updateConstraints { make in
                 make.top.equalTo(subtitleLabel.snp.bottom).offset(8)
             }

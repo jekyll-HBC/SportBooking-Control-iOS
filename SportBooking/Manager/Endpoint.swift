@@ -26,7 +26,7 @@ struct Endpoint {
     static let cloudfunctionURL = "https://api.weixin.qq.com/tcb/invokecloudfunction"
 //    static let cloudEnv = "tt-cloud-3gmp5vxye8a33522"
     static let cloudEnv = "tt-cloud-test-4g538klic9ed29c9"
-
+    
     typealias ErrorMsg = String
     
     static func getAccessToken(refresh: Bool = false, completion: @escaping (String?, ErrorMsg?) -> Void) {
@@ -168,6 +168,28 @@ struct Endpoint {
                     }
                 case .failure(let error):
                     completion(nil, "获取订单列表失败，\(error.localizedDescription)")
+                }
+            }
+        }
+    }
+    
+    static func getUserInfo(userId: String, completion: @escaping (Data?, ErrorMsg?) -> Void) {
+        getAccessToken() { accessToken, error in
+            if error != nil {
+                completion(nil, error)
+                return
+            }
+            AF.request(cloudfunctionURL(accessToken!, "getUserInfo"), method: .post, parameters: ["userId": userId], encoder: JSONParameterEncoder.default).responseDecodable(of: ResponseDecodable.self) { response in
+                debugPrint("Response: \(response)")
+                switch response.result {
+                case .success(let value):
+                    if let jsonData = value.resp_data?.data(using: .utf8) {
+                        completion(jsonData, nil)
+                    } else {
+                        completion(nil, "用户信息数据格式错误")
+                    }
+                case .failure(let error):
+                    completion(nil, "获取用户信息失败，\(error.localizedDescription)")
                 }
             }
         }

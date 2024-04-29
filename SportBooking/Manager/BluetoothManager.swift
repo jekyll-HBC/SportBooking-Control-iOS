@@ -328,7 +328,11 @@ extension BluetoothManager: CBPeripheralManagerDelegate {
             
             let decoder = JSONDecoder()
             if let playUser = try? decoder.decode(PlayUser.self, from: data) {
-                OrderManager.shared.checkUserOrders(playUser.userId)
+                if playUser.time != nil { // 开机
+                    OrderManager.shared.checkAdminOpenOrder(playUser)
+                } else {
+                    OrderManager.shared.checkUserOrders(playUser.userId)
+                }
             } else {
                 HUD.show(status: .error, subtitle: "用户信息错误")
             }

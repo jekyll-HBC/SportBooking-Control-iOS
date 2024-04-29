@@ -44,8 +44,6 @@
 		E4B81E972B5FB857003BFF2B /* ScannedDevicesView.swift in Sources */ = {isa = PBXBuildFile; fileRef = E4B81E962B5FB857003BFF2B /* ScannedDevicesView.swift */; };
 		E4C2BEFE2BDE324900601B5F /* TipView.swift in Sources */ = {isa = PBXBuildFile; fileRef = E4C2BEFD2BDE324900601B5F /* TipView.swift */; };
 		E4C2BF002BDE3F3F00601B5F /* WebView.swift in Sources */ = {isa = PBXBuildFile; fileRef = E4C2BEFF2BDE3F3F00601B5F /* WebView.swift */; };
-		E4C2BF022BDE495800601B5F /* OrderFinishTipView.swift in Sources */ = {isa = PBXBuildFile; fileRef = E4C2BF012BDE495800601B5F /* OrderFinishTipView.swift */; };
-		E4C2BF042BDE9D7000601B5F /* Storyboard.storyboard in Resources */ = {isa = PBXBuildFile; fileRef = E4C2BF032BDE9D7000601B5F /* Storyboard.storyboard */; };
 		E4DC7AB92B6CD48000A97B4D /* ScanResultViewController.swift in Sources */ = {isa = PBXBuildFile; fileRef = E4DC7AB82B6CD48000A97B4D /* ScanResultViewController.swift */; };
 		E4DC7ABB2B6E5C4800A97B4D /* HelpViewController.swift in Sources */ = {isa = PBXBuildFile; fileRef = E4DC7ABA2B6E5C4800A97B4D /* HelpViewController.swift */; };
 		E4E2A2BB2B5FF887006EBEA3 /* PositionsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = E4E2A2BA2B5FF887006EBEA3 /* PositionsView.swift */; };
@@ -100,8 +98,6 @@
 		E4B81E962B5FB857003BFF2B /* ScannedDevicesView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ScannedDevicesView.swift; sourceTree = "<group>"; };
 		E4C2BEFD2BDE324900601B5F /* TipView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TipView.swift; sourceTree = "<group>"; };
 		E4C2BEFF2BDE3F3F00601B5F /* WebView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WebView.swift; sourceTree = "<group>"; };
-		E4C2BF012BDE495800601B5F /* OrderFinishTipView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OrderFinishTipView.swift; sourceTree = "<group>"; };
-		E4C2BF032BDE9D7000601B5F /* Storyboard.storyboard */ = {isa = PBXFileReference; lastKnownFileType = file.storyboard; path = Storyboard.storyboard; sourceTree = "<group>"; };
 		E4DC7AB82B6CD48000A97B4D /* ScanResultViewController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ScanResultViewController.swift; sourceTree = "<group>"; };
 		E4DC7ABA2B6E5C4800A97B4D /* HelpViewController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HelpViewController.swift; sourceTree = "<group>"; };
 		E4E2A2BA2B5FF887006EBEA3 /* PositionsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PositionsView.swift; sourceTree = "<group>"; };
@@ -207,7 +203,6 @@
 				E484568B2B5E3F1400662F9E /* Vendor */,
 				E4B81E952B5FB810003BFF2B /* View */,
 				E4B451372B5E0CED0013E834 /* ViewController */,
-				E4C2BF032BDE9D7000601B5F /* Storyboard.storyboard */,
 			);
 			path = SportBooking;
 			sourceTree = "<group>";
@@ -308,7 +303,6 @@
 				E4FC0D792B918647008533EC /* CourtView.swift */,
 				E4C2BEFD2BDE324900601B5F /* TipView.swift */,
 				E4C2BEFF2BDE3F3F00601B5F /* WebView.swift */,
-				E4C2BF012BDE495800601B5F /* OrderFinishTipView.swift */,
 			);
 			path = View;
 			sourceTree = "<group>";
@@ -379,7 +373,6 @@
 				E45E17802B5D2C61002E3D00 /* Assets.xcassets in Resources */,
 				E4278CF42BCD757800DF7AE7 /* Silence.wav in Resources */,
 				E48456952B5E460D00662F9E /* HUD.xcassets in Resources */,
-				E4C2BF042BDE9D7000601B5F /* Storyboard.storyboard in Resources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -463,7 +456,6 @@
 				E44F13912B886EA000305AFF /* ActionsView.swift in Sources */,
 				E4B81E972B5FB857003BFF2B /* ScannedDevicesView.swift in Sources */,
 				E4278CF12BCD554300DF7AE7 /* SiteTimeFinishedViewController.swift in Sources */,
-				E4C2BF022BDE495800601B5F /* OrderFinishTipView.swift in Sources */,
 				E4B6A9CC2B8E08C80093B439 /* Endpoint.swift in Sources */,
 				E4B451362B5E0CE20013E834 /* LoginViewController.swift in Sources */,
 				E45E177B2B5D2C60002E3D00 /* ControlViewController.swift in Sources */,

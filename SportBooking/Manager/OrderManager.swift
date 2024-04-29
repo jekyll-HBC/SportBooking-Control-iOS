@@ -10,6 +10,7 @@ import Alamofire
 
 extension Notification.Name {
     static let CheckOrderResult = Notification.Name("SportBooking-CheckOrderResultNotification")
+    static let AdminOpenOrder = Notification.Name("SportBooking-AdminOpenOrderNotification")
     static let SiteTimeUpdated = Notification.Name("SportBooking-SiteTimeUpdatedNotification")
     static let SiteLeftTimeUpdated = Notification.Name("SportBooking-SiteLeftTimeUpdatedNotification")
 }
@@ -44,14 +45,18 @@ class OrderManager {
             }
         }
     }
+    var finishedSiteTime: SiteTime?
     var siteTime: SiteTime? {
         didSet {
+            if siteTime == nil {
+                finishedSiteTime = oldValue
+            }
             NotificationCenter.default.post(name: .SiteTimeUpdated, object: nil)
             
             if siteTime != nil {
                 playTime = Date().timeIntervalSince1970
                 
-                startTimer()   
+                startTimer()
                 
                 let encoder = JSONEncoder()
                 if let encoded = try? encoder.encode(siteTime!) {
@@ -136,6 +141,32 @@ class OrderManager {
         } else {
             postCheckOrderResult(.noOrder)
         }
+    }
+    
+    static func checkAdminOpenOrderData(_ data: Data, time: Int) {
+        let decoder = JSONDecoder()
+        if let userList = try? decoder.decode(UserList.self, from: data), let user = userList.data?.first {
+            if user.is_admin ?? false {
+                let start = getCurrentTimestampToMinute()
+                let end = start + TimeInterval(time) * 60
+                let siteTime = SiteTime(site: shared.selectedSite, start: start, end: end)
+                NotificationCenter.default.post(name: .AdminOpenOrder, object: siteTime)
+                shared.checkSiteTime(siteTime)
+            } else {
+                HUD.show(status: .error, subtitle: "用户没有权限")
+            }
+        } else {
+            HUD.show(status: .error, subtitle: "用户信息有误")
+        }
+    }
+    
+    static func getCurrentTimestampToMinute() -> TimeInterval {
+        let now = Date()
+        let calendar = Calendar.current
+        let components = calendar.dateComponents([.year, .month, .day, .hour, .minute], from: now)
+        let roundedDate = calendar.date(from: components)!
+        let timestamp = roundedDate.timeIntervalSince1970
+        return timestamp
     }
     
     static func checkTimes(_ times: [SiteTime]) {
@@ -224,6 +255,18 @@ class OrderManager {
             if error == nil {
                 HUD.show(status: .success, subtitle: "查询成功", direction: .horizontal)
                 OrderManager.checkOrderData(data!)
+            } else {
+                HUD.show(status: .error, subtitle: error!, direction: .horizontal)
+            }
+        }
+    }
+    
+    func checkAdminOpenOrder(_ user: PlayUser) {
+        HUD.showLoading(progress: -1, subtitle: "查询中...", direction: .horizontal)
+        Endpoint.getUserInfo(userId: user.userId) { data, error in
+            if error == nil {
+                HUD.show(status: .success, subtitle: "查询成功", direction: .horizontal)
+                OrderManager.checkAdminOpenOrderData(data!, time: user.time!)
             } else {
                 HUD.show(status: .error, subtitle: error!, direction: .horizontal)
             }

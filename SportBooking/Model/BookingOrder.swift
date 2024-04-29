@@ -76,6 +76,20 @@ struct SiteTime: Codable {
     var site = Site()
     var start: TimeInterval = 0
     var end: TimeInterval = 0
+    
+    var timeText: String {
+        DateFormatter.default().dateFormat = "M月d日"
+        let startDate = DateFormatter.default().string(from: Date(timeIntervalSince1970: start))
+        let endDate = DateFormatter.default().string(from: Date(timeIntervalSince1970: end))
+        DateFormatter.default().dateFormat = "HH:mm"
+        let startTime = DateFormatter.default().string(from: Date(timeIntervalSince1970: start))
+        let endTime = DateFormatter.default().string(from: Date(timeIntervalSince1970: end))
+        if startDate == endDate {
+            return "\(startDate)\(startTime)-\(endTime)（\(site.name)）"
+        } else {
+            return "\(startDate)\(startTime)-\(endDate)\(endTime)（\(site.name)）"
+        }
+    }
 }
 
 struct Reservation: Decodable {
@@ -93,4 +107,16 @@ struct TimeRange: Decodable {
 
 struct PlayUser: Decodable {
     var userId = ""
+    var time: Int?
+}
+
+struct UserList: Decodable {
+    let data: [User]?
+}
+
+struct User: Decodable {
+    var _id = ""
+    var binded_phone = ""
+    var nickname: String?
+    var is_admin: Bool?
 }

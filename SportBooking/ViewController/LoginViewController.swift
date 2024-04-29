@@ -65,12 +65,8 @@ class LoginViewController: UIViewController {
         longPressGesture.numberOfTouchesRequired = 3
         view.addGestureRecognizer(longPressGesture)
         
-        let tapGesture = UITapGestureRecognizer(target: self, action: #selector(handleTap(_:)))
-//        tapGesture.numberOfTouchesRequired = 3
-//        tapGesture.numberOfTapsRequired = 3
-        view.addGestureRecognizer(tapGesture)
-        
         NotificationCenter.default.addObserver(self, selector: #selector(onCheckOrderResult), name: .CheckOrderResult, object: nil)
+        NotificationCenter.default.addObserver(self, selector: #selector(onAdminOpenOrder), name: .AdminOpenOrder, object: nil)
     }
     
     private func createUI() {
@@ -200,10 +196,6 @@ class LoginViewController: UIViewController {
         vc.modalPresentationStyle = .fullScreen
         vc.modalTransitionStyle = .coverVertical
         present(vc, animated: true)
-        
-//        let string = "{\"list\":[{\"reservation\":{\"_id\":\"09e7876865b896080935b0e702fc5d99\",\"contact_phone\":\"18565664150\",\"remark\":\"\",\"total_price\":10000,\"place_id\":\"b6cb41766551f5e700101ff7062c950c\",\"time_ranges\":[{\"price\":5000,\"site_id\":\"388530bf6551f7f00067cf030501f08b\",\"start_time\":\"18:00\",\"end_time\":\"18:30\"},{\"site_id\":\"388530bf6551f7f00067cf030501f08b\",\"start_time\":\"22:00\",\"end_time\":\"23:00\",\"price\":5000}],\"user_id\":\"a72823ff6576d0b002f5437741cc7e3b\",\"_openid\":\"oPYa068Dyz1gxZLPPD9kkkQyxVFA\",\"contact_nickname\":\"Aimee\",\"create_time\":1706595848280,\"date\":\"2024-02-03\"},\"state\":1}]}"
-//        let data = string.data(using: .utf8)
-//        OrderManager.checkOrderData(data!)
     }
     
     @objc private func actionRefresh() {
@@ -214,14 +206,6 @@ class LoginViewController: UIViewController {
         if gesture.state == .began {
             siteButton.isHidden = false
         }
-    }
-    
-    @objc func handleTap(_ gesture: UITapGestureRecognizer) {
-        dismiss(animated: true)
-        
-        var siteTime = SiteTime()
-        siteTime.end = Date().timeIntervalSince1970 + 6 * 60
-        OrderManager.shared.checkSiteTime(siteTime)
     }
     
     @objc private func actionSite() {
@@ -265,6 +249,11 @@ class LoginViewController: UIViewController {
             self?.dismiss(animated: true)
         }
         present(vc, animated: true)
+    }
+    
+    @objc private func onAdminOpenOrder(_ notification: Notification) {
+        presentedViewController?.dismiss(animated: false)
+        dismiss(animated: true)
     }
     
     private func getSites(refresh: Bool) {
