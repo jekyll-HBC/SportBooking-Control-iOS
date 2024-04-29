@@ -10,8 +10,8 @@ import SnapKit
 import JXSegmentedView
 
 class ControlViewController: UIViewController {
-    private lazy var connectBarButtonItem = makeBarButtonItem(image: "bolt.fill", action: #selector(actionConnect))
-    private lazy var testBarButtonItem = makeBarButtonItem(image: "ipod", action: #selector(actionTest))
+    private lazy var connectBarButtonItem = makeBarButtonItem(image: "SBIconBluetooth", action: #selector(actionConnect))
+    private lazy var helpBarButtonItem = makeBarButtonItem(image: "SBIconHelp", action: #selector(actionHelp))
     private lazy var segmentedControl = makeSegmentedControl()
     private lazy var listContainerView = makeListContainerView()
     
@@ -39,13 +39,14 @@ class ControlViewController: UIViewController {
         view.backgroundColor = .systemBackground
         
         NotificationCenter.default.addObserver(self, selector: #selector(onConnectionUpdated), name: .ConnectionUpdated, object: nil)
+        NotificationCenter.default.addObserver(self, selector: #selector(onSiteTimeUpdated), name: .SiteTimeUpdated, object: nil)
     }
     
     // MARK: - Create UI
     
     private func createUI() {
         navigationItem.leftBarButtonItem = connectBarButtonItem
-        navigationItem.rightBarButtonItem = testBarButtonItem
+        navigationItem.rightBarButtonItem = helpBarButtonItem
         
         navigationItem.titleView = segmentedControl
         
@@ -60,7 +61,7 @@ class ControlViewController: UIViewController {
     }
     
     private func makeBarButtonItem(image: String, action: Selector) -> UIBarButtonItem {
-        let barButtonItem = UIBarButtonItem(image: UIImage(systemName: image), style: .plain, target: self, action: action)
+        let barButtonItem = UIBarButtonItem(image: UIImage(named: image), style: .plain, target: self, action: action)
         barButtonItem.tintColor = .systemGreen
         return barButtonItem
     }
@@ -92,40 +93,53 @@ class ControlViewController: UIViewController {
     
     @objc private func actionConnect() {
         if BluetoothManager.shared.isConnected {
-            let alert = UIAlertController(title: "提示", message: "是否断开连接？", preferredStyle: .alert)
-            alert.addAction(UIAlertAction(title: "取消", style: .cancel))
-            alert.addAction(UIAlertAction(title: "确定", style: .default, handler: { _ in
-                BluetoothManager.shared.stopConnect()
+            let alertController = UIAlertController(title: "提示", message: "是否断开连接？", preferredStyle: .alert)
+            alertController.addAction(UIAlertAction(title: "取消", style: .cancel))
+            alertController.addAction(UIAlertAction(title: "确定", style: .default, handler: { _ in
+                BluetoothManager.shared.stop()
             }))
-            present(alert, animated: true)
+            alertController.view.tintColor = UIColor(named: "AccentColor")
+            present(alertController, animated: true)
         } else {
             let view = ScannedDevicesView.show()
             view.connectAction = { [weak self] in
                 self?.connectBarButtonItem.isEnabled = false
-                self?.updateConnectBarButtonItem("bolt.badge.clock.fill")
+                self?.updateConnectBarButtonItem("SBIconBluetoothConnected")
                 BluetoothManager.shared.startConnect(BluetoothManager.shared.selectedPeripheral)
             }
         }
     }
     
-    @objc private func actionTest() {
-        let vc = TestControlViewContoller()
-        vc.hidesBottomBarWhenPushed = true
-        navigationController?.pushViewController(vc, animated: true)
+    @objc private func actionHelp() {
+        showTipView()
     }
     
     // MARK: - Notifications
     
     @objc private func onConnectionUpdated() {
         connectBarButtonItem.isEnabled = true
-        let image = BluetoothManager.shared.isConnected ? "bolt.badge.checkmark.fill" : "bolt.fill"
+        let image = BluetoothManager.shared.isConnected ? "SBIconBluetoothConnected" : "SBIconBluetooth"
         updateConnectBarButtonItem(image)
+    }
+    
+    @objc private func onSiteTimeUpdated() {
+        if OrderManager.shared.siteTime != nil {
+            showTipView()
+        }
     }
     
     // MARK: - Private methods
     
     private func updateConnectBarButtonItem(_ image: String) {
-        connectBarButtonItem.image = UIImage(systemName: image)
+        connectBarButtonItem.image = UIImage(named: image)
+    }
+    
+    private func showTipView() {
+        let view = TipView(tipURLString: "cloud://tt-cloud-3gmp5vxye8a33522.7474-tt-cloud-3gmp5vxye8a33522-1323052652/help/using.html")
+        
+        if let window = UIWindow.hudkeyWindow {
+            view.popup(inView: window, position: .center, tapBackgroundClose: false)
+        }
     }
 }
 

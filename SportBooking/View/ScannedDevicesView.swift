@@ -17,6 +17,11 @@ class ScannedDevicesView: UIView {
     var connectAction: (() -> Void)?
     
     override init(frame: CGRect) {
+        let screenSize = UIScreen.main.bounds.size
+        let width: CGFloat = screenSize.width - 32
+        let height: CGFloat = screenSize.height - 128
+        let frame = CGRect(x: (screenSize.width - width) * 0.5, y: (screenSize.height - height) * 0.5, width: width, height: height)
+        
         super.init(frame: frame)
         
         setup()
@@ -32,7 +37,6 @@ class ScannedDevicesView: UIView {
     override func traitCollectionDidChange(_ previousTraitCollection: UITraitCollection?) {
         super.traitCollectionDidChange(previousTraitCollection)
         if traitCollection.hasDifferentColorAppearance(comparedTo: previousTraitCollection) {
-            //            layer.shadowColor = UIColor.systemGreen.withAlphaComponent(0.2).cgColor
             startButton.layer.borderColor = UIColor.systemGreen.cgColor
             stopButton.layer.borderColor = UIColor.systemGreen.cgColor
         }
@@ -41,38 +45,59 @@ class ScannedDevicesView: UIView {
     private func setup() {
         backgroundColor = .tertiarySystemBackground
         layer.cornerRadius = 8
-        //        layer.shadowColor = UIColor.systemGreen.withAlphaComponent(0.2).cgColor
-        //        layer.shadowOffset = .zero
-        //        layer.shadowOpacity = 1
-        //        layer.shadowRadius = 8
         
         NotificationCenter.default.addObserver(self, selector: #selector(onPeripheralsUpdated), name: .PeripheralsUpdated, object: nil)
     }
     
     private func createUI() {
-        startButton.frame = CGRect(x: 8, y: 8, width: 120, height: 40)
         addSubview(startButton)
-        
-        stopButton.frame = CGRect(x: bounds.width - 8 - 120, y: 8, width: 120, height: 40)
         addSubview(stopButton)
-        
-        collectionView.frame = CGRect(x: 0, y: 8 + 8 + 40, width: bounds.width, height: bounds.height - (8 + 8 + 40 + 8 + 40 + 8))
         addSubview(collectionView)
         
-        connectButton.frame = CGRect(x: (bounds.width - 240) * 0.5, y: bounds.height - (8 + 40), width: 240, height: 40)
         connectButton.backgroundColor = .systemGreen
         connectButton.layer.borderColor = nil
         connectButton.layer.borderWidth = 0
         connectButton.tintColor = .white
         addSubview(connectButton)
+        
+        startButton.snp.makeConstraints { make in
+            make.leading.equalTo(16)
+            make.top.equalTo(16)
+            make.width.equalTo(120)
+            make.height.equalTo(40)
+        }
+        
+        stopButton.snp.makeConstraints { make in
+            make.trailing.equalTo(-16)
+            make.top.equalTo(16)
+            make.width.equalTo(120)
+            make.height.equalTo(40)
+        }
+        
+        collectionView.snp.makeConstraints { make in
+            make.leading.equalTo(8)
+            make.trailing.equalTo(-8)
+            make.top.equalTo(72)
+        }
+        
+        connectButton.snp.makeConstraints { make in
+            make.centerX.equalToSuperview()
+            make.top.equalTo(collectionView.snp.bottom).offset(16)
+            make.bottom.equalTo(-16)
+            make.width.equalTo(160)
+            make.height.equalTo(40)
+        }
     }
     
     @discardableResult
     static func show() -> ScannedDevicesView {
+        
         let screenSize = UIScreen.main.bounds.size
-        let width: CGFloat = screenSize.width <= 320 ? 300 : 360
-        let height: CGFloat = round(width / 9 * 16)
+        let width: CGFloat = screenSize.width - 32
+        let height: CGFloat = screenSize.height - 128
         let frame = CGRect(x: (screenSize.width - width) * 0.5, y: (screenSize.height - height) * 0.5, width: width, height: height)
+        
+        
         let view = ScannedDevicesView(frame: frame)
         
         if let window = UIWindow.hudkeyWindow {
@@ -123,12 +148,7 @@ class ScannedDevicesView: UIView {
     }
     
     @objc private func actionStop() {
-        BluetoothManager.shared.stopConnect()
-
-        BluetoothManager.shared.selectedPeripheral = nil
-        BluetoothManager.shared.clearPeripherals()
-        
-        BluetoothManager.shared.stopScan()
+        BluetoothManager.shared.stop()
         
         hide()
     }

@@ -9,30 +9,115 @@ import UIKit
 import AVFoundation
 
 class ControlView: UIView {
-    private lazy var collectionView = makeCollectionView()
-    private lazy var startStopButton = makeStartStopButton()
-    private lazy var leftTimeTextLayer = makeLeftTimeTextLayer()
-    private lazy var msgLabel = makeMsgLabel()
+    private lazy var plusMinusTipLabel: UILabel = {
+        let label = UILabel()
+        label.textColor = .tertiaryLabel
+        label.font = .systemFont(ofSize: 14)
+        label.text = "长按【+】【-】可快速调整"
+        return label
+    }()
+    private lazy var collectionView: UICollectionView = {
+        let width = floor((UIScreen.main.bounds.width - 16) / CGFloat(items.count))
+        horizontalLayout = width >= 160
+        
+        let layout = UICollectionViewFlowLayout()
+        if horizontalLayout {
+            layout.itemSize = CGSize(width: width, height: 16 + 60 + 8 + 18 + 4 + 16 + 16)
+        } else {
+            layout.itemSize = CGSize(width: width, height: 16 + 96 + 32 + 8 + 18 + 4 + 16 + 16)
+        }
+        layout.scrollDirection = .horizontal
+        layout.minimumLineSpacing = 0
+        layout.minimumInteritemSpacing = 0
+        layout.sectionInset = .zero
+        
+        let collectionView = UICollectionView.defaultCollectionView(layout: layout)
+        collectionView.alwaysBounceVertical = false
+        collectionView.alwaysBounceHorizontal = false
+        collectionView.register(ControlItemCell.self, forCellWithReuseIdentifier: "ControlItemCell")
+        collectionView.dataSource = self
+        
+        return collectionView
+    }()
+    private lazy var startStopButton: UIButton = {
+        let button = UIButton(type: .system)
+        button.backgroundColor = .systemBackground
+        button.layer.cornerRadius = 30
+        button.layer.shadowColor = UIColor.black.withAlphaComponent(0.2).cgColor
+        button.layer.shadowOffset = .zero
+        button.layer.shadowOpacity = 1
+        button.layer.shadowRadius = 8
+        button.tintColor = .label
+        button.titleLabel?.font = .systemFont(ofSize: 18, weight: .medium)
+        button.setTitle("启动", for: .normal)
+        button.addTarget(self, action: #selector(actionStarStop), for: .touchUpInside)
+        return button
+    }()
+    private lazy var closeButton: UIButton = {
+        let button = UIButton(type: .system)
+        button.backgroundColor = .systemRed
+        button.layer.cornerRadius = 20
+        button.layer.shadowColor = UIColor.systemRed.withAlphaComponent(0.2).cgColor
+        button.layer.shadowOffset = .zero
+        button.layer.shadowOpacity = 1
+        button.layer.shadowRadius = 8
+        button.tintColor = .white
+        button.titleLabel?.font = .systemFont(ofSize: 14, weight: .medium)
+        button.setTitle("结束订单", for: .normal)
+        button.addTarget(self, action: #selector(actionClose), for: .touchUpInside)
+        return button
+    }()
+    private lazy var leftTimeLabel: UILabel = {
+        let label = UILabel()
+        label.textColor = .label
+        label.font = .monospacedDigitSystemFont(ofSize: 18, weight: .medium)
+        label.text = "剩余时间：00:00:00"
+        return label
+    }()
+    private lazy var tipLabel: UILabel = {
+        let label = UILabel()
+        label.textColor = .tertiaryLabel
+        label.font = .systemFont(ofSize: 14)
+        label.text = "请您在订单结束前收好球，谢谢～"
+        return label
+    }()
     
     private var items: [[String: AnyHashable]] = [
-        ["key": "topRound", "name": "上轮速度", "min": 20, "max": 100, "step": 5, "value": 45],
-        ["key": "bottomRound", "name": "下轮速度", "min": 20, "max": 100, "step": 5, "value": 45],
+        ["key": "topRound", "name": "上轮速度", "min": 20, "max": 100, "step": 1, "value": 35],
+        ["key": "bottomRound", "name": "下轮速度", "min": 20, "max": 100, "step": 1, "value": 30],
         ["key": "frequency", "name": "发球频率", "min": 1, "max": 9, "step": 1, "value": 5],
-        ["key": "shortAngle", "name": "发球高度", "min": 1, "max": 60, "step": 1, "value": 30],
+        ["key": "shortAngle", "name": "发球高度", "min": 1, "max": 60, "step": 1, "value": 45],
     ]
-    private var leftTimeAnimating = false
-    
+    private var horizontalLayout = false
+    private var finsihTipPlaying = false
+    private var stopTipShowing = false
     private var audioPlayer: AVAudioPlayer? = nil
-    
-    var leftTime: TimeInterval = 0 {
+    private var started = false {
         didSet {
-            leftTimeTextLayer.string = "剩余时间：\(getTimeText(leftTime))"
-            if leftTime <= OrderManager.finishTipDelta && !leftTimeAnimating && window != nil {
-                startLeftTimeWarningAnimation()
-                playFinishTip()
+            startStopButton.backgroundColor = started ? .systemGreen : .systemBackground
+            startStopButton.layer.shadowColor = (started ? UIColor.systemGreen : UIColor.black).withAlphaComponent(0.2).cgColor
+            startStopButton.tintColor = started ? .white : .label
+            startStopButton.titleLabel?.text = started ? "停止" : "启动"
+            startStopButton.setTitle(started ? "停止" : "启动", for: .normal)
+            if started {
+                BluetoothManager.shared.send(message: Control.start())
+            } else {
+                BluetoothManager.shared.send(message: Control.stop())
+            }
+        }
+    }
+    private var leftTime: TimeInterval = 0 {
+        didSet {
+            leftTimeLabel.textColor = leftTime <= OrderManager.finishTipDelta ? .systemRed : .label
+            leftTimeLabel.text = "剩余时间：\(getTimeText(leftTime))"
+            if abs(leftTime - OrderManager.finishTipDelta) < 1 {
+                playFinishTipAudio()
+            }
+            if leftTime <= OrderManager.stopTipDelta {
+                showStopTipVC()
             }
             if leftTime <= 0 {
-                stopLeftTimeWarningAnimation()
+                started = false
             }
         }
     }
@@ -61,114 +146,76 @@ class ControlView: UIView {
         layer.cornerRadius = 4
         
         NotificationCenter.default.addObserver(self, selector: #selector(siteLeftTimeUpdated), name: .SiteLeftTimeUpdated, object: nil)
-        NotificationCenter.default.addObserver(self, selector: #selector(messageUpdated), name: NSNotification.Name("Message"), object: nil)
-    }
-    
-    @objc private func messageUpdated(_ notification: Notification) {
-        msgLabel.text = (notification.object as? [String])?.joined(separator: ", ")
     }
     
     // MARK: - Create UI
     
     private func createUI() {
+        addSubview(plusMinusTipLabel)
         addSubview(collectionView)
         addSubview(startStopButton)
-        layer.addSublayer(leftTimeTextLayer)
-        addSubview(msgLabel)
+        addSubview(closeButton)
+        addSubview(leftTimeLabel)
+        addSubview(tipLabel)
         
-        let height = 16 + 96 + 32 + 8 + 18 + 4 + 16 + 16
+        plusMinusTipLabel.snp.makeConstraints { make in
+            make.centerX.equalToSuperview()
+            make.top.equalTo(8)
+        }
+        
+        var height = 16 + 96 + 32 + 8 + 18 + 4 + 16 + 16
+        if horizontalLayout {
+            height = 16 + 60 + 8 + 18 + 4 + 16 + 16
+        }
         collectionView.snp.makeConstraints { make in
             make.leading.equalTo(0)
             make.trailing.equalTo(0)
-            make.top.equalTo(0)
+            make.top.equalTo(plusMinusTipLabel.snp.bottom).offset(0)
             make.height.equalTo(height)
         }
         
         startStopButton.snp.makeConstraints { make in
             make.centerX.equalToSuperview()
-            make.top.equalTo(collectionView.snp.bottom).offset(16)
-            make.width.equalTo(60)
+            make.top.equalTo(collectionView.snp.bottom).offset(0)
+            make.width.equalTo(128)
             make.height.equalTo(60)
-            make.bottom.equalTo(-16)
         }
         
-        DispatchQueue.main.asyncAfter(deadline: .now() + 0.01) {
-            self.leftTimeTextLayer.frame = CGRect(x: self.startStopButton.frame.maxX + 16, y: self.startStopButton.frame.minY + (self.startStopButton.frame.height - 18) * 0.5, width: 160, height: 18)
-        }
-        
-        msgLabel.snp.makeConstraints { make in
-            make.trailing.equalTo(startStopButton.snp.leading).offset(-8)
-            make.leading.equalTo(8)
+        closeButton.snp.makeConstraints { make in
+            make.trailing.equalTo(-16)
             make.centerY.equalTo(startStopButton)
+            make.width.equalTo(80)
+            make.height.equalTo(40)
+        }
+        
+        leftTimeLabel.snp.makeConstraints { make in
+            make.centerX.equalToSuperview()
+            make.top.equalTo(startStopButton.snp.bottom).offset(16)
+        }
+        
+        tipLabel.snp.makeConstraints { make in
+            make.centerX.equalToSuperview()
+            make.top.equalTo(leftTimeLabel.snp.bottom).offset(4)
+            make.bottom.equalTo(-8)
         }
     }
-    
-    private func makeCollectionView() -> UICollectionView {
-        let width = floor((UIScreen.main.bounds.width - 16) / CGFloat(items.count))
-        
-        let layout = UICollectionViewFlowLayout()
-        layout.itemSize = CGSize(width: width, height: 16 + 96 + 32 + 8 + 18 + 4 + 16 + 16)
-        layout.scrollDirection = .horizontal
-        layout.minimumLineSpacing = 0
-        layout.minimumInteritemSpacing = 0
-        layout.sectionInset = .zero
-        
-        let collectionView = UICollectionView.defaultCollectionView(layout: layout)
-        collectionView.alwaysBounceVertical = false
-        collectionView.alwaysBounceHorizontal = false
-        collectionView.register(ControlItemCell.self, forCellWithReuseIdentifier: "ControlItemCell")
-        collectionView.dataSource = self
-        
-        return collectionView
-    }
-    
-    private func makeStartStopButton() -> PlayButton {
-        let button = PlayButton(frame: CGRect(x: 0, y: 0, width: 60, height: 60))
-        button.backgroundColor = .systemBackground
-        button.layer.cornerRadius = 30
-        button.layer.shadowColor = UIColor.black.withAlphaComponent(0.2).cgColor
-        button.layer.shadowOffset = .zero
-        button.layer.shadowOpacity = 1
-        button.layer.shadowRadius = 8
-        button.playBufferingTintColor = .label
-        button.playBufferingBackgroundColor = .clear
-        button.pauseStopTintColor = .label
-        button.pauseStopBackgroundColor = .clear
-        button.addTarget(self, action: #selector(actionStarStop), for: .touchUpInside)
-        
-        return button
-    }
-    
-    private func makeLeftTimeTextLayer() -> CATextLayer {
-        let label = CATextLayer()
-        label.foregroundColor = UIColor.secondaryLabel.cgColor
-        label.contentsScale = UIScreen.main.scale
-        label.font = UIFont.monospacedDigitSystemFont(ofSize: 14, weight: .regular)
-        label.fontSize = 14
-        label.string = "剩余时间：00:00:00"
-        return label
-    }
-    
-    private func makeMsgLabel() -> UILabel {
-        let label = UILabel()
-        label.textColor = .secondaryLabel
-        label.font = .monospacedDigitSystemFont(ofSize: 10, weight: .regular)
-        label.numberOfLines = 0
-        return label
-    }
-    
     
     // MARK: - Actions
     
     @objc func actionStarStop() {
-        switch startStopButton.mode {
-        case .play:
-            startStopButton.setMode(.stop, animated: true)
-            BluetoothManager.shared.send(message: Control.start())
-        default:
-            startStopButton.setMode(.play, animated: true)
-            BluetoothManager.shared.send(message: Control.stop())
-        }
+        started.toggle()
+        AudioServicesPlaySystemSound(1123)
+    }
+    
+    @objc private func actionClose() {
+        let alertController = UIAlertController(title: "温馨提示", message: "订单还未到结束时间，确定提前结束订单？\n提前结束后，若在订单有效时间内重新验证订单，可继续使用。", preferredStyle: .alert)
+        alertController.addAction(UIAlertAction(title: "取消", style: .cancel))
+        alertController.addAction(UIAlertAction(title: "确定", style: .default, handler: { _ in
+            OrderManager.shared.siteTime = nil
+        }))
+        alertController.view.tintColor = UIColor(named: "AccentColor")
+        findViewController()?.present(alertController, animated: true)
+        AudioServicesPlaySystemSound(1123)
     }
     
     // MARK: - Notifications
@@ -181,13 +228,19 @@ class ControlView: UIView {
     
     // MARK: - Public methods
     
-    func update(topRound: Int, bottomRound: Int, shortAngle: Int) {
-        let array = [["index": 0, "value": topRound], ["index": 1, "value": bottomRound], ["index": 3, "value": shortAngle]]
+    func update(topRound: Int, bottomRound: Int, frequency: Int? = nil, shortAngle: Int) {
+        let array = [
+            ["index": 0, "value": topRound],
+            ["index": 1, "value": bottomRound],
+            ["index": 2, "value": frequency],
+            ["index": 3, "value": shortAngle]]
         for a in array {
             let index = a["index"]!
-            var item = items[index]
-            item["value"] = a["value"]
-            updateItem(atIndex: index, item: item)
+            var item = items[index!]
+            if let value = a["value"] as? Int {
+                item["value"] = value
+                updateItem(atIndex: index!, item: item)
+            }
         }
     }
     
@@ -221,26 +274,13 @@ class ControlView: UIView {
         }
     }
     
-    private func startLeftTimeWarningAnimation() {
-        leftTimeAnimating = true
+    private func playFinishTipAudio() {
+        if finsihTipPlaying {
+            return
+        }
         
-        let animation = CABasicAnimation(keyPath: "foregroundColor")
-        animation.fromValue = UIColor.black.cgColor
-        animation.toValue = UIColor.red.cgColor
-        animation.duration = 0.5
-        animation.repeatCount = .infinity
-        animation.autoreverses = true
-        animation.timingFunction = CAMediaTimingFunction(name: .linear)
+        finsihTipPlaying = true
         
-        leftTimeTextLayer.add(animation, forKey: "colorAnimation")
-    }
-    
-    private func stopLeftTimeWarningAnimation() {
-        leftTimeAnimating = false
-        leftTimeTextLayer.removeAnimation(forKey: "colorAnimation")
-    }
-    
-    private func playFinishTip() {
         do {
             try AVAudioSession.sharedInstance().setCategory(.playback)
             try AVAudioSession.sharedInstance().setActive(true)
@@ -254,6 +294,7 @@ class ControlView: UIView {
         
         do {
             audioPlayer = try AVAudioPlayer(contentsOf: url)
+            audioPlayer?.volume = 1
             audioPlayer?.delegate = self
             audioPlayer?.prepareToPlay()
         } catch {
@@ -261,6 +302,35 @@ class ControlView: UIView {
         }
         
         audioPlayer?.play()
+        
+        DispatchQueue.main.asyncAfter(deadline: .now() + 5) {
+            self.finsihTipPlaying = false
+        }
+    }
+    
+    private func showStopTipVC() {
+        if stopTipShowing {
+            return
+        }
+        
+        started = false
+        
+        stopTipShowing = true
+        
+        if let appDelegate = UIApplication.shared.delegate as? AppDelegate,
+           let tabBarController = appDelegate.tabBarController {
+            if let navi = tabBarController.presentedViewController as? UINavigationController, let top = navi.topViewController {
+                if top is SiteTimeFinishedViewController {
+                    return
+                }
+            }
+            
+            let vc = SiteTimeFinishedViewController()
+            vc.mode = .stop
+            vc.modalPresentationStyle = .fullScreen
+            vc.modalTransitionStyle = .coverVertical
+            tabBarController.present(vc, animated: true)
+        }
     }
     
     private func getTimeText(_ time: TimeInterval) -> String {
@@ -282,6 +352,7 @@ extension ControlView: UICollectionViewDataSource {
     func collectionView(_ collectionView: UICollectionView, cellForItemAt indexPath: IndexPath) -> UICollectionViewCell {
         let cell = collectionView.dequeueReusableCell(withReuseIdentifier: "ControlItemCell", for: indexPath) as! ControlItemCell
         cell.item = items[indexPath.item]
+        cell.horizontalLayout = horizontalLayout
         cell.itemUpdatedBlock = { [weak self] item in
             self?.updateItem(atIndex: indexPath.item, item: item)
         }
@@ -297,7 +368,7 @@ class ControlItemCell: UICollectionViewCell {
     private lazy var valueView = makeValueView()
     private lazy var plusButton = makeButton(title: "+")
     private lazy var minusButton = makeButton(title: "-")
-    private lazy var valueLabel = makeValueLable()
+    private lazy var valueLabel = makeValueLabel()
     private lazy var nameLabel = makeNameLabel()
     private lazy var minMaxLabel = makeMinMaxLabel()
     
@@ -313,6 +384,81 @@ class ControlItemCell: UICollectionViewCell {
             valueLabel.text = "\(value)"
             nameLabel.text = item["name"] as? String
             minMaxLabel.text = "(\(min)~\(max))"
+        }
+    }
+    var horizontalLayout = false {
+        didSet {
+            if horizontalLayout {
+                valueView.snp.makeConstraints { make in
+                    make.centerX.equalToSuperview()
+                    make.top.equalTo(16)
+                    make.width.equalTo(96 + 32)
+                    make.height.equalTo(60)
+                }
+                
+                plusButton.snp.makeConstraints { make in
+                    make.trailing.equalTo(0)
+                    make.top.equalTo(0)
+                    make.bottom.equalTo(0)
+                    make.width.equalTo(48)
+                }
+                
+                minusButton.snp.makeConstraints { make in
+                    make.leading.equalTo(0)
+                    make.top.equalTo(0)
+                    make.bottom.equalTo(0)
+                    make.width.equalTo(48)
+                }
+                
+                valueLabel.snp.makeConstraints { make in
+                    make.center.equalToSuperview()
+                }
+                
+                nameLabel.snp.makeConstraints { make in
+                    make.centerX.equalToSuperview()
+                    make.top.equalTo(valueView.snp.bottom).offset(8)
+                }
+                
+                minMaxLabel.snp.makeConstraints { make in
+                    make.centerX.equalToSuperview()
+                    make.top.equalTo(nameLabel.snp.bottom).offset(4)
+                }
+            } else {
+                valueView.snp.makeConstraints { make in
+                    make.centerX.equalToSuperview()
+                    make.top.equalTo(16)
+                    make.width.equalTo(60)
+                    make.height.equalTo(96 + 32)
+                }
+                
+                plusButton.snp.makeConstraints { make in
+                    make.leading.equalTo(0)
+                    make.trailing.equalTo(0)
+                    make.top.equalTo(0)
+                    make.height.equalTo(48)
+                }
+                
+                minusButton.snp.makeConstraints { make in
+                    make.leading.equalTo(0)
+                    make.trailing.equalTo(0)
+                    make.bottom.equalTo(0)
+                    make.height.equalTo(48)
+                }
+                
+                valueLabel.snp.makeConstraints { make in
+                    make.center.equalToSuperview()
+                }
+                
+                nameLabel.snp.makeConstraints { make in
+                    make.centerX.equalToSuperview()
+                    make.top.equalTo(valueView.snp.bottom).offset(8)
+                }
+                
+                minMaxLabel.snp.makeConstraints { make in
+                    make.centerX.equalToSuperview()
+                    make.top.equalTo(nameLabel.snp.bottom).offset(4)
+                }
+            }
         }
     }
     var itemUpdatedBlock: (([String: AnyHashable]) -> Void)?
@@ -337,41 +483,6 @@ class ControlItemCell: UICollectionViewCell {
         valueView.addSubview(valueLabel)
         contentView.addSubview(nameLabel)
         contentView.addSubview(minMaxLabel)
-        
-        valueView.snp.makeConstraints { make in
-            make.centerX.equalToSuperview()
-            make.top.equalTo(16)
-            make.width.equalTo(60)
-            make.height.equalTo(96 + 32)
-        }
-        
-        plusButton.snp.makeConstraints { make in
-            make.leading.equalTo(0)
-            make.trailing.equalTo(0)
-            make.top.equalTo(0)
-            make.height.equalTo(48)
-        }
-        
-        minusButton.snp.makeConstraints { make in
-            make.leading.equalTo(0)
-            make.trailing.equalTo(0)
-            make.bottom.equalTo(0)
-            make.height.equalTo(48)
-        }
-        
-        valueLabel.snp.makeConstraints { make in
-            make.center.equalToSuperview()
-        }
-        
-        nameLabel.snp.makeConstraints { make in
-            make.centerX.equalToSuperview()
-            make.top.equalTo(valueView.snp.bottom).offset(8)
-        }
-        
-        minMaxLabel.snp.makeConstraints { make in
-            make.centerX.equalToSuperview()
-            make.top.equalTo(nameLabel.snp.bottom).offset(4)
-        }
     }
     
     required init?(coder: NSCoder) {
@@ -397,7 +508,7 @@ class ControlItemCell: UICollectionViewCell {
         return button
     }
     
-    private func makeValueLable() -> UILabel {
+    private func makeValueLabel() -> UILabel {
         let label = UILabel()
         label.textColor = UIColor.label
         label.font = .systemFont(ofSize: 16)
@@ -421,6 +532,7 @@ class ControlItemCell: UICollectionViewCell {
     @objc private func actionPlus() {
         notify = true
         updateValue(plus: true)
+        AudioServicesPlaySystemSound(1123)
     }
     
     @objc private func actionPlusLongPress(_ gesture: UILongPressGestureRecognizer) {
@@ -436,6 +548,7 @@ class ControlItemCell: UICollectionViewCell {
     @objc private func actionMinus() {
         notify = true
         updateValue(plus: false)
+        AudioServicesPlaySystemSound(1123)
     }
     
     @objc private func actionMinusLongPress(_ gesture: UILongPressGestureRecognizer) {
@@ -450,8 +563,9 @@ class ControlItemCell: UICollectionViewCell {
     
     private func startTimer(plus: Bool) {
         stopTimer()
-        timer = Timer.scheduledTimer(withTimeInterval: 0.025, repeats: true) { [weak self] _ in
+        timer = Timer.scheduledTimer(withTimeInterval: 0.05, repeats: true) { [weak self] _ in
             self?.updateValue(plus: plus)
+            AudioServicesPlaySystemSound(1123)
         }
     }
     

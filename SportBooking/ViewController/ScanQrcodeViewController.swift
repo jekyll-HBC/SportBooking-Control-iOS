@@ -21,7 +21,7 @@ class ScanQrcodeViewController: UIViewController, AVCaptureMetadataOutputObjects
         
         captureSession = AVCaptureSession()
         
-        if let videoDevice = AVCaptureDevice.default(.builtInWideAngleCamera, for: .video, position: .back) {
+        if let videoDevice = AVCaptureDevice.default(.builtInWideAngleCamera, for: .video, position: .front) {
             do {
                 let videoInput = try AVCaptureDeviceInput(device: videoDevice)
                 if captureSession.canAddInput(videoInput) {
@@ -81,7 +81,7 @@ class ScanQrcodeViewController: UIViewController, AVCaptureMetadataOutputObjects
         
         let closeButton = UIButton(type: .system)
         closeButton.tintColor = .systemGreen
-        closeButton.setImage(UIImage(systemName: "xmark.circle"), for: .normal)
+        closeButton.setImage(UIImage(named: "SBIconClose"), for: .normal)
         closeButton.addTarget(self, action: #selector(actionClose), for: .touchUpInside)
         view.addSubview(closeButton)
         closeButton.snp.makeConstraints { make in
@@ -98,9 +98,10 @@ class ScanQrcodeViewController: UIViewController, AVCaptureMetadataOutputObjects
     }
     
     func failed() {
-        let alert = UIAlertController(title: "Scanning not supported", message: "Your device does not support scanning a code from an item. Please use a device with a camera.", preferredStyle: .alert)
-        alert.addAction(UIAlertAction(title: "OK", style: .default))
-        present(alert, animated: true)
+        let alertController = UIAlertController(title: "扫描失败", message: "您的设备不支持摄像头", preferredStyle: .alert)
+        alertController.addAction(UIAlertAction(title: "确定", style: .default))
+        alertController.view.tintColor = UIColor(named: "AccentColor")
+        present(alertController, animated: true)
         captureSession = nil
     }
     

@@ -67,7 +67,9 @@ struct Place: Decodable {
 struct Site: Codable {
     var name = ""
     var _id = ""
+    var place_id = ""
     var order = 1
+    var wxacode = ""
 }
 
 struct SiteTime: Codable {

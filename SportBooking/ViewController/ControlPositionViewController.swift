@@ -40,7 +40,11 @@ class ControlPositionViewController: UIViewController {
             let topRound = section["topRound"] as! Int
             let bottomRound = section["bottomRound"] as! Int
             let shortAngle = section["shortAngle"] as! Int
-            self?.controlView.update(topRound: topRound, bottomRound: bottomRound, shortAngle: shortAngle)
+            if let frequency = section["frequency"] as? Int {
+                self?.controlView.update(topRound: topRound, bottomRound: bottomRound, frequency: frequency, shortAngle: shortAngle)
+            } else {
+                self?.controlView.update(topRound: topRound, bottomRound: bottomRound, shortAngle: shortAngle)
+            }
         }
         view.selectedPositionsAction = { [weak self] positions in
             self?.positions = positions
@@ -107,8 +111,8 @@ class ControlPositionViewController: UIViewController {
         containerView.addSubview(positionsView)
         containerView.addSubview(controlView)
         
-        let size = floor((UIScreen.main.bounds.width - 16) / 5)
-        let height = 2 * size
+        let width = UIScreen.main.bounds.width - 16
+        let height = round(width * 0.4)
         courtView.snp.makeConstraints { make in
             make.top.equalTo(8)
             make.leading.equalTo(8)

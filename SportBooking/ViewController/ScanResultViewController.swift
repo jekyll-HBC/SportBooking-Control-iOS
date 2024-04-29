@@ -144,7 +144,7 @@ class ScanResultViewController: UIViewController {
     private func makeCloseButton() -> UIButton {
         let button = UIButton(type: .system)
         button.tintColor = .systemGreen
-        button.setImage(UIImage(systemName: "xmark.circle"), for: .normal)
+        button.setImage(UIImage(named: "SBIconClose"), for: .normal)
         button.addTarget(self, action: #selector(actionClose), for: .touchUpInside)
         return button
     }
@@ -152,7 +152,7 @@ class ScanResultViewController: UIViewController {
     private func makeImageView() -> UIImageView {
         let imageView = UIImageView()
         imageView.tintColor = .systemGreen
-        imageView.image = UIImage(systemName: "checkmark.circle.fill")
+        imageView.image = UIImage(named: "SBIconCheckmark")
         return imageView
     }
     
@@ -210,7 +210,7 @@ class ScanResultViewController: UIViewController {
             closeButton.isHidden = true
             
             imageView.tintColor = .systemGreen
-            imageView.image = UIImage(systemName: "checkmark.circle.fill")
+            imageView.image = UIImage(named: "SBIconCheckmark")
             titleLabel.text = "扫码成功"
             subtitleLabel.text = "您预定的场次是"
             
@@ -241,9 +241,9 @@ class ScanResultViewController: UIViewController {
             closeButton.isHidden = false
             
             imageView.tintColor = .systemRed
-            imageView.image = UIImage(systemName: "exclamationmark.circle.fill")
-            titleLabel.text = "暂无预订信息"
-            subtitleLabel.text = "请先通过小程序预订场地，再扫码开机"
+            imageView.image = UIImage(named: "SBIconExclamation")
+            titleLabel.text = "暂无预定信息"
+            subtitleLabel.text = "请先通过小程序预定场地，再扫码开机"
             
             timeSiteLabel.text = ""
             timeSiteLabel.snp.updateConstraints { make in
@@ -266,7 +266,7 @@ class ScanResultViewController: UIViewController {
             closeButton.isHidden = false
             
             imageView.tintColor = .systemRed
-            imageView.image = UIImage(systemName: "exclamationmark.circle.fill")
+            imageView.image = UIImage(named: "SBIconExclamation")
             titleLabel.text = "场地号错误"
             subtitleLabel.text = "您预定的场次是"
             
@@ -306,8 +306,8 @@ class ScanResultViewController: UIViewController {
             closeButton.isHidden = false
             
             imageView.tintColor = .systemRed
-            imageView.image = UIImage(systemName: "exclamationmark.circle.fill")
-            titleLabel.text = "未到预订时间"
+            imageView.image = UIImage(named: "SBIconExclamation")
+            titleLabel.text = "未到预定时间"
             subtitleLabel.text = "您预定的场次是"
             
             timeSiteLabel.textColor = .systemGreen
@@ -342,8 +342,8 @@ class ScanResultViewController: UIViewController {
             closeButton.isHidden = false
             
             imageView.tintColor = .systemRed
-            imageView.image = UIImage(systemName: "exclamationmark.circle.fill")
-            titleLabel.text = "已超过预订时间"
+            imageView.image = UIImage(named: "SBIconExclamation")
+            titleLabel.text = "已超过预定时间"
             subtitleLabel.text = "您预定的场次是"
             
             timeSiteLabel.textColor = .systemGreen

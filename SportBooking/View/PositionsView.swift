@@ -13,6 +13,15 @@ class PositionsView: UIView {
     
     private let sections = [
         [
+            "title": "新手",
+            "items": [
+                ["name": "正手", "positions": [8]],
+                ["name": "反手", "positions": [7]],
+                ["name": "正反手", "positions": [8, 7, 8, 7, 8, 7]]
+            ],
+            "topRound": 35, "bottomRound": 30, "frequency": 5, "shortAngle": 45
+        ],
+        [
             "title": "定点",
             "items": [
                 ["name": "定点1", "positions": [1]],
@@ -190,7 +199,8 @@ class PositionsView: UIView {
 
 extension PositionsView: UICollectionViewDataSource {
     func collectionView(_ collectionView: UICollectionView, numberOfItemsInSection section: Int) -> Int {
-        return selectedSection.count
+        let items = selectedSection["items"] as! [[String: Any]]
+        return items.count
     }
     
     func collectionView(_ collectionView: UICollectionView, cellForItemAt indexPath: IndexPath) -> UICollectionViewCell {

@@ -10,12 +10,12 @@ import SnapKit
 import Alamofire
 
 class LoginViewController: UIViewController {
-    private lazy var refreshBarButtonItem = makeBarButtonItem(image: "arrow.triangle.2.circlepath", action: #selector(actionRefresh))
+    private lazy var refreshBarButtonItem = makeBarButtonItem(image: "SBIconRefresh", action: #selector(actionRefresh))
     private lazy var siteButton = makeSiteButton()
     private lazy var qrCodeImageView = makeQrCodeImageView()
     private lazy var titleLabel = makeTitleLabel()
     private lazy var tipLabel = makeTipLabel()
-    private lazy var scanButton = makeScanButton(image: "qrcode.viewfinder", action: #selector(actionScan))
+    private lazy var scanButton = makeScanButton(image: "SBIconQRCode", action: #selector(actionScan))
     private lazy var scanTipLabel = makeScanTipLabel()
     
     private var sites = [Site]()
@@ -23,6 +23,7 @@ class LoginViewController: UIViewController {
         didSet {
             if let selectedSite = selectedSite {
                 titleLabel.text = selectedSite.name
+                qrCodeImageView.cloudSetImage(withURLString: selectedSite.wxacode, mode: .scaleAspectFill)
                 OrderManager.shared.selectedSite = selectedSite
                 scanButton.isEnabled = true
             }
@@ -65,8 +66,8 @@ class LoginViewController: UIViewController {
         view.addGestureRecognizer(longPressGesture)
         
         let tapGesture = UITapGestureRecognizer(target: self, action: #selector(handleTap(_:)))
-        tapGesture.numberOfTouchesRequired = 3
-        tapGesture.numberOfTapsRequired = 3
+//        tapGesture.numberOfTouchesRequired = 3
+//        tapGesture.numberOfTapsRequired = 3
         view.addGestureRecognizer(tapGesture)
         
         NotificationCenter.default.addObserver(self, selector: #selector(onCheckOrderResult), name: .CheckOrderResult, object: nil)
@@ -133,7 +134,7 @@ class LoginViewController: UIViewController {
     }
     
     private func makeBarButtonItem(image: String, action: Selector) -> UIBarButtonItem {
-        let barButtonItem = UIBarButtonItem(image: UIImage(systemName: image), style: .plain, target: self, action: action)
+        let barButtonItem = UIBarButtonItem(image: UIImage(named: image), style: .plain, target: self, action: action)
         barButtonItem.tintColor = .systemGreen
         return barButtonItem
     }
@@ -152,7 +153,6 @@ class LoginViewController: UIViewController {
     private func makeQrCodeImageView() -> UIImageView {
         let imageView = UIImageView()
         imageView.contentMode = .scaleAspectFill
-        imageView.image = UIImage(named: "WxacodeQRCodePlay")
         return imageView
     }
     
@@ -175,7 +175,7 @@ class LoginViewController: UIViewController {
     
     private func makeScanButton(image: String, action: Selector) -> UIButton {
         let button = UIButton(type: .system)
-        button.setImage(UIImage(systemName: image), for: .normal)
+        button.setImage(UIImage(named: image), for: .normal)
         button.addTarget(self, action: action, for: .touchUpInside)
         button.tintColor = .systemGreen
         return button
@@ -218,6 +218,10 @@ class LoginViewController: UIViewController {
     
     @objc func handleTap(_ gesture: UITapGestureRecognizer) {
         dismiss(animated: true)
+        
+        var siteTime = SiteTime()
+        siteTime.end = Date().timeIntervalSince1970 + 6 * 60
+        OrderManager.shared.checkSiteTime(siteTime)
     }
     
     @objc private func actionSite() {
@@ -242,6 +246,7 @@ class LoginViewController: UIViewController {
             popoverController.sourceRect = siteButton.bounds
         }
         
+        alertController.view.tintColor = UIColor(named: "AccentColor")
         present(alertController, animated: true, completion: nil)
     }
     
@@ -263,7 +268,12 @@ class LoginViewController: UIViewController {
     }
     
     private func getSites(refresh: Bool) {
+        if refresh {
+            refreshBarButtonItem.isEnabled = false
+        }
         Endpoint.getSites(refresh: refresh) { sites, site, error in
+            self.refreshBarButtonItem.isEnabled = true
+            
             if error == nil {
                 HUD.show(status: .success, subtitle: "获取场地信息成功", direction: .horizontal)
                 self.siteButton.isHidden = !refresh

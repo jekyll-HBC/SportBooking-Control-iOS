@@ -6,16 +6,35 @@
 //
 
 import UIKit
-
+import AVFoundation
 
 class SelectedBallsView: UIView {
-    private lazy var randomButton = makeRandomButton()
+    private lazy var randomButton: UIButton = {
+        let button = UIButton(type: .system)
+        button.backgroundColor = .systemGreen
+        button.layer.cornerRadius = 8
+        button.tintColor = .white
+        button.titleLabel?.font = .systemFont(ofSize: 14, weight: .medium)
+        button.titleLabel?.numberOfLines = 0
+        button.setTitle("顺序\n发球", for: .normal)
+        button.addTarget(self, action: #selector(actionRandom), for: .touchUpInside)
+        return button
+    }()
     private lazy var collectionView = makeCollectionView()
     private lazy var clearButton = makeClearButton()
+    private lazy var tipLabel: UILabel = {
+        let label = UILabel()
+        label.textColor = .tertiaryLabel
+        label.font = .systemFont(ofSize: 14)
+        label.text = "点按点位可删除该点位，长按⌫可清空选中点位"
+        return label
+    }()
     
     var random = false {
         didSet {
-            randomButton.setImage(UIImage(systemName: random ? "shuffle" : "repeat"), for: .normal)
+            let title = random ? "随机\n发球" : "顺序\n发球"
+            randomButton.titleLabel?.text = title
+            randomButton.setTitle(title, for: .normal)
             
             Control.random = random ? 1 : 0
             BluetoothManager.shared.send(message: Control.random(random))
@@ -28,6 +47,19 @@ class SelectedBallsView: UIView {
     }
     var positions = [Int]() {
         didSet {
+            var height: CGFloat = 80 + 8
+            if positions.count > 0 {
+                let totalWidth = UIScreen.main.bounds.width - 96
+                let count = floor(totalWidth / 40)
+                let rows = max(ceil(Double(positions.count) / count), 2)
+                height = 40 * rows + 8
+            }
+            
+            collectionView.frame.size.height = height
+            collectionView.snp.updateConstraints { make in
+                make.height.equalTo(height)
+            }
+            
             collectionView.reloadData()
         }
     }
@@ -55,40 +87,34 @@ class SelectedBallsView: UIView {
         addSubview(randomButton)
         addSubview(collectionView)
         addSubview(clearButton)
+        addSubview(tipLabel)
         
         randomButton.snp.makeConstraints { make in
-            make.leading.equalTo(0)
+            make.leading.equalTo(4)
             make.centerY.equalTo(collectionView)
-            make.width.equalTo(40)
-            make.height.equalTo(40)
+            make.width.equalTo(44)
+            make.height.equalTo(44)
         }
-        
-        let totalWidth = UIScreen.main.bounds.width - 96
-        let count = floor(totalWidth / 40)
-        let rows = ceil(28 / count)
         
         collectionView.snp.makeConstraints { make in
             make.leading.equalTo(randomButton.snp.trailing).offset(0)
             make.top.equalTo(0)
-            make.bottom.equalTo(0)
-            make.height.equalTo(rows * 40 + 8)
+            make.height.equalTo(80 + 8)
         }
         
         clearButton.snp.makeConstraints { make in
             make.leading.equalTo(collectionView.snp.trailing).offset(0)
             make.trailing.equalTo(0)
             make.centerY.equalTo(collectionView)
-            make.width.equalTo(40)
-            make.height.equalTo(40)
+            make.width.equalTo(44)
+            make.height.equalTo(44)
         }
-    }
-    
-    private func makeRandomButton() -> UIButton {
-        let button = UIButton(type: .system)
-        button.tintColor = .systemGreen
-        button.setImage(UIImage(systemName: "repeat"), for: .normal)
-        button.addTarget(self, action: #selector(actionRandom), for: .touchUpInside)
-        return button
+        
+        tipLabel.snp.makeConstraints { make in
+            make.centerX.equalToSuperview()
+            make.top.equalTo(collectionView.snp.bottom).offset(0)
+            make.bottom.equalTo(-8)
+        }
     }
     
     private func makeCollectionView() -> UICollectionView {
@@ -101,20 +127,19 @@ class SelectedBallsView: UIView {
         
         let collectionView = UICollectionView.defaultCollectionView(layout: layout)
         collectionView.alwaysBounceVertical = false
-        collectionView.alwaysBounceHorizontal = false
         collectionView.showsHorizontalScrollIndicator = false
-        
         collectionView.register(SelectedBallCell.self, forCellWithReuseIdentifier: "SelectedBallCell")
         collectionView.dataSource = self
         collectionView.delegate = self
+        collectionView.isScrollEnabled = false
 
         return collectionView
     }
     
     private func makeClearButton() -> UIButton {
         let button = UIButton(type: .system)
-        button.tintColor = .label
-        button.setImage(UIImage(systemName: "delete.left"), for: .normal)
+        button.tintColor = .secondaryLabel
+        button.setImage(UIImage(named: "SBIconBackspace"), for: .normal)
         button.addTarget(self, action: #selector(actionClear), for: .touchUpInside)
         let longPressGesture = UILongPressGestureRecognizer(target: self, action: #selector(actionClearLongPress))
         longPressGesture.minimumPressDuration = 0.5
@@ -124,15 +149,18 @@ class SelectedBallsView: UIView {
     
     @objc private func actionRandom() {
         random.toggle()
+        AudioServicesPlaySystemSound(1123)
     }
     
     @objc private func actionClear() {
         clearAction?()
+        AudioServicesPlaySystemSound(1123)
     }
     
     @objc private func actionClearLongPress(_ gesture: UILongPressGestureRecognizer) {
         if gesture.state == .began {
             clearAllAction?()
+            AudioServicesPlaySystemSound(1123)
         }
     }
 }
@@ -141,7 +169,7 @@ class SelectedBallsView: UIView {
 
 extension SelectedBallsView: UICollectionViewDataSource {
     func collectionView(_ collectionView: UICollectionView, numberOfItemsInSection section: Int) -> Int {
-        return maxCount
+        return positions.count
     }
     
     func collectionView(_ collectionView: UICollectionView, cellForItemAt indexPath: IndexPath) -> UICollectionViewCell {
@@ -163,6 +191,7 @@ extension SelectedBallsView: UICollectionViewDelegate {
         collectionView.deselectItem(at: indexPath, animated: true)
         if indexPath.item < positions.count {
             clearPositionAction?(indexPath.item)
+            AudioServicesPlaySystemSound(1123)
         }
     }
 }
@@ -184,12 +213,12 @@ class SelectedBallCell: UICollectionViewCell {
             if position == 0 {
                 CATransaction.begin()
                 CATransaction.setDisableActions(true)
-                dashedBorder.opacity = 1
+                dashedBorder.opacity = 0 // 1
                 CATransaction.commit()
                 
                 nameLabel.layer.borderColor = UIColor.clear.cgColor
                 nameLabel.textColor = .tertiaryLabel
-                nameLabel.text = "\(index)"
+                nameLabel.text = "" // "\(index)"
             } else {
                 CATransaction.begin()
                 CATransaction.setDisableActions(true)
@@ -239,6 +268,7 @@ class SelectedBallCell: UICollectionViewCell {
         
         if traitCollection.hasDifferentColorAppearance(comparedTo: previousTraitCollection) {
             dashedBorder.strokeColor = UIColor.tertiaryLabel.cgColor
+            nameLabel.layer.borderColor = position == 0 ? UIColor.systemGreen.cgColor : UIColor.systemGreen.cgColor
         }
     }
 }

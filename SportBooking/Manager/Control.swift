@@ -106,12 +106,12 @@ struct Control {
     
     /// 上轮机速度 20～100，Step 5
     static func topRound(_ speed: UInt8) -> Data {
-        return getMessage(command: Command.topRound[0], data: [fixValue(speed, min: 20, max: 100, step: 5)])
+        return getMessage(command: Command.topRound[0], data: [fixValue(speed, min: 20, max: 100, step: 1)])
     }
     
     /// 下轮机速度 20～100，Step 5
     static func bottomRound(_ speed: UInt8) -> Data {
-        return getMessage(command: Command.bottomRound[0], data: [speed])
+        return getMessage(command: Command.bottomRound[0], data: [fixValue(speed, min: 20, max: 100, step: 1)])
     }
     
     /// 频率 1～9，Step 1
@@ -137,16 +137,13 @@ struct Control {
         array.append(contentsOf: data)
         array.append(getSum(command: command, data: data))
         array.append(contentsOf: end)
-        var hex = array.map { String(format: "%02X", $0) }
-        print(hex)
         
+        var hex = array.map { String(format: "%02X", $0) }
         hex.remove(at: 0)
         hex.remove(at: 0)
         hex.removeLast(3)
-        
         print(hex)
         
-        NotificationCenter.default.post(name: NSNotification.Name("Message"), object: hex)
         return Data(array)
     }
     

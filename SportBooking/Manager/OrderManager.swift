@@ -25,32 +25,45 @@ enum OrderResult {
 class OrderManager {
     static let shared = OrderManager()
     
-    static let startDelta: TimeInterval = 30 * 60
+    static let startDelta: TimeInterval = 5 * 60
     static let endDelta: TimeInterval = 0 * 60
-    static let finishTipDelta: TimeInterval = 60 * 60 // 结束前提醒
+    static let finishTipDelta: TimeInterval = 5 * 60 // 结束前语音提醒
+    static let stopTipDelta: TimeInterval = 2 * 60 // 结束停止前弹窗提醒
     
     private let timerDuration: TimeInterval = 1
     private var timer: DispatchSourceTimer?
     private var playTime: TimeInterval? // 开始打球时间，如果晚到了，后面没被订场，是否顺延？
     
     var sites: [Site]!
-    var selectedSite: Site!
+    var selectedSite: Site! {
+        didSet {
+            if let selectedSite = selectedSite {
+                let serviceId = BluetoothManager.getUUIDString(selectedSite.place_id)
+                let characteristicId = BluetoothManager.getUUIDString(selectedSite._id)
+                BluetoothManager.shared.addService(serviceId: serviceId, characteristicId: characteristicId)
+            }
+        }
+    }
     var siteTime: SiteTime? {
         didSet {
+            NotificationCenter.default.post(name: .SiteTimeUpdated, object: nil)
+            
             if siteTime != nil {
                 playTime = Date().timeIntervalSince1970
-                startTimer()
+                
+                startTimer()   
+                
                 let encoder = JSONEncoder()
                 if let encoded = try? encoder.encode(siteTime!) {
                     UserDefaults.standard.set(encoded, forKey: "SportBooking-SiteTime")
                 }
-                
-                
             } else {
                 stopTimer()
+                
                 UserDefaults.standard.set(nil, forKey: "SportBooking-SiteTime")
+                
+                BluetoothManager.shared.send(message: Control.stop())
             }
-            NotificationCenter.default.post(name: .SiteTimeUpdated, object: nil)
         }
     }
     

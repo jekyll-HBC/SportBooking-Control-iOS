@@ -7,28 +7,13 @@
 
 import UIKit
 import JXSegmentedView
-import WebKit
 
 class TeachTextView: UIView {
     private lazy var webView = makeWebView()
     
     var action: LevelAction! {
         didSet {
-            if action.help_html.hasPrefix("cloud://") {
-                Endpoint.getTempFileURL(fileList: [action.help_html]) { files, error in
-                    if error == nil {
-                        if let url = URL(string: files!.first!.tempFileURL) {
-                            self.webView.load(URLRequest(url: url))
-                        }
-                    } else {
-                        HUD.show(status: .error, subtitle: error!, direction: .horizontal)
-                    }
-                }
-            } else {
-                if let url = URL(string: action.help_html) {
-                    webView.load(URLRequest(url: url))
-                }
-            }
+            webView.load(action.help_html)
         }
     }
     
@@ -50,9 +35,8 @@ class TeachTextView: UIView {
         }
     }
     
-    private func makeWebView() -> WKWebView {
-        let webViewConfiguration = WKWebViewConfiguration()
-        let webView = WKWebView(frame: frame, configuration: webViewConfiguration)
+    private func makeWebView() -> WebView {
+        let webView = WebView()
         return webView
     }
 }

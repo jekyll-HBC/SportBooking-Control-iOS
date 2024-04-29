@@ -24,8 +24,9 @@ struct Endpoint {
     static let secret = "5ca980b3fd55653fa859e2b47108198a"
     
     static let cloudfunctionURL = "https://api.weixin.qq.com/tcb/invokecloudfunction"
-    static let cloudEnv = "tt-cloud-3gmp5vxye8a33522"
-    
+//    static let cloudEnv = "tt-cloud-3gmp5vxye8a33522"
+    static let cloudEnv = "tt-cloud-test-4g538klic9ed29c9"
+
     typealias ErrorMsg = String
     
     static func getAccessToken(refresh: Bool = false, completion: @escaping (String?, ErrorMsg?) -> Void) {

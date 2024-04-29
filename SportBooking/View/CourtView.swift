@@ -6,15 +6,22 @@
 //
 
 import UIKit
+import AVFoundation
 
 class CourtView: UIView {
-    private lazy var collectionView = makeCollectionView()
+    private lazy var courtImageView: UIImageView = {
+        let imageView = UIImageView()
+        imageView.image = UIImage(named: "SBImageCourt")
+        imageView.contentMode = .scaleAspectFill
+        return imageView
+    }()
+    private lazy var ballViews: [BallView] = []
     
     private var maxCount = 28
     
     var positions = [Int]() {
         didSet {
-            collectionView.reloadData()
+            reloadData()
         }
     }
     var positionsUpdatedBlock: (([Int]) -> Void)?
@@ -31,77 +38,79 @@ class CourtView: UIView {
         fatalError("init(coder:) has not been implemented")
     }
     
-    override func traitCollectionDidChange(_ previousTraitCollection: UITraitCollection?) {
-        super.traitCollectionDidChange(previousTraitCollection)
-        
-        if traitCollection.hasDifferentColorAppearance(comparedTo: previousTraitCollection) {
-            layer.borderColor = UIColor.label.cgColor
-        }
-    }
-    
     private func setup() {
         backgroundColor = .clear
         layer.cornerRadius = 4
-        layer.borderColor = UIColor.label.cgColor
-        layer.borderWidth = 1
+        layer.masksToBounds = true
     }
     
     private func createUI() {
-        addSubview(collectionView)
-        collectionView.snp.makeConstraints { make in
+        addSubview(courtImageView)
+        
+        courtImageView.snp.makeConstraints { make in
             make.edges.equalToSuperview()
         }
-    }
-    
-    
-    private func makeCollectionView() -> UICollectionView {
-        let size = floor((UIScreen.main.bounds.width - 16) / 5)
         
-        let layout = UICollectionViewFlowLayout()
-        layout.itemSize = CGSize(width: size, height: size)
-        layout.scrollDirection = .vertical
-        layout.minimumLineSpacing = 0
-        layout.minimumInteritemSpacing = 0
-        layout.sectionInset = .zero
-        
-        let collectionView = UICollectionView.defaultCollectionView(layout: layout)
-        collectionView.alwaysBounceVertical = false
-        collectionView.alwaysBounceHorizontal = false
-        collectionView.register(BallCell.self, forCellWithReuseIdentifier: "BallCell")
-        collectionView.dataSource = self
-        collectionView.delegate = self
-        
-        return collectionView
-    }
-}
-
-// MARK: - UICollectionViewDataSource
-
-extension CourtView: UICollectionViewDataSource {
-    func numberOfSections(in collectionView: UICollectionView) -> Int {
-        return 2
+        reloadData()
     }
     
-    func collectionView(_ collectionView: UICollectionView, numberOfItemsInSection section: Int) -> Int {
-        return 5
-    }
-    
-    func collectionView(_ collectionView: UICollectionView, cellForItemAt indexPath: IndexPath) -> UICollectionViewCell {
-        let cell = collectionView.dequeueReusableCell(withReuseIdentifier: "BallCell", for: indexPath) as! BallCell
-        var position = 0
-        if indexPath.section == 0 {
-            position = indexPath.item + 6
-        } else {
-            position = indexPath.item + 1
+    @objc private func actionSelectBall(_ sender: UITapGestureRecognizer) {
+        AudioServicesPlaySystemSound(1123)
+        
+        let position = sender.view!.tag
+        if positions.count == maxCount {
+            HUD.show(status: .none, subtitle: "最多设置\(maxCount)个落点")
+            return
         }
-        cell.index = position
-        cell.count = countOfPosition(position)
-        cell.isChecked = positions.contains(position)
-        cell.isDisabled = false
-        cell.longPressAction = { [weak self] index in
-            self?.clearPositionBlock?(index)
+        positions.append(position)
+        
+        positionsUpdatedBlock?(positions)
+    }
+    
+    private func reloadData() {
+        ballViews.forEach { view in
+            view.removeFromSuperview()
         }
-        return cell
+        ballViews.removeAll()
+        
+        let width = UIScreen.main.bounds.width - 16
+        let height = round(width * 0.4)
+        
+        let row1Width = round(width * 0.575)
+        let row1Y = round(height * 0.495) - 20
+        let row1Spacing = round((row1Width - 5 * 40) / 4)
+        let row1X = round((width - row1Width) * 0.5)
+        
+        for i in 0..<5 {
+            let view = BallView(frame: CGRect(x: row1X + (40 + row1Spacing) * CGFloat(i), y: row1Y, width: 40, height: 40))
+            view.tag = i + 6
+            ballViews.append(view)
+        }
+        
+        let row2Width = round(width * 0.652)
+        let row2Y = round(height * 0.795) - 20
+        let row2Spacing = round((row2Width - 5 * 40) / 4)
+        let row2X = round((width - row2Width) * 0.5)
+        
+        for i in 0..<5 {
+            let view = BallView(frame: CGRect(x: row2X + (40 + row2Spacing) * CGFloat(i), y: row2Y, width: 40, height: 40))
+            view.tag = i + 1
+            ballViews.append(view)
+        }
+        
+        ballViews.forEach { view in
+            let position = view.tag
+            view.index = position
+            view.count = countOfPosition(position)
+            view.isChecked = positions.contains(position)
+            view.isDisabled = false
+            view.longPressAction = { [weak self] index in
+                self?.clearPositionBlock?(index)
+            }
+            let tap = UITapGestureRecognizer(target: self, action: #selector(actionSelectBall))
+            view.addGestureRecognizer(tap)
+            addSubview(view)
+        }
     }
     
     private func countOfPosition(_ position: Int) -> Int {
@@ -115,33 +124,39 @@ extension CourtView: UICollectionViewDataSource {
     }
 }
 
-// MARK: - UICollectionViewDelegate
+// MARK: - BallView
 
-extension CourtView: UICollectionViewDelegate {
-    func collectionView(_ collectionView: UICollectionView, didSelectItemAt indexPath: IndexPath) {
-        var position = 0
-        if indexPath.section == 0 {
-            position = indexPath.item + 6
-        } else {
-            position = indexPath.item + 1
-        }
-        
-        if positions.count == maxCount {
-            HUD.show(status: .none, subtitle: "最多设置\(maxCount)个落点")
-            return
-        }
-        positions.append(position)
-        
-        positionsUpdatedBlock?(positions)
-    }
-}
-
-// MARK: - BallCell
-
-class BallCell: UICollectionViewCell {
-    private lazy var nameLabel = UILabel()
-    private lazy var countLabel = UILabel()
-    private lazy var imageView = UIImageView()
+class BallView: UIView {
+    private lazy var nameLabel: UILabel = {
+        let label = UILabel()
+        label.backgroundColor = isChecked ? .systemGreen : .systemGray2
+        label.layer.cornerRadius = 16
+        label.layer.masksToBounds = true
+        label.textColor = .white
+        label.font = .systemFont(ofSize: 14)
+        label.textAlignment = .center
+        label.isUserInteractionEnabled = true
+        let longPressGesture = UILongPressGestureRecognizer(target: self, action: #selector(actionLongPress))
+        longPressGesture.minimumPressDuration = 0.5
+        label.addGestureRecognizer(longPressGesture)
+        return label
+    }()
+    private lazy var countLabel: UILabel = {
+        let label = UILabel()
+        label.backgroundColor = .systemOrange
+        label.layer.cornerRadius = 8
+        label.layer.masksToBounds = true
+        label.textColor = .white
+        label.font = .monospacedDigitSystemFont(ofSize: 12, weight: .regular)
+        label.textAlignment = .center
+        return label
+    }()
+    private lazy var imageView: UIImageView = {
+        let imageView = UIImageView()
+        imageView.tintColor = .systemGreen
+        imageView.image = UIImage(systemName: "tennisball")
+        return imageView
+    }()
     
     var index = 1 {
         didSet {
@@ -157,13 +172,15 @@ class BallCell: UICollectionViewCell {
                 countLabel.text = "\(count)"
                 countLabel.isHidden = false
             }
+            
+            countLabel.snp.updateConstraints { make in
+                make.width.equalTo(count > 9 ? 24 : 16)
+            }
         }
     }
     var isChecked = false {
         didSet {
-            nameLabel.backgroundColor = isChecked ? .systemGreen.withAlphaComponent(0.16) : .tertiaryLabel
-            nameLabel.layer.borderColor = isChecked ? UIColor.systemGreen.cgColor : UIColor.clear.cgColor
-            nameLabel.textColor = isChecked ? .systemGreen : .white
+            nameLabel.backgroundColor = isChecked ? .systemGreen : .systemGray2
         }
     }
     var isDisabled = false {
@@ -177,36 +194,14 @@ class BallCell: UICollectionViewCell {
     override init(frame: CGRect) {
         super.init(frame: frame)
         
-        nameLabel.backgroundColor = isChecked ? .systemGreen.withAlphaComponent(0.16) : .tertiaryLabel
-        nameLabel.layer.cornerRadius = 20
-        nameLabel.layer.masksToBounds = true
-        nameLabel.layer.borderColor = isChecked ? UIColor.systemGreen.cgColor : UIColor.clear.cgColor
-        nameLabel.layer.borderWidth = 2
-        nameLabel.textColor = isChecked ? .systemGreen : .white
-        nameLabel.font = .systemFont(ofSize: 16)
-        nameLabel.textAlignment = .center
-        nameLabel.isUserInteractionEnabled = true
-        let longPressGesture = UILongPressGestureRecognizer(target: self, action: #selector(actionLongPress))
-        longPressGesture.minimumPressDuration = 0.5
-        nameLabel.addGestureRecognizer(longPressGesture)
-        contentView.addSubview(nameLabel)
-        
-        countLabel.backgroundColor = .systemBlue
-        countLabel.layer.cornerRadius = 8
-        countLabel.layer.masksToBounds = true
-        countLabel.textColor = .white
-        countLabel.font = .systemFont(ofSize: 12)
-        countLabel.textAlignment = .center
-        contentView.addSubview(countLabel)
-        
-        imageView.tintColor = .systemGreen
-        imageView.image = UIImage(systemName: "tennisball")
-        contentView.addSubview(imageView)
+        addSubview(nameLabel)
+        addSubview(countLabel)
+        addSubview(imageView)
         
         nameLabel.snp.makeConstraints { make in
             make.center.equalToSuperview()
-            make.width.equalTo(40)
-            make.height.equalTo(40)
+            make.width.equalTo(32)
+            make.height.equalTo(32)
         }
         
         countLabel.snp.makeConstraints { make in
