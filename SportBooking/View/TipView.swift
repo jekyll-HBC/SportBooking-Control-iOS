@@ -36,6 +36,7 @@ class TipView: UIView {
             updateUI()
         }
     }
+    var hideBlock: (() -> Void)?
     
     init(tipURLString: String) {
         self.tipURLString = tipURLString
@@ -72,13 +73,13 @@ class TipView: UIView {
             make.leading.greaterThanOrEqualTo(44)
             make.trailing.lessThanOrEqualTo(-44)
             make.centerX.equalToSuperview()
-            make.top.equalTo(16)
+            make.top.equalTo(24)
         }
         
         webView.snp.makeConstraints { make in
             make.leading.equalTo(0)
             make.trailing.equalTo(0)
-            make.top.equalTo(titleLabel.snp.bottom).offset(16)
+            make.top.equalTo(titleLabel.snp.bottom).offset(24)
         }
         
         okButton.snp.makeConstraints { make in
@@ -94,10 +95,12 @@ class TipView: UIView {
     
     @objc private func actionClose() {
         close()
+        hideBlock?()
     }
     
     @objc private func actionOk() {
         close()
+        hideBlock?()
     }
     
     private func updateUI() {

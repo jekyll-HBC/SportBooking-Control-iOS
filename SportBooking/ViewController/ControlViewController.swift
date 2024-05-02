@@ -17,6 +17,7 @@ class ControlViewController: UIViewController {
     
 //    private let titles = ["按水平", "按落点", "自定义"]
     private let titles = ["按落点"]
+    private var tipView: TipView?
 
     // MARK: - Life cycle
     
@@ -25,6 +26,11 @@ class ControlViewController: UIViewController {
         
         setup()
         createUI()
+    }
+    
+    override func viewWillDisappear(_ animated: Bool) {
+        super.viewWillDisappear(animated)
+        tipView?.close()
     }
     
     deinit {
@@ -135,10 +141,16 @@ class ControlViewController: UIViewController {
     }
     
     private func showTipView() {
-        let view = TipView(tipURLString: "cloud://tt-cloud-3gmp5vxye8a33522.7474-tt-cloud-3gmp5vxye8a33522-1323052652/help/using.html")
+        if tipView != nil {
+            return
+        }
         
+        tipView = TipView(tipURLString: "cloud://tt-cloud-3gmp5vxye8a33522.7474-tt-cloud-3gmp5vxye8a33522-1323052652/help/using.html")
+        tipView?.hideBlock = { [weak self] in
+            self?.tipView = nil
+        }
         if let window = UIWindow.hudkeyWindow {
-            view.popup(inView: window, position: .center, tapBackgroundClose: false)
+            tipView?.popup(inView: window, position: .center, tapBackgroundClose: false)
         }
     }
 }

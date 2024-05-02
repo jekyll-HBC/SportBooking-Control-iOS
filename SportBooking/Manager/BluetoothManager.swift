@@ -401,7 +401,7 @@ extension BluetoothManager: CBPeripheralDelegate {
         if let error = error {
             HUD.show(status: .error, subtitle: "发送失败，\(error.localizedDescription)", direction: .horizontal)
         } else {
-            HUD.show(status: .success, subtitle: "发送成功", direction: .horizontal)
+//            HUD.show(status: .success, subtitle: "发送成功", direction: .horizontal)
             peripheral.readValue(for: characteristic)
         }
     }

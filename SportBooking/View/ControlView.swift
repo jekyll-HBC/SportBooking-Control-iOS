@@ -41,15 +41,15 @@ class ControlView: UIView {
     }()
     private lazy var startStopButton: UIButton = {
         let button = UIButton(type: .system)
-        button.backgroundColor = .systemBackground
+        button.backgroundColor = .systemGreen
         button.layer.cornerRadius = 30
-        button.layer.shadowColor = UIColor.black.withAlphaComponent(0.2).cgColor
+        button.layer.shadowColor = UIColor.systemGreen.withAlphaComponent(0.2).cgColor
         button.layer.shadowOffset = .zero
         button.layer.shadowOpacity = 1
         button.layer.shadowRadius = 8
-        button.tintColor = .label
-        button.titleLabel?.font = .systemFont(ofSize: 18, weight: .medium)
-        button.setTitle("启动", for: .normal)
+        button.tintColor = .white
+        button.titleLabel?.font = .systemFont(ofSize: 24, weight: .medium)
+        button.setTitle("启  动", for: .normal)
         button.addTarget(self, action: #selector(actionStarStop), for: .touchUpInside)
         return button
     }()
@@ -94,11 +94,11 @@ class ControlView: UIView {
     private var audioPlayer: AVAudioPlayer? = nil
     private var started = false {
         didSet {
-            startStopButton.backgroundColor = started ? .systemGreen : .systemBackground
-            startStopButton.layer.shadowColor = (started ? UIColor.systemGreen : UIColor.black).withAlphaComponent(0.2).cgColor
-            startStopButton.tintColor = started ? .white : .label
-            startStopButton.titleLabel?.text = started ? "停止" : "启动"
-            startStopButton.setTitle(started ? "停止" : "启动", for: .normal)
+            startStopButton.backgroundColor = started ? .systemRed : .systemGreen
+            startStopButton.layer.shadowColor = (started ? UIColor.systemRed : UIColor.systemGreen).withAlphaComponent(0.2).cgColor
+            startStopButton.tintColor = .white
+            startStopButton.titleLabel?.text = started ? "停  止" : "启  动"
+            startStopButton.setTitle(started ? "停  止" : "启  动", for: .normal)
             if started {
                 BluetoothManager.shared.send(message: Control.start())
             } else {
@@ -177,13 +177,13 @@ class ControlView: UIView {
         startStopButton.snp.makeConstraints { make in
             make.centerX.equalToSuperview()
             make.top.equalTo(collectionView.snp.bottom).offset(0)
-            make.width.equalTo(128)
-            make.height.equalTo(60)
+            make.width.equalTo(666)
+            make.height.equalTo(88)
         }
         
         closeButton.snp.makeConstraints { make in
-            make.trailing.equalTo(-16)
-            make.centerY.equalTo(startStopButton)
+            make.trailing.equalTo(-12)
+            make.bottom.equalTo(-12)
             make.width.equalTo(80)
             make.height.equalTo(40)
         }
@@ -503,7 +503,7 @@ class ControlItemCell: UICollectionViewCell {
     private func makeButton(title: String) -> UIButton {
         let button = UIButton(type: .system)
         button.tintColor = UIColor.label
-        button.titleLabel?.font = .systemFont(ofSize: 14, weight: .medium)
+        button.titleLabel?.font = .systemFont(ofSize: 16, weight: .medium)
         button.setTitle(title, for: .normal)
         return button
     }
@@ -511,7 +511,7 @@ class ControlItemCell: UICollectionViewCell {
     private func makeValueLabel() -> UILabel {
         let label = UILabel()
         label.textColor = UIColor.label
-        label.font = .systemFont(ofSize: 16)
+        label.font = .systemFont(ofSize: 18)
         return label
     }
     

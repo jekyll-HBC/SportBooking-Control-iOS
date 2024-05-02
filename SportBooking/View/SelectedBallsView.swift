@@ -7,6 +7,7 @@
 
 import UIKit
 import AVFoundation
+import Nuke
 
 class SelectedBallsView: UIView {
     private lazy var randomButton: UIButton = {
@@ -90,24 +91,24 @@ class SelectedBallsView: UIView {
         addSubview(tipLabel)
         
         randomButton.snp.makeConstraints { make in
-            make.leading.equalTo(4)
+            make.leading.equalTo(8)
             make.centerY.equalTo(collectionView)
-            make.width.equalTo(44)
-            make.height.equalTo(44)
+            make.width.equalTo(66)
+            make.height.equalTo(66)
         }
         
         collectionView.snp.makeConstraints { make in
-            make.leading.equalTo(randomButton.snp.trailing).offset(0)
+            make.leading.equalTo(randomButton.snp.trailing).offset(16)
             make.top.equalTo(0)
             make.height.equalTo(80 + 8)
         }
         
         clearButton.snp.makeConstraints { make in
-            make.leading.equalTo(collectionView.snp.trailing).offset(0)
+            make.leading.equalTo(collectionView.snp.trailing).offset(8)
             make.trailing.equalTo(0)
             make.centerY.equalTo(collectionView)
-            make.width.equalTo(44)
-            make.height.equalTo(44)
+            make.width.equalTo(66)
+            make.height.equalTo(66)
         }
         
         tipLabel.snp.makeConstraints { make in

@@ -158,7 +158,9 @@ class SiteTimeFinishedViewController: UIViewController {
     // MARK: - Actions
     
     @objc private func actionOk() {
-        dismiss(animated: false) {
+        dismiss(animated: false)
+        
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.2) {
             if let appDelegate = UIApplication.shared.delegate as? AppDelegate {
                 appDelegate.showLogin()
             }
@@ -184,7 +186,7 @@ class SiteTimeFinishedViewController: UIViewController {
             }
             tipLabel.font = .systemFont(ofSize: 18)
             tipLabel.text = "发球机已自动停机，现在是捡球时间\n请将地面上的球收回发球机，\n感谢您的配合！"
-            okButton.isHidden = true
+            okButton.setTitle("我已捡好球，返回", for: .normal)
         case .finish:
             titleLabel.text = "订单时间已结束！"
             siteTimeLabel.text = getSiteTimeText()
@@ -194,7 +196,7 @@ class SiteTimeFinishedViewController: UIViewController {
             }
             tipLabel.font = .systemFont(ofSize: 14)
             tipLabel.text = "离开前，请将地面上的球收回发球机，感谢您的协助！"
-            okButton.isHidden = false
+            okButton.setTitle("返回", for: .normal)
         }
     }
     
@@ -208,7 +210,7 @@ class SiteTimeFinishedViewController: UIViewController {
     }
     
     private func getSiteTimeText() -> String {
-        if let siteTime = OrderManager.shared.finishedSiteTime {
+        if let siteTime = OrderManager.shared.currentSiteTime {
             return siteTime.timeText
         } else {
             return "未知场次"

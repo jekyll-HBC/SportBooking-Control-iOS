@@ -45,12 +45,9 @@ class OrderManager {
             }
         }
     }
-    var finishedSiteTime: SiteTime?
+    var currentSiteTime: SiteTime?
     var siteTime: SiteTime? {
         didSet {
-            if siteTime == nil {
-                finishedSiteTime = oldValue
-            }
             NotificationCenter.default.post(name: .SiteTimeUpdated, object: nil)
             
             if siteTime != nil {
@@ -237,8 +234,6 @@ class OrderManager {
         let end = siteTime.end
         let now = Date().timeIntervalSince1970
         
-        NotificationCenter.default.post(name: .SiteLeftTimeUpdated, object: nil, userInfo: ["leftTime": end - now])
-        
         if now - end > OrderManager.endDelta {
             stopTimer()
             self.siteTime = nil
@@ -247,6 +242,10 @@ class OrderManager {
                 self.siteTime = siteTime
             }
         }
+        
+        self.currentSiteTime = siteTime
+        
+        NotificationCenter.default.post(name: .SiteLeftTimeUpdated, object: nil, userInfo: ["leftTime": end - now])
     }
     
     func checkUserOrders(_ userId: String) {

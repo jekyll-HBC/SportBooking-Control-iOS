@@ -110,5 +110,17 @@ extension UIImageView {
                 image = errorImage
             }
         }
-    }    
+    }
+}
+
+extension UIImage {
+    func sb_resize(targetSize: CGSize) -> UIImage {
+        let scale = UIScreen.main.scale
+        let newSize = CGSize(width: targetSize.width * scale, height: targetSize.height * scale)
+        let renderer = UIGraphicsImageRenderer(size: newSize)
+        let image = renderer.image { (context) in
+            self.draw(in: CGRect(origin: .zero, size: newSize))
+        }
+        return image
+    }
 }

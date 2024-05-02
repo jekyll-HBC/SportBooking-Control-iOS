@@ -9,6 +9,48 @@ import UIKit
 import EZOpenSDKFramework
 
 class VideosViewController: UIViewController {
+    private lazy var titleLabel: UILabel = {
+        let label = UILabel()
+        label.textColor = .label
+        label.font = .systemFont(ofSize: 18, weight: .medium)
+        label.text = "录像功能开发中，预计5月上线"
+        return label
+    }()
+    private lazy var contentLabel: UILabel = {
+        let label = UILabel()
+        label.textColor = .secondaryLabel
+        label.font = .systemFont(ofSize: 14)
+        label.text = "（实时视频、录像回放、录像下载...）"
+        return label
+    }()
+    
+    override func viewDidLoad() {
+        super.viewDidLoad()
+        
+        setup()
+        createUI()
+    }
+    
+    private func setup() {
+        title = "录像"
+        view.backgroundColor = .systemBackground
+    }
+    
+    private func createUI() {
+        view.addSubview(titleLabel)
+        view.addSubview(contentLabel)
+        
+        titleLabel.snp.makeConstraints { make in
+            make.centerX.equalToSuperview()
+            make.centerY.equalToSuperview().offset(-24)
+        }
+        
+        contentLabel.snp.makeConstraints { make in
+            make.centerX.equalToSuperview()
+            make.centerY.equalToSuperview().offset(24)
+        }
+    }
+    
 //    var url: String?
 //    var hubCoDevSerial: String?
 //    var deviceInfo: EZDeviceInfo?

@@ -15,7 +15,7 @@ class LoginViewController: UIViewController {
     private lazy var qrCodeImageView = makeQrCodeImageView()
     private lazy var titleLabel = makeTitleLabel()
     private lazy var tipLabel = makeTipLabel()
-    private lazy var scanButton = makeScanButton(image: "SBIconQRCode", action: #selector(actionScan))
+    private lazy var scanButton = makeScanButton(image: "SBIconScan", action: #selector(actionScan))
     private lazy var scanTipLabel = makeScanTipLabel()
     
     private var sites = [Site]()

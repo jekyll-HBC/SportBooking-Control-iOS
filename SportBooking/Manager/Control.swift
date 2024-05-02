@@ -52,10 +52,10 @@ struct Control {
     ]
     
     static var orderData = defaultOrderData
-    static var topRound: UInt8 = 45
-    static var bottomRound: UInt8 = 45
+    static var topRound: UInt8 = 35
+    static var bottomRound: UInt8 = 30
     static var frequency: UInt8 = 5
-    static var shortAngle: UInt8 = 30
+    static var shortAngle: UInt8 = 45
     static var random: UInt8 = 0
     
     static var hex = true

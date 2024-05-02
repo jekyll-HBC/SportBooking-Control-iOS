@@ -64,13 +64,19 @@ class AppDelegate: UIResponder, UIApplicationDelegate {
             }
         }
         
-        let vc = LoginViewController()
-        let navi = NavigationController(rootViewController: vc)
-        navi.modalPresentationStyle = .fullScreen
-        navi.modalTransitionStyle = .coverVertical
-        tabBarController.present(navi, animated: true)
+        OrderManager.shared.siteTime = nil
         
-        showingLogin = false
+        tabBarController.presentedViewController?.dismiss(animated: false)
+        
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.2) {
+            let vc = LoginViewController()
+            let navi = NavigationController(rootViewController: vc)
+            navi.modalPresentationStyle = .fullScreen
+            navi.modalTransitionStyle = .coverVertical
+            self.tabBarController.present(navi, animated: true)
+            
+            self.showingLogin = false
+        }
     }
     
     func hideLogin() {
@@ -96,6 +102,10 @@ class AppDelegate: UIResponder, UIApplicationDelegate {
     }
     
     @objc private func onSiteTimeUpdated() {
+        if showingLogin {
+            return
+        }
+        
         if OrderManager.shared.siteTime == nil {
             DispatchQueue.main.asyncAfter(deadline: .now() + 0.1) {
                 self.showSiteTimeFinished()
