@@ -33,6 +33,10 @@ class ScanResultViewController: UIViewController {
         updateUI()
     }
     
+    deinit {
+        print("\(classForCoder) deinit")
+    }
+    
     private func setup() {
         title = "扫码结果"
         
@@ -159,14 +163,14 @@ class ScanResultViewController: UIViewController {
     private func makeTitleLabel() -> UILabel {
         let label = UILabel()
         label.textColor = .label
-        label.font = UIFont.systemFont(ofSize: 16, weight: .bold)
+        label.font = .font(ofSize: 16, weight: .bold)
         return label
     }
     
     private func makeSecondaryLabel() -> UILabel {
         let label = UILabel()
         label.textColor = .secondaryLabel
-        label.font = UIFont.systemFont(ofSize: 14)
+        label.font = .font(ofSize: 14)
         label.numberOfLines = 0
         label.textAlignment = .center
         return label
@@ -175,14 +179,16 @@ class ScanResultViewController: UIViewController {
     private func makeVideoTitleLabel() -> UILabel {
         let label = UILabel()
         label.textColor = .label
-        label.font = UIFont.systemFont(ofSize: 14)
+        label.font = .font(ofSize: 14)
         label.text = "球场自动录像"
+        label.isHidden = true
         return label
     }
     
     private func makeVideoSwitch() -> UISwitch {
         let button = UISwitch()
         button.isOn = true
+        button.isHidden = true
         return button
     }
     

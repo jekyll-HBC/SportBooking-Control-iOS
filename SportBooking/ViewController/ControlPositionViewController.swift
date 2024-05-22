@@ -9,6 +9,10 @@ import UIKit
 import SnapKit
 import JXSegmentedView
 
+extension Notification.Name {
+    static let SiteChanged = Notification.Name("SportBooking-SiteChangedNotification")
+}
+
 class ControlPositionViewController: UIViewController {
     private lazy var scrollView = makeScrollView()
     private lazy var courtView: CourtView = {
@@ -36,18 +40,13 @@ class ControlPositionViewController: UIViewController {
     }()
     private lazy var positionsView: PositionsView = {
         let view = PositionsView()
-        view.selectedSectionAction = { [weak self] section in
-            let topRound = section["topRound"] as! Int
-            let bottomRound = section["bottomRound"] as! Int
-            let shortAngle = section["shortAngle"] as! Int
-            if let frequency = section["frequency"] as? Int {
-                self?.controlView.update(topRound: topRound, bottomRound: bottomRound, frequency: frequency, shortAngle: shortAngle)
-            } else {
-                self?.controlView.update(topRound: topRound, bottomRound: bottomRound, shortAngle: shortAngle)
-            }
-        }
-        view.selectedPositionsAction = { [weak self] positions in
-            self?.positions = positions
+        view.selectedItemAction = { [weak self] item in
+            self?.positions = item.positions
+            let topRound = item.top_round
+            let bottomRound = item.bottom_round
+            let shortAngle = item.short_angle
+            let frequency = item.frequency
+            self?.controlView.update(topRound: topRound, bottomRound: bottomRound, frequency: frequency, shortAngle: shortAngle)
         }
         return view
     }()
@@ -72,12 +71,18 @@ class ControlPositionViewController: UIViewController {
         createUI()
     }
     
+    deinit {
+        print("\(classForCoder) deinit")
+    }
+    
     // MARK: - Setup
     
     private func setup() {
         title = "按落点"
         
         view.backgroundColor = .systemBackground
+        
+        NotificationCenter.default.addObserver(self, selector: #selector(onSiteChanged), name: .SiteChanged, object: nil)
     }
     
     // MARK: - Create UI
@@ -145,6 +150,12 @@ class ControlPositionViewController: UIViewController {
     // MARK: - Actions
         
     // MARK: - Notifications
+    
+    @objc private func onSiteChanged(_ notification: Notification) {
+        if let site = notification.userInfo?["site"] as? Site {
+            positionsView.positionSections = site.position_sections
+        }
+    }
     
     // MARK: - Private methods
     

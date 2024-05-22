@@ -20,16 +20,16 @@
       <BreakpointProxy
          BreakpointExtensionID = "Xcode.Breakpoint.FileBreakpoint">
          <BreakpointContent
-            uuid = "33F40042-070D-4A73-91C3-91E7F1233E8E"
+            uuid = "B1DC3965-568D-4E58-9A26-A60B96ACF6D5"
             shouldBeEnabled = "Yes"
             ignoreCount = "0"
             continueAfterRunningActions = "No"
-            filePath = "SportBooking/AppDelegate.swift"
+            filePath = "SportBooking/Manager/OrderManager.swift"
             startingColumnNumber = "9223372036854775807"
             endingColumnNumber = "9223372036854775807"
-            startingLineNumber = "91"
-            endingLineNumber = "91"
-            landmarkName = "showSiteTimeFinished()"
+            startingLineNumber = "211"
+            endingLineNumber = "211"
+            landmarkName = "checkTime(_:now:)"
             landmarkType = "7">
          </BreakpointContent>
       </BreakpointProxy>

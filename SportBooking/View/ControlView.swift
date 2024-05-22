@@ -83,10 +83,10 @@ class ControlView: UIView {
     }()
     
     private var items: [[String: AnyHashable]] = [
-        ["key": "topRound", "name": "上轮速度", "min": 20, "max": 100, "step": 1, "value": 35],
-        ["key": "bottomRound", "name": "下轮速度", "min": 20, "max": 100, "step": 1, "value": 30],
+        ["key": "topRound", "name": "上轮速度", "min": 30, "max": 50, "step": 1, "value": 35],
+        ["key": "bottomRound", "name": "下轮速度", "min": 30, "max": 50, "step": 1, "value": 30],
         ["key": "frequency", "name": "发球频率", "min": 1, "max": 9, "step": 1, "value": 5],
-        ["key": "shortAngle", "name": "发球高度", "min": 1, "max": 60, "step": 1, "value": 45],
+        ["key": "shortAngle", "name": "发球高度", "min": 25, "max": 55, "step": 1, "value": 45],
     ]
     private var horizontalLayout = false
     private var finsihTipPlaying = false
@@ -110,7 +110,7 @@ class ControlView: UIView {
         didSet {
             leftTimeLabel.textColor = leftTime <= OrderManager.finishTipDelta ? .systemRed : .label
             leftTimeLabel.text = "剩余时间：\(getTimeText(leftTime))"
-            if abs(leftTime - OrderManager.finishTipDelta) < 1 {
+            if abs(leftTime - OrderManager.finishTipDelta) < 2 {
                 playFinishTipAudio()
             }
             if leftTime <= OrderManager.stopTipDelta {
@@ -177,8 +177,8 @@ class ControlView: UIView {
         startStopButton.snp.makeConstraints { make in
             make.centerX.equalToSuperview()
             make.top.equalTo(collectionView.snp.bottom).offset(0)
-            make.width.equalTo(666)
-            make.height.equalTo(88)
+            make.width.equalTo((UIScreen.main.bounds.width - 16) * 0.88)
+            make.height.equalTo(60)
         }
         
         closeButton.snp.makeConstraints { make in
@@ -228,7 +228,7 @@ class ControlView: UIView {
     
     // MARK: - Public methods
     
-    func update(topRound: Int, bottomRound: Int, frequency: Int? = nil, shortAngle: Int) {
+    func update(topRound: Int, bottomRound: Int, frequency: Int, shortAngle: Int) {
         let array = [
             ["index": 0, "value": topRound],
             ["index": 1, "value": bottomRound],
@@ -236,11 +236,10 @@ class ControlView: UIView {
             ["index": 3, "value": shortAngle]]
         for a in array {
             let index = a["index"]!
-            var item = items[index!]
-            if let value = a["value"] as? Int {
-                item["value"] = value
-                updateItem(atIndex: index!, item: item)
-            }
+            var item = items[index]
+            let value = a["value"]!
+            item["value"] = value
+            updateItem(atIndex: index, item: item)
         }
     }
     
@@ -330,6 +329,10 @@ class ControlView: UIView {
             vc.modalPresentationStyle = .fullScreen
             vc.modalTransitionStyle = .coverVertical
             tabBarController.present(vc, animated: true)
+        }
+        
+        DispatchQueue.main.asyncAfter(deadline: .now() + 5) {
+            self.stopTipShowing = false
         }
     }
     

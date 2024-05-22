@@ -30,6 +30,10 @@ class HelpViewController: UIViewController {
         createUI()
     }
     
+    deinit {
+        print("\(classForCoder) deinit")
+    }
+    
     private func setup() {
         title = "求助"
         view.backgroundColor = .systemBackground

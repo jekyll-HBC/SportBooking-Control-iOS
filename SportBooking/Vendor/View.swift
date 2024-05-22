@@ -75,10 +75,9 @@ extension UIImageView {
                             let request = ImageRequest(url: url, userInfo: [.imageIdKey: URLString])
                             Nuke.loadImage(with: request, into: self) { result in
                                 switch result {
-                                case .success(let value):
+                                case .success(let _):
                                     self.contentMode = mode
                                     self.backgroundColor = .clear
-                                    self.image = value.image
                                 case .failure:
                                     if errorImage != nil {
                                         self.contentMode = .center
@@ -115,8 +114,7 @@ extension UIImageView {
 
 extension UIImage {
     func sb_resize(targetSize: CGSize) -> UIImage {
-        let scale = UIScreen.main.scale
-        let newSize = CGSize(width: targetSize.width * scale, height: targetSize.height * scale)
+        let newSize = CGSize(width: targetSize.width, height: targetSize.height)
         let renderer = UIGraphicsImageRenderer(size: newSize)
         let image = renderer.image { (context) in
             self.draw(in: CGRect(origin: .zero, size: newSize))

@@ -314,7 +314,11 @@ extension BluetoothManager: CBPeripheralManagerDelegate {
     }
     
     func peripheralManager(_ peripheral: CBPeripheralManager, didReceiveWrite requests: [CBATTRequest]) {
-        let characteristicUUID = CBUUID(string: characteristicId!)
+        guard let characteristicId else {
+            return
+        }
+        
+        let characteristicUUID = CBUUID(string: characteristicId)
         if let request = requests.first, request.characteristic.uuid == characteristicUUID, let data = request.value {
             peripheralManager.respond(to: request, withResult: .success)
             
@@ -329,7 +333,7 @@ extension BluetoothManager: CBPeripheralManagerDelegate {
             let decoder = JSONDecoder()
             if let playUser = try? decoder.decode(PlayUser.self, from: data) {
                 if playUser.time != nil { // 开机
-                    OrderManager.shared.checkAdminOpenOrder(playUser)
+                    OrderManager.shared.checkUserOpenOrder(playUser)
                 } else {
                     OrderManager.shared.checkUserOrders(playUser.userId)
                 }

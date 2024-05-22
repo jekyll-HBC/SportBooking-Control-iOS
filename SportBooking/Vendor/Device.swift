@@ -136,4 +136,8 @@ extension UIDevice {
         
         return info[identifier] ?? "Unknown Device"
     }
+    
+    static func isLargeScreen() -> Bool {
+        return UIScreen.main.bounds.width >= 768
+    }
 }

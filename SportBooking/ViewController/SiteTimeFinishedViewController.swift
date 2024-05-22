@@ -23,25 +23,25 @@ class SiteTimeFinishedViewController: UIViewController {
     private lazy var titleLabel: UILabel = {
         let label = UILabel()
         label.textColor = .label
-        label.font = UIFont.systemFont(ofSize: 16, weight: .medium)
+        label.font = .font(ofSize: 16, weight: .medium)
         return label
     }()
     private lazy var siteTimeLabel: UILabel = {
         let label = UILabel()
         label.textColor = .systemGreen
-        label.font = UIFont.systemFont(ofSize: 14)
+        label.font = .font(ofSize: 14)
         return label
     }()
     private lazy var leftTimeLabel: UILabel = {
         let label = UILabel()
         label.textColor = .systemGreen
-        label.font = UIFont.monospacedDigitSystemFont(ofSize: 14, weight: .regular)
+        label.font = .digitFont(ofSize: 14)
         return label
     }()
     private lazy var tipLabel: UILabel = {
         let label = UILabel()
         label.textColor = .secondaryLabel
-        label.font = UIFont.systemFont(ofSize: 14)
+        label.font = .font(ofSize: 14)
         label.numberOfLines = 0
         label.textAlignment = .center
         return label
@@ -81,6 +81,11 @@ class SiteTimeFinishedViewController: UIViewController {
         setup()
         createUI()
         updateUI()
+    }
+    
+    deinit {
+        print("\(classForCoder) deinit")
+        NotificationCenter.default.removeObserver(self)
     }
     
     // MARK: - Setup
@@ -184,17 +189,17 @@ class SiteTimeFinishedViewController: UIViewController {
             leftTimeLabel.snp.updateConstraints { make in
                 make.top.equalTo(siteTimeLabel.snp.bottom).offset(8)
             }
-            tipLabel.font = .systemFont(ofSize: 18)
+            tipLabel.font = .font(ofSize: 18)
             tipLabel.text = "发球机已自动停机，现在是捡球时间\n请将地面上的球收回发球机，\n感谢您的配合！"
             okButton.setTitle("我已捡好球，返回", for: .normal)
         case .finish:
-            titleLabel.text = "订单时间已结束！"
+            titleLabel.text = "订单已结束！"
             siteTimeLabel.text = getSiteTimeText()
             leftTimeLabel.text = ""
             leftTimeLabel.snp.updateConstraints { make in
                 make.top.equalTo(siteTimeLabel.snp.bottom).offset(0)
             }
-            tipLabel.font = .systemFont(ofSize: 14)
+            tipLabel.font = .font(ofSize: 14)
             tipLabel.text = "离开前，请将地面上的球收回发球机，感谢您的协助！"
             okButton.setTitle("返回", for: .normal)
         }

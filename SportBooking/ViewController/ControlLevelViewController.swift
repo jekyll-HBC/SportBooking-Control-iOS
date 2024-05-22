@@ -45,6 +45,10 @@ class ControlLevelViewController: UIViewController {
         updateUI()
     }
     
+    deinit {
+        print("\(classForCoder) deinit")
+    }
+    
     // MARK: - Setup
     
     private func setup() {

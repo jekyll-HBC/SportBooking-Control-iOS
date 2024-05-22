@@ -21,8 +21,34 @@ class SelectedBallsView: UIView {
         button.addTarget(self, action: #selector(actionRandom), for: .touchUpInside)
         return button
     }()
-    private lazy var collectionView = makeCollectionView()
-    private lazy var clearButton = makeClearButton()
+    private lazy var collectionView: UICollectionView = {
+        let layout = UICollectionViewFlowLayout()
+        layout.itemSize = CGSize(width: 40, height: 40)
+        layout.scrollDirection = .vertical
+        layout.minimumLineSpacing = 0
+        layout.minimumInteritemSpacing = 0
+        layout.sectionInset = UIEdgeInsets(top: 4, left: 0, bottom: 4, right: 0)
+        
+        let collectionView = UICollectionView.defaultCollectionView(layout: layout)
+        collectionView.alwaysBounceVertical = false
+        collectionView.showsHorizontalScrollIndicator = false
+        collectionView.register(SelectedBallCell.self, forCellWithReuseIdentifier: "SelectedBallCell")
+        collectionView.dataSource = self
+        collectionView.delegate = self
+        collectionView.isScrollEnabled = false
+
+        return collectionView
+    }()
+    private lazy var clearButton: UIButton = {
+        let button = UIButton(type: .system)
+        button.tintColor = .secondaryLabel
+        button.setImage(UIImage(named: "SBIconBackspace")?.sb_resize(targetSize: CGSize(width: 40, height: 40)), for: .normal)
+        button.addTarget(self, action: #selector(actionClear), for: .touchUpInside)
+        let longPressGesture = UILongPressGestureRecognizer(target: self, action: #selector(actionClearLongPress))
+        longPressGesture.minimumPressDuration = 0.5
+        button.addGestureRecognizer(longPressGesture)
+        return button
+    }()
     private lazy var tipLabel: UILabel = {
         let label = UILabel()
         label.textColor = .tertiaryLabel
@@ -50,7 +76,7 @@ class SelectedBallsView: UIView {
         didSet {
             var height: CGFloat = 80 + 8
             if positions.count > 0 {
-                let totalWidth = UIScreen.main.bounds.width - 96
+                let totalWidth = UIScreen.main.bounds.width - 180
                 let count = floor(totalWidth / 40)
                 let rows = max(ceil(Double(positions.count) / count), 2)
                 height = 40 * rows + 8
@@ -117,37 +143,7 @@ class SelectedBallsView: UIView {
             make.bottom.equalTo(-8)
         }
     }
-    
-    private func makeCollectionView() -> UICollectionView {
-        let layout = UICollectionViewFlowLayout()
-        layout.itemSize = CGSize(width: 40, height: 40)
-        layout.scrollDirection = .vertical
-        layout.minimumLineSpacing = 0
-        layout.minimumInteritemSpacing = 0
-        layout.sectionInset = UIEdgeInsets(top: 4, left: 0, bottom: 4, right: 0)
         
-        let collectionView = UICollectionView.defaultCollectionView(layout: layout)
-        collectionView.alwaysBounceVertical = false
-        collectionView.showsHorizontalScrollIndicator = false
-        collectionView.register(SelectedBallCell.self, forCellWithReuseIdentifier: "SelectedBallCell")
-        collectionView.dataSource = self
-        collectionView.delegate = self
-        collectionView.isScrollEnabled = false
-
-        return collectionView
-    }
-    
-    private func makeClearButton() -> UIButton {
-        let button = UIButton(type: .system)
-        button.tintColor = .secondaryLabel
-        button.setImage(UIImage(named: "SBIconBackspace"), for: .normal)
-        button.addTarget(self, action: #selector(actionClear), for: .touchUpInside)
-        let longPressGesture = UILongPressGestureRecognizer(target: self, action: #selector(actionClearLongPress))
-        longPressGesture.minimumPressDuration = 0.5
-        button.addGestureRecognizer(longPressGesture)
-        return button
-    }
-    
     @objc private func actionRandom() {
         random.toggle()
         AudioServicesPlaySystemSound(1123)

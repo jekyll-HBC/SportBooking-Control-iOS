@@ -8,126 +8,64 @@
 import UIKit
 
 class PositionsView: UIView {
-    private lazy var segmentedControl = makeSegmentedControl()
-    private lazy var collectionView = makeCollectionView()
+    private lazy var segmentedControl: UISegmentedControl = {
+        let segmentedControl = UISegmentedControl(items: positionSections.map { $0.title })
+        segmentedControl.setTitleTextAttributes([.foregroundColor: UIColor.label], for: .normal)
+        segmentedControl.setTitleTextAttributes([.foregroundColor: UIColor.systemGreen], for: .selected)
+        segmentedControl.selectedSegmentIndex = 0
+        segmentedControl.addTarget(self, action: #selector(actionSelectSection), for: .valueChanged)
+        return segmentedControl
+    }()
+    private lazy var collectionView: UICollectionView = {
+        let width = floor((UIScreen.main.bounds.width - 16 - 16) / 3)
+        
+        let layout = UICollectionViewFlowLayout()
+        layout.itemSize = CGSize(width: width, height: 40)
+        layout.scrollDirection = .vertical
+        layout.minimumLineSpacing = 4
+        layout.minimumInteritemSpacing = 4
+        layout.sectionInset = UIEdgeInsets(top: 4, left: 4, bottom: 4, right: 4)
+        
+        let collectionView = UICollectionView.defaultCollectionView(layout: layout)
+        collectionView.alwaysBounceVertical = false
+        collectionView.alwaysBounceHorizontal = false
+        
+        collectionView.register(SystemModeSecionItemCell.self, forCellWithReuseIdentifier: "SystemModeSecionItemCell")
+        collectionView.dataSource = self
+        collectionView.delegate = self
+        
+        return collectionView
+    }()
     
-    private let sections = [
-        [
-            "title": "新手",
-            "items": [
-                ["name": "正手", "positions": [8]],
-                ["name": "反手", "positions": [7]],
-                ["name": "正反手", "positions": [8, 7, 8, 7, 8, 7]]
-            ],
-            "topRound": 35, "bottomRound": 30, "frequency": 5, "shortAngle": 45
-        ],
-        [
-            "title": "定点",
-            "items": [
-                ["name": "定点1", "positions": [1]],
-                ["name": "定点2", "positions": [3]],
-                ["name": "定点3", "positions": [5]],
-                ["name": "定点4", "positions": [6]],
-                ["name": "定点5", "positions": [8]],
-                ["name": "定点6", "positions": [10]]
-            ],
-            "topRound": 45, "bottomRound": 45, "shortAngle": 30
-        ],
-        [
-            "title": "水平",
-            "items": [
-                ["name": "水平1", "positions": [2, 4]],
-                ["name": "水平2", "positions": [1, 3, 5, 3]],
-                ["name": "水平3", "positions": [1, 5]],
-                ["name": "水平4", "positions": [7, 9]],
-                ["name": "水平5", "positions": [6, 8, 10, 8]],
-                ["name": "水平6", "positions": [6, 10]]
-            ],
-            "topRound": 45, "bottomRound": 45, "shortAngle": 30
-        ],
-        [
-            "title": "深浅",
-            "items": [
-                ["name": "深浅1", "positions": [1, 6]],
-                ["name": "深浅2", "positions": [2, 7]],
-                ["name": "深浅3", "positions": [3, 8]],
-                ["name": "深浅4", "positions": [4, 9]],
-                ["name": "深浅5", "positions": [5, 10]]
-            ],
-            "topRound": 45, "bottomRound": 45, "shortAngle": 30
-        ],
-        [
-            "title": "交叉",
-            "items": [
-                ["name": "交叉1", "positions": [8, 1]],
-                ["name": "交叉2", "positions": [8, 5]],
-                ["name": "交叉3", "positions": [6, 3]],
-                ["name": "交叉4", "positions": [10, 3]],
-                ["name": "交叉5", "positions": [2, 9, 7, 4]],
-                ["name": "交叉6", "positions": [1, 10, 6, 5]]
-            ],
-            "topRound": 45, "bottomRound": 45, "shortAngle": 30
-        ],
-        [
-            "title": "高压",
-            "items": [
-                ["name": "高压1", "positions": [3]],
-                ["name": "高压2", "positions": [1]],
-                ["name": "高压3", "positions": [5]],
-                ["name": "高压4", "positions": [1, 3, 5, 3]],
-                ["name": "高压5", "positions": [2, 4]],
-                ["name": "高压6", "positions": [1, 5]]
-            ],
-            "topRound": 45, "bottomRound": 45, "shortAngle": 60
-        ],
-        [
-            "title": "截击",
-            "items": [
-                ["name": "截击1", "positions": [3]],
-                ["name": "截击2", "positions": [1]],
-                ["name": "截击3", "positions": [5]],
-                ["name": "截击4", "positions": [1, 3, 5, 3]],
-                ["name": "截击5", "positions": [1, 5, 2, 4]],
-                ["name": "截击6", "positions": [1, 2, 3, 4, 5, 6, 7, 8, 9, 10]]
-            ],
-            "topRound": 60, "bottomRound": 60, "shortAngle": 20
-        ],
-    ]
-    private var selectedSection = [String: Any]() {
+    private var selectedSection: PositionSection?
+    private var sectionSelectedIndexs: [Int] = []
+    
+    var positionSections: [PositionSection] = [] {
         didSet {
-            selectedSectionAction?(selectedSection)
+            segmentedControl.removeAllSegments()
+            for section in positionSections.reversed() {
+                segmentedControl.insertSegment(withTitle: section.title, at: 0, animated: false)
+            }
+            
+            reset()
         }
     }
-    
-    var selectedSectionAction: (([String: Any]) -> Void)?
-    var selectedPositionsAction: (([Int]) -> Void)?
+    var selectedItemAction: ((PositionItem) -> Void)?
     
     override init(frame: CGRect) {
         super.init(frame: frame)
         
         setup()
         createUI()
-        
-        collectionView.selectItem(at: IndexPath(item: 0, section: 0), animated: true, scrollPosition: [])
     }
     
     required init?(coder: NSCoder) {
         fatalError("init(coder:) has not been implemented")
     }
     
-    override func didMoveToSuperview() {
-        super.didMoveToSuperview()
-        
-        if superview != nil {
-            selectedItems(0)
-        }
-    }
-    
     private func setup() {
         backgroundColor = .secondarySystemBackground
         layer.cornerRadius = 4
-        
-        selectedSection = sections[0]
     }
     
     private func createUI() {
@@ -150,78 +88,69 @@ class PositionsView: UIView {
         }
     }
     
-    private func makeSegmentedControl() -> UISegmentedControl {
-        let segmentedControl = UISegmentedControl(items: sections.map { $0["title"] as! String })
-        segmentedControl.setTitleTextAttributes([.foregroundColor: UIColor.label], for: .normal)
-        segmentedControl.setTitleTextAttributes([.foregroundColor: UIColor.systemGreen], for: .selected)
-        segmentedControl.selectedSegmentIndex = 0
-        segmentedControl.addTarget(self, action: #selector(actionSelectType), for: .valueChanged)
-        return segmentedControl
-    }
+    // MARK: - Actions
     
-    private func makeCollectionView() -> UICollectionView {
-        let width = floor((UIScreen.main.bounds.width - 16 - 16) / 3)
-        
-        let layout = UICollectionViewFlowLayout()
-        layout.itemSize = CGSize(width: width, height: 40)
-        layout.scrollDirection = .vertical
-        layout.minimumLineSpacing = 4
-        layout.minimumInteritemSpacing = 4
-        layout.sectionInset = UIEdgeInsets(top: 4, left: 4, bottom: 4, right: 4)
-        
-        let collectionView = UICollectionView.defaultCollectionView(layout: layout)
-        collectionView.alwaysBounceVertical = false
-        collectionView.alwaysBounceHorizontal = false
-        
-        collectionView.register(SystemModeSecionItemCell.self, forCellWithReuseIdentifier: "SystemModeSecionItemCell")
-        collectionView.dataSource = self
-        collectionView.delegate = self
-        
-        return collectionView
-    }
-    
-    @objc private func actionSelectType() {
+    @objc private func actionSelectSection() {
         let index = segmentedControl.selectedSegmentIndex
-        selectedSection = sections[index]
-        collectionView.reloadData()
-        collectionView.selectItem(at: IndexPath(item: 0, section: 0), animated: true, scrollPosition: [])
-        
-        selectedItems(0)
+        selectSection(index)
     }
     
-    private func selectedItems(_ index: Int) {
-        let item = (selectedSection["items"] as! [[String: Any]])[index]
-        if let items = item["positions"] as? [Int] {
-            selectedPositionsAction?(items)
+    func reset() {
+        sectionSelectedIndexs = Array(repeating: 0, count: positionSections.count)
+        segmentedControl.selectedSegmentIndex = 0
+        selectSection(0)
+    }
+    
+    private func selectSection(_ index: Int) {
+        selectedSection = positionSections[index]
+        
+        let itemIndex = sectionSelectedIndexs[index]
+        
+        collectionView.reloadData()
+        collectionView.selectItem(at: IndexPath(item: itemIndex, section: 0), animated: true, scrollPosition: [])
+        
+        selectItem(itemIndex)
+    }
+    
+    private func selectItem(_ index: Int) {
+        if let items = selectedSection?.items {
+            if let i = positionSections.firstIndex(where: { $0.title == selectedSection?.title }) {
+                sectionSelectedIndexs[i] = index
+            }
+            
+            selectedItemAction?(items[index])
         }
     }
 }
 
 extension PositionsView: UICollectionViewDataSource {
     func collectionView(_ collectionView: UICollectionView, numberOfItemsInSection section: Int) -> Int {
-        let items = selectedSection["items"] as! [[String: Any]]
-        return items.count
+        if let items = selectedSection?.items {
+            return items.count
+        } else {
+            return 0
+        }
     }
     
     func collectionView(_ collectionView: UICollectionView, cellForItemAt indexPath: IndexPath) -> UICollectionViewCell {
         let cell = collectionView.dequeueReusableCell(withReuseIdentifier: "SystemModeSecionItemCell", for: indexPath) as! SystemModeSecionItemCell
-        cell.item = (selectedSection["items"] as! [[String: Any]])[indexPath.item]
+        cell.item = selectedSection!.items[indexPath.item]
         return cell
     }
 }
 
 extension PositionsView: UICollectionViewDelegate {
     func collectionView(_ collectionView: UICollectionView, didSelectItemAt indexPath: IndexPath) {
-        selectedItems(indexPath.item)
+        selectItem(indexPath.item)
     }
 }
 
 class SystemModeSecionItemCell: UICollectionViewCell {
     private lazy var nameLabel = makeNameLabel()
     
-    var item: [String: Any]! {
+    var item: PositionItem! {
         didSet {
-            nameLabel.text = item["name"] as? String
+            nameLabel.text = item.name
         }
     }
     

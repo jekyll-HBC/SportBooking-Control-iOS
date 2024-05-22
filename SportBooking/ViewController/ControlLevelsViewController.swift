@@ -26,6 +26,10 @@ class ControlLevelsViewController: UIViewController {
         getLevels()
     }
     
+    deinit {
+        print("\(classForCoder) deinit")
+    }
+    
     // MARK: - Setup
     
     private func setup() {

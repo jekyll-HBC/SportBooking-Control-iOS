@@ -130,7 +130,8 @@ class BallView: UIView {
     private lazy var nameLabel: UILabel = {
         let label = UILabel()
         label.backgroundColor = isChecked ? .systemGreen : .systemGray2
-        label.layer.cornerRadius = 16
+        let wide = UIScreen.main.bounds.width >= 500
+        label.layer.cornerRadius = wide ? 20 : 16
         label.layer.masksToBounds = true
         label.textColor = .white
         label.font = .systemFont(ofSize: 14)
@@ -198,10 +199,12 @@ class BallView: UIView {
         addSubview(countLabel)
         addSubview(imageView)
         
+        let wide = UIScreen.main.bounds.width >= 500
+        
         nameLabel.snp.makeConstraints { make in
             make.center.equalToSuperview()
-            make.width.equalTo(32)
-            make.height.equalTo(32)
+            make.width.equalTo(wide ? 40 : 32)
+            make.height.equalTo(wide ? 40 : 32)
         }
         
         countLabel.snp.makeConstraints { make in

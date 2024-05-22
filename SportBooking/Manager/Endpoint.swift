@@ -18,21 +18,24 @@ struct CloudFile: Codable {
 }
 
 struct Endpoint {
-    static let tokenURL = "https://api.weixin.qq.com/cgi-bin/token"
+    static let tokenURL = "https://api.weixin.qq.com/cgi-bin/stable_token"
     static let tokenGrantType = "client_credential"
     static let appId = "wxd6e7b94d4fe9bf16"
     static let secret = "5ca980b3fd55653fa859e2b47108198a"
     
     static let cloudfunctionURL = "https://api.weixin.qq.com/tcb/invokecloudfunction"
-//    static let cloudEnv = "tt-cloud-3gmp5vxye8a33522"
+#if DEBUG
     static let cloudEnv = "tt-cloud-test-4g538klic9ed29c9"
+#else
+    static let cloudEnv = "tt-cloud-3gmp5vxye8a33522"
+#endif
     
     typealias ErrorMsg = String
     
     static func getAccessToken(refresh: Bool = false, completion: @escaping (String?, ErrorMsg?) -> Void) {
         let expiresDate = UserDefaults.standard.object(forKey: "SportBooking-ExpiresDate") as? TimeInterval
         if refresh || expiresDate == nil || expiresDate! < Date().timeIntervalSince1970 {
-            AF.request(tokenURL, parameters: ["grant_type": tokenGrantType, "appid": appId, "secret": secret]).responseDecodable(of: AccessToken.self) { response in
+            AF.request(tokenURL, method: .post, parameters: ["grant_type": tokenGrantType, "appid": appId, "secret": secret], encoder: JSONParameterEncoder.default).responseDecodable(of: AccessToken.self) { response in
                 debugPrint("Response: \(response)")
                 switch response.result {
                 case .success(let value):
@@ -50,13 +53,13 @@ struct Endpoint {
         }
     }
     
-    static func getSites(refresh: Bool, completion: @escaping ([Site]?, Site?, ErrorMsg?) -> Void) {
-        if !refresh, let data = UserDefaults.standard.object(forKey: "SportBooking-Sites") as? Data {
+    static func getPlaceAndSites(refresh: Bool, index: Int, completion: @escaping (Place?, Site?, ErrorMsg?) -> Void) {
+        if !refresh, let data = UserDefaults.standard.object(forKey: "SportBooking-Place") as? Data {
             let decoder = JSONDecoder()
-            let sites = (try? decoder.decode([Site].self, from: data))!
+            let place = (try? decoder.decode(Place.self, from: data))!
             let siteData = UserDefaults.standard.object(forKey: "SportBooking-Site") as! Data
             let site = (try? decoder.decode(Site.self, from: siteData))!
-            completion(sites, site, nil)
+            completion(place, site, nil)
         } else {
             getAccessToken(refresh: refresh) { accessToken, error in
                 if error != nil {
@@ -70,16 +73,18 @@ struct Endpoint {
                         if let jsonData = value.resp_data?.data(using: .utf8) {
                             let decoder = JSONDecoder()
                             let placeList = try? decoder.decode(PlaceList.self, from: jsonData)
-                            if let sites = placeList?.list.first?.sites, !sites.isEmpty {
-                                let sorted = sites.sorted { $0.order < $1.order }
+                            if let place = placeList?.list.first {
+                                let sorted = place.sites.sorted { $0.order < $1.order }
+                                var p = place
+                                p.sites = sorted
                                 let encoder = JSONEncoder()
-                                if let encoded = try? encoder.encode(sorted) {
-                                    UserDefaults.standard.set(encoded, forKey: "SportBooking-Sites")
+                                if let encoded = try? encoder.encode(p) {
+                                    UserDefaults.standard.set(encoded, forKey: "SportBooking-Place")
                                 }
-                                if let encoded = try? encoder.encode(sorted.first) {
+                                if let encoded = try? encoder.encode(sorted[index]) {
                                     UserDefaults.standard.set(encoded, forKey: "SportBooking-Site")
                                 }
-                                completion(sorted, sorted.first, nil)
+                                completion(p, sorted[index], nil)
                             } else {
                                 completion(nil, nil, "场地列表为空")
                             }
@@ -89,6 +94,34 @@ struct Endpoint {
                     case .failure(let error):
                         completion(nil, nil, "获取场地列表失败，\(error.localizedDescription)")
                     }
+                }
+            }
+        }
+    }
+    
+    static func updateSiteDeviceToken(siteId: String, deviceToken: String, completion: @escaping (ErrorMsg?) -> Void) {
+        getAccessToken() { accessToken, error in
+            if error != nil {
+                completion(error)
+                return
+            }
+            AF.request(cloudfunctionURL(accessToken!, "updateSiteDeviceToken"), method: .post, parameters: ["siteId": siteId, "deviceToken": deviceToken], encoder: JSONParameterEncoder.default).responseDecodable(of: ResponseDecodable.self) { response in
+                debugPrint("Response: \(response)")
+                switch response.result {
+                case .success(let value):
+                    if let dataString = value.resp_data,
+                       let result = try? JSONSerialization.jsonObject(with: dataString.data(using: .utf8)!) as? [String: Any],
+                       let errMsg = result["errMsg"] as? String {
+                        if errMsg == "collection.update:ok" {
+                            completion(nil)
+                        } else {
+                            completion("更新DeviceToken失败，更新数据库失败")
+                        }
+                    } else {
+                        completion("更新DeviceToken失败，未知错误")
+                    }
+                case .failure(let error):
+                    completion("更新DeviceToken失败，\(error.localizedDescription)")
                 }
             }
         }

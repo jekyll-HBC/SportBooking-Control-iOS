@@ -26,7 +26,7 @@ enum OrderResult {
 class OrderManager {
     static let shared = OrderManager()
     
-    static let startDelta: TimeInterval = 5 * 60
+    static let startDelta: TimeInterval = 10 * 60
     static let endDelta: TimeInterval = 0 * 60
     static let finishTipDelta: TimeInterval = 5 * 60 // 结束前语音提醒
     static let stopTipDelta: TimeInterval = 2 * 60 // 结束停止前弹窗提醒
@@ -35,13 +35,22 @@ class OrderManager {
     private var timer: DispatchSourceTimer?
     private var playTime: TimeInterval? // 开始打球时间，如果晚到了，后面没被订场，是否顺延？
     
-    var sites: [Site]!
+    var place: Place!
     var selectedSite: Site! {
         didSet {
             if let selectedSite = selectedSite {
-                let serviceId = BluetoothManager.getUUIDString(selectedSite.place_id)
-                let characteristicId = BluetoothManager.getUUIDString(selectedSite._id)
-                BluetoothManager.shared.addService(serviceId: serviceId, characteristicId: characteristicId)
+                NotificationCenter.default.post(name: .SiteChanged, object: nil, userInfo: ["site": selectedSite])
+                if let deviceToken = deviceToken, deviceToken != selectedSite.device_token {
+                    Endpoint.updateSiteDeviceToken(siteId: selectedSite._id, deviceToken: deviceToken) { error in
+                        if error != nil {
+                            HUD.show(status: .error, subtitle: error)
+                        }
+                    }
+                }
+                
+//                let serviceId = BluetoothManager.getUUIDString(selectedSite.place_id)
+//                let characteristicId = BluetoothManager.getUUIDString(selectedSite._id)
+//                BluetoothManager.shared.addService(serviceId: serviceId, characteristicId: characteristicId)
             }
         }
     }
@@ -68,6 +77,7 @@ class OrderManager {
             }
         }
     }
+    var deviceToken: String?
     
     static func checkOrderData(_ data: Data) {
         let decoder = JSONDecoder()
@@ -140,15 +150,13 @@ class OrderManager {
         }
     }
     
-    static func checkAdminOpenOrderData(_ data: Data, time: Int) {
+    static func checkUserOpenOrderData(_ data: Data, time: Int) {
         let decoder = JSONDecoder()
         if let userList = try? decoder.decode(UserList.self, from: data), let user = userList.data?.first {
             if user.is_admin ?? false {
-                let start = getCurrentTimestampToMinute()
-                let end = start + TimeInterval(time) * 60
-                let siteTime = SiteTime(site: shared.selectedSite, start: start, end: end)
-                NotificationCenter.default.post(name: .AdminOpenOrder, object: siteTime)
-                shared.checkSiteTime(siteTime)
+                addOrder(time)
+            } else if user.services?.first?.key == "mentor" {
+                addOrder(time)
             } else {
                 HUD.show(status: .error, subtitle: "用户没有权限")
             }
@@ -206,7 +214,15 @@ class OrderManager {
     }
     
     static func postCheckOrderResult(_ result: OrderResult) {
-        NotificationCenter.default.post(name: .CheckOrderResult, object: result)
+        NotificationCenter.default.post(name: .CheckOrderResult, object: nil, userInfo: ["result": result])
+    }
+    
+    static func addOrder(_ time: Int) {
+        let start = getCurrentTimestampToMinute()
+        let end = start + TimeInterval(time) * 60
+        let siteTime = SiteTime(site: shared.selectedSite, start: start, end: end)
+        NotificationCenter.default.post(name: .AdminOpenOrder, object: nil, userInfo: ["siteTime": siteTime])
+        shared.checkSiteTime(siteTime)
     }
     
     func startTimer() {
@@ -260,12 +276,12 @@ class OrderManager {
         }
     }
     
-    func checkAdminOpenOrder(_ user: PlayUser) {
+    func checkUserOpenOrder(_ user: PlayUser) {
         HUD.showLoading(progress: -1, subtitle: "查询中...", direction: .horizontal)
         Endpoint.getUserInfo(userId: user.userId) { data, error in
             if error == nil {
                 HUD.show(status: .success, subtitle: "查询成功", direction: .horizontal)
-                OrderManager.checkAdminOpenOrderData(data!, time: user.time!)
+                OrderManager.checkUserOpenOrderData(data!, time: user.time!)
             } else {
                 HUD.show(status: .error, subtitle: error!, direction: .horizontal)
             }
@@ -273,7 +289,7 @@ class OrderManager {
     }
     
     private func getSite(byId siteId: String) -> Site {
-        return sites.first { $0._id == siteId }!
+        return place.sites.first { $0._id == siteId }!
     }
 }
 

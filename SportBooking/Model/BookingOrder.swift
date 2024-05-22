@@ -7,7 +7,7 @@
 
 import Foundation
 
-enum OrderState: Int, Decodable {
+enum OrderState: Int, Codable {
     case canceled = -2
     case deleted = -1
     case waitingPay = 0
@@ -36,32 +36,33 @@ enum OrderState: Int, Decodable {
     }
 }
 
-struct AccessToken: Decodable {
+struct AccessToken: Codable {
     let access_token: String
     let expires_in: TimeInterval
 }
 
-struct ResponseDecodable: Decodable {
+struct ResponseDecodable: Codable {
     let errmsg: String
     let errcode: Int
     let resp_data: String?
 }
 
-struct BookingOrder: Decodable {
+struct BookingOrder: Codable {
     var state: OrderState
     var reservation = Reservation()
 }
 
-struct BookingOrderList: Decodable {
+struct BookingOrderList: Codable {
     let list: [BookingOrder]
 }
 
-struct PlaceList: Decodable {
+struct PlaceList: Codable {
     let list: [Place]
 }
 
-struct Place: Decodable {
+struct Place: Codable {
     var sites = [Site]()
+    var pages: [String: String]?
 }
 
 struct Site: Codable {
@@ -70,6 +71,22 @@ struct Site: Codable {
     var place_id = ""
     var order = 1
     var wxacode = ""
+    var position_sections: [PositionSection] = []
+    var device_token: String?
+}
+
+struct PositionSection: Codable {
+    var title = ""
+    var items: [PositionItem] = []
+}
+
+struct PositionItem: Codable {
+    var name = ""
+    var positions: [Int] = []
+    var top_round = 0
+    var bottom_round = 0
+    var frequency = 0
+    var short_angle = 0
 }
 
 struct SiteTime: Codable {
@@ -92,12 +109,12 @@ struct SiteTime: Codable {
     }
 }
 
-struct Reservation: Decodable {
+struct Reservation: Codable {
     var date = ""
     var time_ranges = [TimeRange]()
 }
 
-struct TimeRange: Decodable {
+struct TimeRange: Codable {
     var end_time = ""
     var site_id = ""
     var site_name: String?
@@ -105,18 +122,23 @@ struct TimeRange: Decodable {
     var date: String?
 }
 
-struct PlayUser: Decodable {
+struct PlayUser: Codable {
     var userId = ""
     var time: Int?
 }
 
-struct UserList: Decodable {
+struct UserList: Codable {
     let data: [User]?
 }
 
-struct User: Decodable {
+struct User: Codable {
     var _id = ""
     var binded_phone = ""
     var nickname: String?
     var is_admin: Bool?
+    var services: [UserService]?
+}
+
+struct UserService: Codable {
+    var key: String?
 }

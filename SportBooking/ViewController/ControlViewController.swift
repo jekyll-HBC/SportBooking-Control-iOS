@@ -17,8 +17,7 @@ class ControlViewController: UIViewController {
     
 //    private let titles = ["按水平", "按落点", "自定义"]
     private let titles = ["按落点"]
-    private var tipView: TipView?
-
+    
     // MARK: - Life cycle
     
     override func viewDidLoad() {
@@ -28,12 +27,8 @@ class ControlViewController: UIViewController {
         createUI()
     }
     
-    override func viewWillDisappear(_ animated: Bool) {
-        super.viewWillDisappear(animated)
-        tipView?.close()
-    }
-    
     deinit {
+        print("\(classForCoder) deinit")
         NotificationCenter.default.removeObserver(self)
     }
     
@@ -45,7 +40,6 @@ class ControlViewController: UIViewController {
         view.backgroundColor = .systemBackground
         
         NotificationCenter.default.addObserver(self, selector: #selector(onConnectionUpdated), name: .ConnectionUpdated, object: nil)
-        NotificationCenter.default.addObserver(self, selector: #selector(onSiteTimeUpdated), name: .SiteTimeUpdated, object: nil)
     }
     
     // MARK: - Create UI
@@ -117,7 +111,9 @@ class ControlViewController: UIViewController {
     }
     
     @objc private func actionHelp() {
-        showTipView()
+        if let appDelegate = UIApplication.shared.delegate as? AppDelegate {
+            appDelegate.showTipView()
+        }
     }
     
     // MARK: - Notifications
@@ -128,30 +124,10 @@ class ControlViewController: UIViewController {
         updateConnectBarButtonItem(image)
     }
     
-    @objc private func onSiteTimeUpdated() {
-        if OrderManager.shared.siteTime != nil {
-            showTipView()
-        }
-    }
-    
     // MARK: - Private methods
     
     private func updateConnectBarButtonItem(_ image: String) {
         connectBarButtonItem.image = UIImage(named: image)
-    }
-    
-    private func showTipView() {
-        if tipView != nil {
-            return
-        }
-        
-        tipView = TipView(tipURLString: "cloud://tt-cloud-3gmp5vxye8a33522.7474-tt-cloud-3gmp5vxye8a33522-1323052652/help/using.html")
-        tipView?.hideBlock = { [weak self] in
-            self?.tipView = nil
-        }
-        if let window = UIWindow.hudkeyWindow {
-            tipView?.popup(inView: window, position: .center, tapBackgroundClose: false)
-        }
     }
 }
 

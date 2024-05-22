@@ -7,20 +7,26 @@
 
 import UIKit
 import EZOpenSDKFramework
-import CoreLocation
+import UserNotifications
 
 @main
 class AppDelegate: UIResponder, UIApplicationDelegate {
     var window: UIWindow?
     var tabBarController: UITabBarController!
+    private var tipView: TipView?
     
     var showingLogin = false
-        
+    
     func application(_ application: UIApplication, didFinishLaunchingWithOptions launchOptions: [UIApplication.LaunchOptionsKey: Any]?) -> Bool {
+        
+        setupANPS(application)
+        
+        UINavigationBar.appearance().titleTextAttributes = [.font: UIFont.font(ofSize: 17, weight: .bold)]
+        
         tabBarController = UITabBarController()
         tabBarController.tabBar.isTranslucent = false
         tabBarController.tabBar.tintColor = UIColor.systemGreen
-
+        
         let navi1 = NavigationController(rootViewController: ControlViewController())
         navi1.tabBarItem.title = "发球机"
         navi1.tabBarItem.image = UIImage(named: "SBIconTennisMachine")
@@ -43,9 +49,11 @@ class AppDelegate: UIResponder, UIApplicationDelegate {
         
         BluetoothManager.shared.setup()
         
-//        EZOpenSDK.initLib(withAppKey: "3fdc754586e64e9793f2dc81973bb4c8")
-//        EZOpenSDK.setAccessToken("at.8o6e2javcoulpt066nxfh7wu85f58dfx-1aor7heuw1-0tcc138-l5lszx8l0")
+        //        EZOpenSDK.initLib(withAppKey: "3fdc754586e64e9793f2dc81973bb4c8")
+        //        EZOpenSDK.setAccessToken("at.8o6e2javcoulpt066nxfh7wu85f58dfx-1aor7heuw1-0tcc138-l5lszx8l0")
         
+        NotificationCenter.default.addObserver(self, selector: #selector(onCheckOrderResult), name: .CheckOrderResult, object: nil)
+        NotificationCenter.default.addObserver(self, selector: #selector(onAdminOpenOrder), name: .AdminOpenOrder, object: nil)
         NotificationCenter.default.addObserver(self, selector: #selector(onSiteTimeUpdated), name: .SiteTimeUpdated, object: nil)
         
         return true
@@ -58,8 +66,11 @@ class AppDelegate: UIResponder, UIApplicationDelegate {
         
         showingLogin = true
         
+        hideTipView()
+        
         if let navi = tabBarController.presentedViewController as? UINavigationController, let top = navi.topViewController {
             if top is LoginViewController {
+                showingLogin = false
                 return
             }
         }
@@ -80,6 +91,8 @@ class AppDelegate: UIResponder, UIApplicationDelegate {
     }
     
     func hideLogin() {
+        showingLogin = false
+        
         if let navi = tabBarController.presentedViewController as? UINavigationController, let top = navi.topViewController {
             if top is LoginViewController {
                 top.dismiss(animated: true)
@@ -87,18 +100,91 @@ class AppDelegate: UIResponder, UIApplicationDelegate {
         }
     }
     
+    private func showScanResult(_ result: OrderResult) {
+        switch result {
+        case .success(_):
+            break
+        default:
+            hideTipView()
+        }
+        
+        if let navi = tabBarController.presentedViewController as? UINavigationController, let top = navi.topViewController as? ScanResultViewController {
+            top.result = result
+            top.closeAction = { [weak top, weak self] in
+                top?.dismiss(animated: false)
+                self?.showLogin()
+            }
+            top.startAction = { [weak top] in
+                top?.dismiss(animated: true)
+            }
+            return
+        }
+        
+        tabBarController.presentedViewController?.dismiss(animated: false)
+        
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.2) {
+            let vc = ScanResultViewController()
+            vc.result = result
+            vc.closeAction = { [weak vc, weak self] in
+                vc?.dismiss(animated: true)
+                self?.showLogin()
+            }
+            vc.startAction = { [weak vc] in
+                vc?.dismiss(animated: false)
+            }
+            vc.modalPresentationStyle = .fullScreen
+            vc.modalTransitionStyle = .coverVertical
+            self.tabBarController.present(vc, animated: true)
+        }
+    }
+    
     func showSiteTimeFinished() {
+        hideTipView()
+        
         if let navi = tabBarController.presentedViewController as? UINavigationController, let top = navi.topViewController {
             if top is SiteTimeFinishedViewController {
                 return
             }
         }
         
-        let vc = SiteTimeFinishedViewController()
-        vc.mode = .finish
-        vc.modalPresentationStyle = .fullScreen
-        vc.modalTransitionStyle = .coverVertical
-        tabBarController.present(vc, animated: true)
+        tabBarController.presentedViewController?.dismiss(animated: false)
+        
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.2) {
+            let vc = SiteTimeFinishedViewController()
+            vc.mode = .finish
+            vc.modalPresentationStyle = .fullScreen
+            vc.modalTransitionStyle = .coverVertical
+            self.tabBarController.present(vc, animated: true)
+        }
+    }
+    
+    func showTipView() {
+        if tipView != nil {
+            return
+        }
+        
+        tipView = TipView(tipURLString: "cloud://tt-cloud-3gmp5vxye8a33522.7474-tt-cloud-3gmp5vxye8a33522-1323052652/help/using.html")
+        tipView?.hideBlock = { [weak self] in
+            self?.tipView = nil
+        }
+        if let window = UIWindow.hudkeyWindow {
+            tipView?.popup(inView: window, position: .center, tapBackgroundClose: false)
+        }
+    }
+    
+    private func hideTipView() {
+        tipView?.close()
+    }
+    
+    // MARK: - Notifications
+    
+    @objc private func onCheckOrderResult(_ notification: Notification) {
+        guard let result = notification.userInfo?["result"] as? OrderResult else { return }
+        showScanResult(result)
+    }
+    
+    @objc private func onAdminOpenOrder(_ notification: Notification) {
+        tabBarController.presentedViewController?.dismiss(animated: true)
     }
     
     @objc private func onSiteTimeUpdated() {
@@ -112,6 +198,7 @@ class AppDelegate: UIResponder, UIApplicationDelegate {
             }
         } else {
             hideLogin()
+            showTipView()
         }
     }
     
@@ -135,14 +222,10 @@ class AppDelegate: UIResponder, UIApplicationDelegate {
                     OrderManager.shared.checkSiteTime(siteTime)
                 }
             } else {
-                DispatchQueue.main.asyncAfter(deadline: .now() + 0.1) {
-                    self.showLogin()
-                }
+                showLogin()
             }
         } else {
-            DispatchQueue.main.asyncAfter(deadline: .now() + 0.1) {
-                self.showLogin()
-            }
+            showLogin()
         }
     }
     
@@ -154,5 +237,45 @@ class AppDelegate: UIResponder, UIApplicationDelegate {
         print("applicationWillTerminate")
         
         BluetoothManager.shared.send(message: Control.stop())
+    }
+    
+    private func setupANPS(_ application: UIApplication) {
+        let center = UNUserNotificationCenter.current()
+        center.requestAuthorization(options: [.badge, .sound, .alert, .provisional]) { _, _ in
+            
+        }
+        
+        application.registerForRemoteNotifications()
+    }
+    
+    func application(_ application: UIApplication, didRegisterForRemoteNotificationsWithDeviceToken deviceToken: Data) {
+        let token = deviceToken.reduce("") { $0 + String(format: "%02x", $1) }
+        print(token)
+        OrderManager.shared.deviceToken = token
+    }
+    
+    func application(_ application: UIApplication, didFailToRegisterForRemoteNotificationsWithError error: any Error) {
+        print(error)
+    }
+    
+    func application(_ application: UIApplication, didReceiveRemoteNotification userInfo: [AnyHashable : Any], fetchCompletionHandler completionHandler: @escaping (UIBackgroundFetchResult) -> Void) {
+        print(userInfo)
+        if OrderManager.shared.selectedSite == nil {
+            HUD.show(status: .error, title: "收到订单信息", subtitle: "请先设置本机场地信息")
+            return
+        }
+        
+        let decoder = JSONDecoder()
+        if let data = try? JSONSerialization.data(withJSONObject: userInfo, options: .prettyPrinted),
+           let playUser = try? decoder.decode(PlayUser.self, from: data) {
+            if playUser.time != nil { // 开机
+                OrderManager.shared.checkUserOpenOrder(playUser)
+            } else {
+                OrderManager.shared.checkUserOrders(playUser.userId)
+            }
+        } else {
+            HUD.show(status: .error, subtitle: "用户信息错误")
+        }
+        
     }
 }

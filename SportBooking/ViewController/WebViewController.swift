@@ -22,6 +22,10 @@ class WebViewController: UIViewController {
         updateUI()
     }
     
+    deinit {
+        print("\(classForCoder) deinit")
+    }
+    
     private func setup() {
         view.backgroundColor = .systemBackground
     }
