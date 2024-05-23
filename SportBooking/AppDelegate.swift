@@ -68,11 +68,9 @@ class AppDelegate: UIResponder, UIApplicationDelegate {
         
         hideTipView()
         
-        if let navi = tabBarController.presentedViewController as? UINavigationController, let top = navi.topViewController {
-            if top is LoginViewController {
-                showingLogin = false
-                return
-            }
+        if let _ = tabBarController.presentedViewController as? LoginViewController {
+            showingLogin = false
+            return
         }
         
         OrderManager.shared.siteTime = nil
@@ -81,10 +79,9 @@ class AppDelegate: UIResponder, UIApplicationDelegate {
         
         DispatchQueue.main.asyncAfter(deadline: .now() + 0.2) {
             let vc = LoginViewController()
-            let navi = NavigationController(rootViewController: vc)
-            navi.modalPresentationStyle = .fullScreen
-            navi.modalTransitionStyle = .coverVertical
-            self.tabBarController.present(navi, animated: true)
+            vc.modalPresentationStyle = .fullScreen
+            vc.modalTransitionStyle = .coverVertical
+            self.tabBarController.present(vc, animated: true)
             
             self.showingLogin = false
         }
@@ -93,10 +90,8 @@ class AppDelegate: UIResponder, UIApplicationDelegate {
     func hideLogin() {
         showingLogin = false
         
-        if let navi = tabBarController.presentedViewController as? UINavigationController, let top = navi.topViewController {
-            if top is LoginViewController {
-                top.dismiss(animated: true)
-            }
+        if let top = tabBarController.presentedViewController as? LoginViewController {
+            top.dismiss(animated: true)
         }
     }
     

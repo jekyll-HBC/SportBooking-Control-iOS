@@ -261,7 +261,9 @@ class OrderManager {
         
         self.currentSiteTime = siteTime
         
-        NotificationCenter.default.post(name: .SiteLeftTimeUpdated, object: nil, userInfo: ["leftTime": end - now])
+        if self.siteTime != nil {            
+            NotificationCenter.default.post(name: .SiteLeftTimeUpdated, object: nil, userInfo: ["leftTime": end - now])
+        }
     }
     
     func checkUserOrders(_ userId: String) {

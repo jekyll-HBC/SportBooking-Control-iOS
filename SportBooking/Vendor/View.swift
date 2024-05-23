@@ -75,7 +75,7 @@ extension UIImageView {
                             let request = ImageRequest(url: url, userInfo: [.imageIdKey: URLString])
                             Nuke.loadImage(with: request, into: self) { result in
                                 switch result {
-                                case .success(let _):
+                                case .success:
                                     self.contentMode = mode
                                     self.backgroundColor = .clear
                                 case .failure:

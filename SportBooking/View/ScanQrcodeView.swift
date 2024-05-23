@@ -13,25 +13,105 @@ class ScanQrcodeView: UIView {
     private var captureSession: AVCaptureSession!
     private lazy var previewLayer: AVCaptureVideoPreviewLayer = {
         let layer = AVCaptureVideoPreviewLayer(session: captureSession)
-        layer.cornerRadius = 10
-        layer.masksToBounds = true
         layer.frame = bounds
         layer.videoGravity = .resizeAspectFill
         return layer
     }()
-    private lazy var scanLineView: UIView = {
-        let view = UIView(frame: CGRect(x: bounds.minX + 8, y: 0, width: bounds.width - 16, height: 2))
-        view.backgroundColor = .systemGreen
+    private lazy var overlayView: UIView = {
+        let view = UIView()
+        view.backgroundColor = UIColor(white: 0, alpha: 0.5)
+        view.isHidden = true
         return view
+    }()
+    private lazy var scanFrameImageView: UIImageView = {
+        let imageView = UIImageView()
+        imageView.isUserInteractionEnabled = true
+        imageView.layer.backgroundColor = UIColor.systemGray6.cgColor
+        imageView.layer.cornerRadius = 10
+        imageView.layer.masksToBounds = true
+        imageView.contentMode = .scaleAspectFill
+        imageView.image = UIImage(named: "SBImgScanFrame")
+        imageView.addGestureRecognizer(UITapGestureRecognizer(target: self, action: #selector(actionScan)))
+        
+        imageView.addSubview(scanLineView)
+        imageView.addSubview(preparedTipLabel)
+        imageView.addSubview(preparedTipImageView)
+        
+        scanLineView.snp.makeConstraints { make in
+            make.leading.equalTo(8)
+            make.trailing.equalTo(-8)
+            make.top.equalTo(0)
+            make.height.equalTo(2)
+        }
+        
+        preparedTipLabel.snp.makeConstraints { make in
+            make.centerX.equalToSuperview()
+            make.centerY.equalToSuperview().offset(-32)
+        }
+        
+        preparedTipImageView.snp.makeConstraints { make in
+            make.centerX.equalToSuperview()
+            make.centerY.equalToSuperview().offset(32)
+        }
+        
+        return imageView
+    }()
+    private lazy var scanLineView: UIView = {
+        let view = UIView()
+        view.backgroundColor = .systemGreen
+        view.isHidden = true
+        return view
+    }()
+    private lazy var preparedTipLabel: UILabel = {
+        let label = UILabel()
+        label.textColor = .secondaryLabel
+        label.font = .font(ofSize: 14)
+        label.numberOfLines = 0
+        label.textAlignment = .center
+        label.text = "我已打开订单二维码\n\n点击此处扫码开机"
+        return label
+    }()
+    private lazy var preparedTipImageView: UIImageView = {
+        let imageView = UIImageView()
+        imageView.tintColor = .secondaryLabel
+        imageView.image = UIImage(named: "SBIconTapGestureLarge")?.withRenderingMode(.alwaysTemplate)
+        return imageView
+    }()
+    private lazy var tipLabel: UILabel = {
+        let label = UILabel()
+        label.textColor = .secondaryLabel
+        label.font = .font(ofSize: 14)
+        label.numberOfLines = 0
+        label.textAlignment = .center
+        label.text = "出示小程序订单二维码，点击上方扫一扫开机"
+        return label
     }()
     
     private var resultShowing = false
+    
+    var scanActionBlock: ((Bool) -> Void)?
+    
+    // MARK: - Life cycle
     
     override init(frame: CGRect) {
         super.init(frame: frame)
         
         setup()
         createUI()
+    }
+    
+    override func layoutSubviews() {
+        super.layoutSubviews()
+        previewLayer.frame = bounds
+        
+        let size = bounds.size
+        let frame = CGRect(x: (size.width - 280) / 2, y: (size.height - 280) / 2, width: 280, height: 280)
+        let maskLayer = CAShapeLayer()
+        let path = UIBezierPath(roundedRect: frame, cornerRadius: 10)
+        path.append(UIBezierPath(rect: overlayView.bounds))
+        maskLayer.path = path.cgPath
+        maskLayer.fillRule = CAShapeLayerFillRule.evenOdd
+        overlayView.layer.mask = maskLayer
     }
     
     required init?(coder: NSCoder) {
@@ -42,10 +122,10 @@ class ScanQrcodeView: UIView {
         NotificationCenter.default.removeObserver(self)
     }
     
+    // MARK: - Setup
+    
     private func setup() {
-        backgroundColor = UIColor.systemGray6
-        layer.cornerRadius = 10
-        layer.masksToBounds = true
+        backgroundColor = .clear
         
         captureSession = AVCaptureSession()
         
@@ -84,14 +164,45 @@ class ScanQrcodeView: UIView {
         NotificationCenter.default.addObserver(self, selector: #selector(applicationDidBecomeActive), name: UIApplication.didBecomeActiveNotification, object: nil)
     }
     
+    // MARK: - Create UI
+    
     private func createUI() {
-        let imageView = UIImageView(image: UIImage(named: "ImgScanFrame"))
-        addSubview(imageView)
-        imageView.frame = bounds
+        addSubview(overlayView)
+        addSubview(scanFrameImageView)
+        addSubview(tipLabel)
         
-        scanLineView.isHidden = true
-        addSubview(scanLineView)
+        overlayView.snp.makeConstraints { make in
+            make.edges.equalToSuperview()
+        }
+        
+        scanFrameImageView.snp.makeConstraints { make in
+            make.center.equalToSuperview()
+            make.width.equalTo(280)
+            make.height.equalTo(280)
+        }
+        
+        tipLabel.snp.makeConstraints { make in
+            make.centerX.equalToSuperview()
+            make.top.equalTo(scanFrameImageView.snp.bottom).offset(16)
+        }
     }
+    
+    // MARK: - Actions
+    
+    @objc private func actionScan() {
+        if OrderManager.shared.selectedSite == nil {
+            HUD.show(status: .error, subtitle: "请先设置本机场地信息")
+            return
+        }
+        
+        if isScanning() {
+            stopScan()
+        } else {
+            startScan()
+        }
+    }
+    
+    // MARK: - Notifications
     
     @objc private func applicationDidBecomeActive() {
         if isScanning() {
@@ -99,19 +210,19 @@ class ScanQrcodeView: UIView {
         }
     }
     
-    func failed() {
-        let alertController = UIAlertController(title: "扫描失败", message: "您的设备不支持摄像头", preferredStyle: .alert)
-        alertController.addAction(UIAlertAction(title: "确定", style: .default))
-        alertController.view.tintColor = UIColor(named: "AccentColor")
-        findViewController()?.present(alertController, animated: true)
-        captureSession = nil
-    }
-    
     func isScanning() -> Bool {
         return captureSession?.isRunning ?? false
     }
     
     func startScan() {
+        scanActionBlock?(true)
+        
+        overlayView.isHidden = false
+        scanFrameImageView.layer.backgroundColor = UIColor.clear.cgColor
+        preparedTipLabel.isHidden = true
+        preparedTipImageView.isHidden = true
+        tipLabel.isHidden = true
+        
         startScanLine()
         
         if (captureSession?.isRunning == false) {
@@ -123,6 +234,14 @@ class ScanQrcodeView: UIView {
     }
     
     func stopScan() {
+        scanActionBlock?(false)
+        
+        overlayView.isHidden = true
+        scanFrameImageView.layer.backgroundColor = UIColor.systemGray6.cgColor
+        preparedTipLabel.isHidden = false
+        preparedTipImageView.isHidden = false
+        tipLabel.isHidden = false
+        
         stopScanLine()
         
         if (captureSession?.isRunning == true) {
@@ -137,14 +256,30 @@ class ScanQrcodeView: UIView {
     @objc func startScanLine() {
         scanLineView.isHidden = false
         UIView.animate(withDuration: 3, delay: 0, options: [.beginFromCurrentState, .curveLinear, .autoreverse, .repeat]) {
-            self.scanLineView.frame = CGRect(x: self.bounds.minX + 8, y: self.bounds.maxY - 2, width: self.bounds.width - 16, height: 2)
+            self.scanLineView.snp.updateConstraints { make in
+                make.top.equalTo(278)
+            }
+            
+            self.scanFrameImageView.layoutIfNeeded()
         }
     }
     
     @objc func stopScanLine() {
         scanLineView.isHidden = true
         scanLineView.layer.removeAllAnimations()
-        scanLineView.frame = CGRect(x: bounds.minX + 8, y: 0, width: bounds.width - 16, height: 2)
+        scanLineView.snp.updateConstraints { make in
+            make.top.equalTo(0)
+        }
+    }
+    
+    // MARK: - Private methods
+    
+    private func failed() {
+        let alertController = UIAlertController(title: "扫描失败", message: "您的设备不支持摄像头", preferredStyle: .alert)
+        alertController.addAction(UIAlertAction(title: "确定", style: .default))
+        alertController.view.tintColor = UIColor(named: "AccentColor")
+        findViewController()?.present(alertController, animated: true)
+        captureSession = nil
     }
     
     private func checkScanResult(_ string: String) {
@@ -173,6 +308,8 @@ class ScanQrcodeView: UIView {
         }
     }
 }
+
+// MARK: - AVCaptureMetadataOutputObjectsDelegate
 
 extension ScanQrcodeView: AVCaptureMetadataOutputObjectsDelegate {
     func metadataOutput(_ output: AVCaptureMetadataOutput, didOutput metadataObjects: [AVMetadataObject], from connection: AVCaptureConnection) {

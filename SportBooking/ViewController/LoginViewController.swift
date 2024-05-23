@@ -10,10 +10,19 @@ import SnapKit
 import Alamofire
 
 class LoginViewController: UIViewController {
-    private lazy var refreshBarButtonItem: UIBarButtonItem = {
-        let barButtonItem = UIBarButtonItem(image: UIImage(named: "SBIconRefresh"), style: .plain, target: self, action: #selector(actionRefresh))
-        barButtonItem.tintColor = .systemGreen
-        return barButtonItem
+    private lazy var titleLabel: UILabel = {
+        let label = UILabel()
+        label.textColor = .label
+        label.font = .font(ofSize: 17, weight: .bold)
+        label.text = "扫码开机"
+        return label
+    }()
+    private lazy var refreshButton: UIButton = {
+        let button = UIButton(type: .system)
+        button.tintColor = .systemGreen
+        button.setImage(UIImage(named: "SBIconRefresh"), for: .normal)
+        button.addTarget(self, action: #selector(actionRefresh), for: .touchUpInside)
+        return button
     }()
     private lazy var serviceButton: UIButton = {
         let button = UIButton(type: .system)
@@ -30,79 +39,20 @@ class LoginViewController: UIViewController {
         button.tintColor = .systemGreen
         button.setTitle("选择场地", for: .normal)
         button.addTarget(self, action: #selector(actionSite), for: .touchUpInside)
+        button.isHidden = true
         return button
     }()
-    private lazy var scanView: UIView = {
-        let view = UIView()
-        view.addSubview(scanQrcodeView)
-        view.addSubview(preparedTipLabel)
-        view.addSubview(preparedTipImageView)
-        view.addSubview(tipLabel)
-        
-        let isLargeScreen = UIDevice.isLargeScreen()
-        let scanSize = isLargeScreen ? 320 : 280
-        
-        scanQrcodeView.isUserInteractionEnabled = false
-        scanQrcodeView.snp.makeConstraints { make in
-            make.centerX.equalToSuperview()
-            make.leading.greaterThanOrEqualTo(0)
-            make.trailing.lessThanOrEqualTo(0)
-            make.top.equalTo(0)
-            make.width.equalTo(scanSize)
-            make.height.equalTo(scanSize)
-        }
-        
-        preparedTipLabel.snp.makeConstraints { make in
-            make.centerX.equalTo(scanQrcodeView)
-            make.centerY.equalTo(scanQrcodeView).offset(-32)
-        }
-        
-        preparedTipImageView.snp.makeConstraints { make in
-            make.centerX.equalTo(scanQrcodeView)
-            make.centerY.equalTo(scanQrcodeView).offset(32)
-        }
-        
-        tipLabel.snp.makeConstraints { make in
-            make.centerX.equalToSuperview()
-            make.leading.greaterThanOrEqualTo(0)
-            make.trailing.lessThanOrEqualTo(0)
-            make.top.equalTo(scanQrcodeView.snp.bottom).offset(16)
-            make.bottom.equalTo(0)
-        }
-        
-        return view
-    }()
     private lazy var scanQrcodeView: ScanQrcodeView = {
-        let isLargeScreen = UIScreen.main.bounds.width > 500
-        let scanSize = isLargeScreen ? 320 : 280
-        
-        let view = ScanQrcodeView(frame: CGRect(x: 0, y: 0, width: scanSize, height: scanSize))
-        view.addGestureRecognizer(UITapGestureRecognizer(target: self, action: #selector(actionScan)))
+        let view = ScanQrcodeView()
+        view.scanActionBlock = { [weak self] isScanning in
+            self?.titleLabel.textColor = isScanning ? .white : .label
+            self?.refreshButton.isHidden = isScanning
+            self?.siteButton.isHidden = true
+            self?.serviceButton.isHidden = isScanning
+            self?.tipView.isHidden = isScanning
+            self?.wxaCodeButton.isHidden = true
+        }
         return view
-    }()
-    private lazy var preparedTipLabel: UILabel = {
-        let label = UILabel()
-        label.textColor = .secondaryLabel
-        label.font = .font(ofSize: 14)
-        label.numberOfLines = 0
-        label.textAlignment = .center
-        label.text = "我已打开订单二维码\n\n点击此处扫码开机"
-        return label
-    }()
-    private lazy var preparedTipImageView: UIImageView = {
-        let imageView = UIImageView()
-        imageView.tintColor = .secondaryLabel
-        imageView.image = UIImage(named: "SBIconTapGestureLarge")?.withRenderingMode(.alwaysTemplate)
-        return imageView
-    }()
-    private lazy var tipLabel: UILabel = {
-        let label = UILabel()
-        label.textColor = .secondaryLabel
-        label.font = .font(ofSize: 14)
-        label.numberOfLines = 0
-        label.textAlignment = .center
-        label.text = "出示小程序订单二维码，点击上方扫一扫开机"
-        return label
     }()
     private lazy var tipScrollView: UIScrollView = {
         let scrollView = UIScrollView.defaultScrollView()
@@ -242,6 +192,7 @@ class LoginViewController: UIViewController {
         button.addTarget(self, action: #selector(actionWxaCode), for: .touchUpInside)
         return button
     }()
+    private var checkOrderWxaCodeView: CheckOrderWxaCodeView?
     
     private var place = Place() {
         didSet {
@@ -287,8 +238,8 @@ class LoginViewController: UIViewController {
     override func viewWillDisappear(_ animated: Bool) {
         super.viewWillDisappear(animated)
         scanQrcodeView.stopScan()
-        preparedTipLabel.isHidden = false
-        preparedTipImageView.isHidden = false
+        checkOrderWxaCodeView?.removeFromSuperview()
+        checkOrderWxaCodeView = nil
     }
     
     deinit {
@@ -305,42 +256,52 @@ class LoginViewController: UIViewController {
         longPressGesture.numberOfTouchesRequired = 3
         view.addGestureRecognizer(longPressGesture)
         
-//        view.addGestureRecognizer(UITapGestureRecognizer(target: self, action: #selector(actionTap)))
+        view.addGestureRecognizer(UITapGestureRecognizer(target: self, action: #selector(actionTap)))
     }
     
     private func createUI() {
-        navigationItem.leftBarButtonItem = refreshBarButtonItem
-        
-        siteButton.isHidden = true
+        view.addSubview(scanQrcodeView)
+        view.addSubview(titleLabel)
+        view.addSubview(refreshButton)
         view.addSubview(siteButton)
-        
         view.addSubview(serviceButton)
-        view.addSubview(scanView)
         view.addSubview(tipScrollView)
         view.addSubview(wxaCodeButton)
         
-        serviceButton.snp.makeConstraints { make in
-            make.top.equalTo(view.safeAreaLayoutGuide.snp.top).offset(16)
-            make.trailing.equalTo(-16)
-            make.width.equalTo(96)
-            make.height.equalTo(52)
+        scanQrcodeView.snp.makeConstraints { make in
+            make.edges.equalToSuperview()
+        }
+        
+        titleLabel.snp.makeConstraints { make in
+            make.centerX.equalToSuperview()
+            make.top.equalTo(view.safeAreaLayoutGuide.snp.top).offset(0)
+            make.height.equalTo(44)
+        }
+        
+        refreshButton.snp.makeConstraints { make in
+            make.top.equalTo(view.safeAreaLayoutGuide.snp.top).offset(0)
+            make.leading.equalTo(8)
+            make.width.equalTo(44)
+            make.height.equalTo(44)
         }
         
         siteButton.snp.makeConstraints { make in
-            make.top.equalTo(view.safeAreaLayoutGuide.snp.top).offset(16)
+            make.top.equalTo(refreshButton.snp.bottom).offset(16)
             make.leading.equalTo(16)
             make.width.equalTo(72)
             make.height.equalTo(36)
         }
         
-        scanView.snp.makeConstraints { make in
-            make.centerX.equalToSuperview()
-            make.centerY.equalToSuperview().offset(-88)
+        serviceButton.snp.makeConstraints { make in
+            make.top.equalTo(refreshButton.snp.bottom).offset(16)
+            make.trailing.equalTo(-16)
+            make.width.equalTo(96)
+            make.height.equalTo(52)
         }
         
         tipScrollView.snp.makeConstraints { make in
             make.centerX.equalToSuperview()
-            make.top.equalTo(scanView.snp.bottom).offset(48)
+            make.top.equalTo(UIScreen.main.bounds.height * 0.5 + 176 + 48)
             make.width.equalTo(UIDevice.isLargeScreen() ? 788 : UIScreen.main.bounds.width)
             make.height.equalTo(UIDevice.isLargeScreen() ? 206 : 144)
         }
@@ -349,23 +310,6 @@ class LoginViewController: UIViewController {
             make.centerX.equalToSuperview()
             make.bottom.equalTo(-24)
             make.height.equalTo(40)
-        }
-    }
-    
-    @objc private func actionScan() {
-        if OrderManager.shared.selectedSite == nil {
-            HUD.show(status: .error, subtitle: "请先设置本机场地信息")
-            return
-        }
-        
-        if scanQrcodeView.isScanning() {
-            scanQrcodeView.stopScan()
-            preparedTipLabel.isHidden = false
-            preparedTipImageView.isHidden = false
-        } else {
-            scanQrcodeView.startScan()
-            preparedTipLabel.isHidden = true
-            preparedTipImageView.isHidden = true
         }
     }
     
@@ -417,19 +361,23 @@ class LoginViewController: UIViewController {
     }
     
     @objc private func actionWxaCode() {
-        let view = CheckOrderWxaCodeView(frame: CGRect(x: 0, y: 0, width: 360, height: 432))
-        view.site = selectedSite
+        if checkOrderWxaCodeView != nil {
+            checkOrderWxaCodeView?.removeFromSuperview()
+            checkOrderWxaCodeView = nil
+        }
+        checkOrderWxaCodeView = CheckOrderWxaCodeView(frame: CGRect(x: 0, y: 0, width: 360, height: 432))
+        checkOrderWxaCodeView?.site = selectedSite
         if let naviView = navigationController?.view {
-            view.popup(inView: naviView, position: .center, tapBackgroundClose: true)
+            checkOrderWxaCodeView?.popup(inView: naviView, position: .center, tapBackgroundClose: true)
         }
     }
     
     private func getPlaceAndSites(refresh: Bool) {
         if refresh {
-            refreshBarButtonItem.isEnabled = false
+            refreshButton.isEnabled = false
         }
         Endpoint.getPlaceAndSites(refresh: refresh, index: selectedSiteOrder - 1) { place, site, error in
-            self.refreshBarButtonItem.isEnabled = true
+            self.refreshButton.isEnabled = true
             
             if error == nil {
                 HUD.show(status: .success, subtitle: "获取场地信息成功", direction: .horizontal)

@@ -14,23 +14,62 @@
             symbolName = "UIViewAlertForUnsatisfiableConstraints"
             moduleName = "">
             <Locations>
+               <Location
+                  uuid = "0047851D-4D47-4C47-9A22-FF2912BAE4F0 - ba3ad5676a792f38"
+                  shouldBeEnabled = "Yes"
+                  ignoreCount = "0"
+                  continueAfterRunningActions = "No"
+                  symbolName = "UIViewAlertForUnsatisfiableConstraints"
+                  moduleName = "UIKitCore"
+                  usesParentBreakpointCondition = "Yes">
+               </Location>
             </Locations>
          </BreakpointContent>
       </BreakpointProxy>
       <BreakpointProxy
          BreakpointExtensionID = "Xcode.Breakpoint.FileBreakpoint">
          <BreakpointContent
-            uuid = "B1DC3965-568D-4E58-9A26-A60B96ACF6D5"
+            uuid = "125F0C64-B947-4D1D-BD45-971EF89FD3E6"
             shouldBeEnabled = "Yes"
             ignoreCount = "0"
             continueAfterRunningActions = "No"
-            filePath = "SportBooking/Manager/OrderManager.swift"
+            filePath = "SportBooking/ViewController/SiteTimeFinishedViewController.swift"
             startingColumnNumber = "9223372036854775807"
             endingColumnNumber = "9223372036854775807"
-            startingLineNumber = "211"
-            endingLineNumber = "211"
-            landmarkName = "checkTime(_:now:)"
+            startingLineNumber = "178"
+            endingLineNumber = "178"
+            landmarkName = "siteLeftTimeUpdated(_:)"
             landmarkType = "7">
+            <Locations>
+               <Location
+                  uuid = "125F0C64-B947-4D1D-BD45-971EF89FD3E6 - f103568de3997f52"
+                  shouldBeEnabled = "Yes"
+                  ignoreCount = "0"
+                  continueAfterRunningActions = "No"
+                  symbolName = "SportBooking.SiteTimeFinishedViewController.siteLeftTimeUpdated(Foundation.Notification) -&gt; ()"
+                  moduleName = "SportBooking"
+                  usesParentBreakpointCondition = "Yes"
+                  urlString = "file:///Users/zhanglong/Desktop/SportBooking/SportBooking/ViewController/SiteTimeFinishedViewController.swift"
+                  startingColumnNumber = "9223372036854775807"
+                  endingColumnNumber = "9223372036854775807"
+                  startingLineNumber = "178"
+                  endingLineNumber = "178">
+               </Location>
+               <Location
+                  uuid = "125F0C64-B947-4D1D-BD45-971EF89FD3E6 - f103568de3997f52"
+                  shouldBeEnabled = "Yes"
+                  ignoreCount = "0"
+                  continueAfterRunningActions = "No"
+                  symbolName = "SportBooking.SiteTimeFinishedViewController.siteLeftTimeUpdated(Foundation.Notification) -&gt; ()"
+                  moduleName = "SportBooking"
+                  usesParentBreakpointCondition = "Yes"
+                  urlString = "file:///Users/zhanglong/Desktop/SportBooking/SportBooking/ViewController/SiteTimeFinishedViewController.swift"
+                  startingColumnNumber = "9223372036854775807"
+                  endingColumnNumber = "9223372036854775807"
+                  startingLineNumber = "178"
+                  endingLineNumber = "178">
+               </Location>
+            </Locations>
          </BreakpointContent>
       </BreakpointProxy>
    </Breakpoints>

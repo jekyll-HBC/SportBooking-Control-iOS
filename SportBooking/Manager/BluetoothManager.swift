@@ -321,10 +321,7 @@ extension BluetoothManager: CBPeripheralManagerDelegate {
         let characteristicUUID = CBUUID(string: characteristicId)
         if let request = requests.first, request.characteristic.uuid == characteristicUUID, let data = request.value {
             peripheralManager.respond(to: request, withResult: .success)
-            
-            let string = String(data: data, encoding: .utf8)
-            print("didReceiveWrite:\(string)")
-            
+                        
             if OrderManager.shared.selectedSite == nil {
                 HUD.show(status: .error, subtitle: "请先设置本机场地信息")
                 return
