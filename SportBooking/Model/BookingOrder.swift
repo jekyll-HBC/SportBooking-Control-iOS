@@ -141,4 +141,5 @@ struct User: Codable {
 
 struct UserService: Codable {
     var key: String?
+    var end_time = 0
 }

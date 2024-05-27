@@ -286,13 +286,24 @@ class ScanQrcodeView: UIView {
         resultShowing = true
         HUD.showLoading(progress: -1, subtitle: "查询中...", direction: .horizontal)
         
-        if let com = URLComponents(string: string), let items = com.queryItems, !items.isEmpty, let orderId = items.first(where: { $0.name == "order_id" })?.value {
-            Endpoint.getOrderDetail(orderId: orderId) { data, error in
-                if error == nil {
-                    HUD.show(status: .success, subtitle: "查询成功", direction: .horizontal)
-                    OrderManager.checkOrderData(data!)
-                } else {
-                    self.showError(message: error!)
+        if let com = URLComponents(string: string), let items = com.queryItems, !items.isEmpty {
+            if let orderId = items.first(where: { $0.name == "order_id" })?.value {
+                Endpoint.getOrderDetail(orderId: orderId) { data, error in
+                    if error == nil {
+                        HUD.show(status: .success, subtitle: "查询成功", direction: .horizontal)
+                        OrderManager.checkOrderData(data!)
+                    } else {
+                        self.showError(message: error!)
+                    }
+                }
+            } else if let userId = items.first(where: { $0.name == "user_id" })?.value, let time = items.first(where: { $0.name == "time" })?.value {
+                Endpoint.getUserInfo(userId: userId) { data, error in
+                    if error == nil {
+                        HUD.show(status: .success, subtitle: "查询成功", direction: .horizontal)
+                        OrderManager.checkUserOpenOrderData(data!, time: Int(time)!)
+                    } else {
+                        self.showError(message: error!)
+                    }
                 }
             }
         } else {

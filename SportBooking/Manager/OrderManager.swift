@@ -155,8 +155,13 @@ class OrderManager {
         if let userList = try? decoder.decode(UserList.self, from: data), let user = userList.data?.first {
             if user.is_admin ?? false {
                 addOrder(time)
-            } else if user.services?.first?.key == "mentor" {
-                addOrder(time)
+            } else if user.services?.first?.key == "mentor", let endTime = user.services?.first?.end_time {
+                let now = Date().timeIntervalSince1970 * 1000
+                if endTime > Int(now) {
+                    addOrder(time)
+                } else {
+                    HUD.show(status: .error, subtitle: "导师权限已过期，请联系客服")
+                }
             } else {
                 HUD.show(status: .error, subtitle: "用户没有权限")
             }

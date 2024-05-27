@@ -50,7 +50,7 @@ class LoginViewController: UIViewController {
             self?.siteButton.isHidden = true
             self?.serviceButton.isHidden = isScanning
             self?.tipView.isHidden = isScanning
-            self?.wxaCodeButton.isHidden = true
+//            self?.wxaCodeButton.isHidden = isScanning
         }
         return view
     }()
@@ -190,6 +190,7 @@ class LoginViewController: UIViewController {
         button.tintColor = .label
         button.setTitle("管理员或导师扫码入口", for: .normal)
         button.addTarget(self, action: #selector(actionWxaCode), for: .touchUpInside)
+        button.isHidden = true
         return button
     }()
     private var checkOrderWxaCodeView: CheckOrderWxaCodeView?
@@ -205,7 +206,7 @@ class LoginViewController: UIViewController {
         didSet {
             if let selectedSite = selectedSite {
                 selectedSiteOrder = selectedSite.order
-                title = selectedSite.name
+                titleLabel.text = selectedSite.name
                 OrderManager.shared.selectedSite = selectedSite
                 scanQrcodeView.isUserInteractionEnabled = true
             }
@@ -248,7 +249,7 @@ class LoginViewController: UIViewController {
     }
     
     private func setup() {
-        title = "扫码开机"
+        titleLabel.text = "扫码开机"
         
         view.backgroundColor = .systemBackground
         
@@ -256,7 +257,7 @@ class LoginViewController: UIViewController {
         longPressGesture.numberOfTouchesRequired = 3
         view.addGestureRecognizer(longPressGesture)
         
-        view.addGestureRecognizer(UITapGestureRecognizer(target: self, action: #selector(actionTap)))
+//        view.addGestureRecognizer(UITapGestureRecognizer(target: self, action: #selector(actionTap)))
     }
     
     private func createUI() {
@@ -319,9 +320,7 @@ class LoginViewController: UIViewController {
     
     @objc private func actionService() {
         let view = ServiceQRCodeView(frame: CGRect(x: 0, y: 0, width: UIDevice.isLargeScreen() ? 400 : 380, height: UIDevice.isLargeScreen() ? 625 : 615))
-        if let naviView = navigationController?.view {
-            view.popup(inView: naviView, position: .center, tapBackgroundClose: true)
-        }
+        view.popup(inView: self.view, position: .center, tapBackgroundClose: true)
     }
     
     @objc func handleLongPress(_ gesture: UILongPressGestureRecognizer) {
@@ -367,9 +366,7 @@ class LoginViewController: UIViewController {
         }
         checkOrderWxaCodeView = CheckOrderWxaCodeView(frame: CGRect(x: 0, y: 0, width: 360, height: 432))
         checkOrderWxaCodeView?.site = selectedSite
-        if let naviView = navigationController?.view {
-            checkOrderWxaCodeView?.popup(inView: naviView, position: .center, tapBackgroundClose: true)
-        }
+        checkOrderWxaCodeView?.popup(inView: self.view, position: .center, tapBackgroundClose: true)
     }
     
     private func getPlaceAndSites(refresh: Bool) {
