@@ -10,7 +10,6 @@ import AVFoundation
 import Alamofire
 
 class ScanQrcodeView: UIView {
-    private var captureSession: AVCaptureSession!
     private lazy var previewLayer: AVCaptureVideoPreviewLayer = {
         let layer = AVCaptureVideoPreviewLayer(session: captureSession)
         layer.frame = bounds
@@ -86,7 +85,16 @@ class ScanQrcodeView: UIView {
         label.text = "出示小程序订单二维码，点击上方扫一扫开机"
         return label
     }()
+    private lazy var closeButton: UIButton = {
+        let button = UIButton(type: .system)
+        button.tintColor = .white
+        button.setImage(UIImage(named: "SBIconClose"), for: .normal)
+        button.addTarget(self, action: #selector(actionClose), for: .touchUpInside)
+        button.isHidden = true
+        return button
+    }()
     
+    private var captureSession: AVCaptureSession!
     private var resultShowing = false
     
     var scanActionBlock: ((Bool) -> Void)?
@@ -170,6 +178,7 @@ class ScanQrcodeView: UIView {
         addSubview(overlayView)
         addSubview(scanFrameImageView)
         addSubview(tipLabel)
+        addSubview(closeButton)
         
         overlayView.snp.makeConstraints { make in
             make.edges.equalToSuperview()
@@ -184,6 +193,13 @@ class ScanQrcodeView: UIView {
         tipLabel.snp.makeConstraints { make in
             make.centerX.equalToSuperview()
             make.top.equalTo(scanFrameImageView.snp.bottom).offset(16)
+        }
+        
+        closeButton.snp.makeConstraints { make in
+            make.top.equalTo(safeAreaLayoutGuide.snp.top).offset(0)
+            make.leading.equalTo(8)
+            make.width.equalTo(44)
+            make.height.equalTo(44)
         }
     }
     
@@ -200,6 +216,10 @@ class ScanQrcodeView: UIView {
         } else {
             startScan()
         }
+    }
+    
+    @objc private func actionClose() {
+        stopScan()
     }
     
     // MARK: - Notifications
@@ -222,6 +242,7 @@ class ScanQrcodeView: UIView {
         preparedTipLabel.isHidden = true
         preparedTipImageView.isHidden = true
         tipLabel.isHidden = true
+        closeButton.isHidden = false
         
         startScanLine()
         
@@ -241,6 +262,7 @@ class ScanQrcodeView: UIView {
         preparedTipLabel.isHidden = false
         preparedTipImageView.isHidden = false
         tipLabel.isHidden = false
+        closeButton.isHidden = true
         
         stopScanLine()
         
