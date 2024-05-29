@@ -406,4 +406,6 @@ extension BluetoothManager: CBPeripheralDelegate {
             peripheral.readValue(for: characteristic)
         }
     }
+    
+    
 }
