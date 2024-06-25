@@ -29,7 +29,7 @@ class OrderManager {
     static let startDelta: TimeInterval = 10 * 60
     static let endDelta: TimeInterval = 0 * 60
     static let finishTipDelta: TimeInterval = 5 * 60 // 结束前语音提醒
-    static let stopTipDelta: TimeInterval = 2 * 60 // 结束停止前弹窗提醒
+    static let stopTipDelta: TimeInterval = 1 * 60 // 结束停止前弹窗提醒
     
     private let timerDuration: TimeInterval = 1
     private var timer: DispatchSourceTimer?

@@ -208,6 +208,18 @@ class AppDelegate: UIResponder, UIApplicationDelegate {
     func applicationDidBecomeActive(_ application: UIApplication) {
         print("applicationDidBecomeActive")
         
+        if OrderManager.shared.place == nil, let data = UserDefaults.standard.object(forKey: "SportBooking-Place") as? Data {
+            let decoder = JSONDecoder()
+            if let place = try? decoder.decode(Place.self, from: data) {
+                OrderManager.shared.place = place
+                if let data = UserDefaults.standard.object(forKey: "SportBooking-Site") as? Data {
+                    if let site = try? decoder.decode(Site.self, from: data) {
+                        OrderManager.shared.selectedSite = site
+                    }
+                }
+            }
+        }
+        
         BluetoothManager.shared.autoConnect()
         
         if let data = UserDefaults.standard.object(forKey: "SportBooking-SiteTime") as? Data {
