@@ -152,15 +152,41 @@ class OrderManager {
     
     static func checkUserOpenOrderData(_ data: Data, time: Int) {
         let decoder = JSONDecoder()
-        if let userList = try? decoder.decode(UserList.self, from: data), let user = userList.data?.first {
-            if user.is_admin ?? false {
+        if let userResult = try? decoder.decode(UserResult.self, from: data), let user = userResult.user {
+            let isAdmin = user.is_admin ?? false
+            let isMentor = (user.roleList?.filter{ $0.type == "mentor" })?.count ?? 0 > 0
+            if isAdmin {
                 addOrder(time)
-            } else if user.services?.first?.key == "mentor", let endTime = user.services?.first?.end_time {
-                let now = Date().timeIntervalSince1970 * 1000
-                if endTime > Int(now) {
-                    addOrder(time)
-                } else {
-                    HUD.show(status: .error, subtitle: "导师权限已过期，请联系客服")
+            } else if isMentor {
+                HUD.showLoading(progress: -1, subtitle: "查询中...", direction: .horizontal)
+                Endpoint.getUserCouponList(userId: user._id) { couponListData, error in
+                    if error == nil {
+                        let decoder = JSONDecoder()
+                        if let couponList = try? decoder.decode(CouponRecordList.self, from: couponListData!), !couponList.list.isEmpty {
+                            var mentorList = couponList.list.filter({ $0.type == "mentor" })
+                            if mentorList.isEmpty {
+                                HUD.show(status: .error, subtitle: "没有导师卡")
+                            } else {
+                                mentorList.sort {
+                                    if ($0.state > $1.state) {
+                                        return true
+                                    } else {
+                                        return $0.end_time > $1.end_time
+                                    }
+                                }
+                                let now = Date().timeIntervalSince1970 * 1000
+                                if mentorList[0].state == 1 && mentorList[0].end_time > now {
+                                    addOrder(time)
+                                } else {
+                                    HUD.show(status: .error, subtitle: "\(mentorList[0].coupon.title)已失效")
+                                }
+                            }
+                        } else {
+                            HUD.show(status: .error, subtitle: "没有导师卡")
+                        }
+                    } else {
+                        HUD.show(status: .error, subtitle: error)
+                    }
                 }
             } else {
                 HUD.show(status: .error, subtitle: "用户没有权限")
@@ -285,7 +311,7 @@ class OrderManager {
     
     func checkUserOpenOrder(_ user: PlayUser) {
         HUD.showLoading(progress: -1, subtitle: "查询中...", direction: .horizontal)
-        Endpoint.getUserInfo(userId: user.userId) { data, error in
+        Endpoint.getUserInfoWithRoles(userId: user.userId) { data, error in
             if error == nil {
                 HUD.show(status: .success, subtitle: "查询成功", direction: .horizontal)
                 OrderManager.checkUserOpenOrderData(data!, time: user.time!)

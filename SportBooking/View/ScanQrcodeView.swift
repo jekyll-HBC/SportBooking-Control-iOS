@@ -319,7 +319,7 @@ class ScanQrcodeView: UIView {
                     }
                 }
             } else if let userId = items.first(where: { $0.name == "user_id" })?.value, let time = items.first(where: { $0.name == "time" })?.value {
-                Endpoint.getUserInfo(userId: userId) { data, error in
+                Endpoint.getUserInfoWithRoles(userId: userId) { data, error in
                     if error == nil {
                         HUD.show(status: .success, subtitle: "查询成功", direction: .horizontal)
                         OrderManager.checkUserOpenOrderData(data!, time: Int(time)!)

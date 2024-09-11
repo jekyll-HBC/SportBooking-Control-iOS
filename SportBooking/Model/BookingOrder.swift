@@ -127,8 +127,8 @@ struct PlayUser: Codable {
     var time: Int?
 }
 
-struct UserList: Codable {
-    let data: [User]?
+struct UserResult: Codable {
+    let user: User?
 }
 
 struct User: Codable {
@@ -136,10 +136,32 @@ struct User: Codable {
     var binded_phone = ""
     var nickname: String?
     var is_admin: Bool?
-    var services: [UserService]?
+    var roleList: [Role]?
 }
 
-struct UserService: Codable {
-    var key: String?
-    var end_time = 0
+struct Role: Codable {
+    var _id = ""
+    var type = ""
+    var type_name = ""
+    var sub_type = ""
+    var sub_type_name = ""
+}
+
+struct CouponRecordList: Codable {
+    let list: [CouponRecord]
+}
+
+
+struct CouponRecord: Codable {
+    var _id = ""
+    var state = 0
+    var type = ""
+    var start_time: Double = 0
+    var end_time: Double = 0
+    var coupon: Coupon
+}
+
+struct Coupon: Codable {
+    var _id = ""
+    var title = ""
 }

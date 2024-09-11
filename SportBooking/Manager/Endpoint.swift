@@ -206,13 +206,13 @@ struct Endpoint {
         }
     }
     
-    static func getUserInfo(userId: String, completion: @escaping (Data?, ErrorMsg?) -> Void) {
+    static func getUserInfoWithRoles(userId: String, completion: @escaping (Data?, ErrorMsg?) -> Void) {
         getAccessToken() { accessToken, error in
             if error != nil {
                 completion(nil, error)
                 return
             }
-            AF.request(cloudfunctionURL(accessToken!, "getUserInfo"), method: .post, parameters: ["userId": userId], encoder: JSONParameterEncoder.default).responseDecodable(of: ResponseDecodable.self) { response in
+            AF.request(cloudfunctionURL(accessToken!, "getUserInfoWithRoles"), method: .post, parameters: ["userId": userId], encoder: JSONParameterEncoder.default).responseDecodable(of: ResponseDecodable.self) { response in
                 debugPrint("Response: \(response)")
                 switch response.result {
                 case .success(let value):
@@ -250,7 +250,37 @@ struct Endpoint {
         }
     }
     
+    static func getUserCouponList(userId: String, completion: @escaping (Data?, ErrorMsg?) -> Void) {
+        getAccessToken() { accessToken, error in
+            if error != nil {
+                completion(nil, error)
+                return
+            }
+            let params = UserCouponListRequestParameters(userId: userId, states: [1, -1], skip: 0, limit: 20)
+            AF.request(cloudfunctionURL(accessToken!, "getUserCouponList"), method: .post, parameters: params, encoder: JSONParameterEncoder.default).responseDecodable(of: ResponseDecodable.self) { response in
+                debugPrint("Response: \(response)")
+                switch response.result {
+                case .success(let value):
+                    if let jsonData = value.resp_data?.data(using: .utf8) {
+                        completion(jsonData, nil)
+                    } else {
+                        completion(nil, "导师优惠卡券信息数据格式错误")
+                    }
+                case .failure(let error):
+                    completion(nil, "获取导师优惠卡券信息失败，\(error.localizedDescription)")
+                }
+            }
+        }
+    }
+    
     private static func cloudfunctionURL(_ accessToken: String, _ name: String) -> String {
         return "\(cloudfunctionURL)?access_token=\(accessToken)&env=\(cloudEnv)&name=\(name)"
     }
+}
+
+struct UserCouponListRequestParameters : Codable {
+    let userId: String
+    let states: [Int]
+    let skip: Int
+    let limit: Int
 }
