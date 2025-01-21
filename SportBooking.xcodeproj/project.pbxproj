@@ -679,7 +679,6 @@
 					"$(inherited)",
 					"@executable_path/Frameworks",
 				);
-				MARKETING_VERSION = 0.8.1;
 				MARKETING_VERSION = 0.8.4;
 				PRODUCT_BUNDLE_IDENTIFIER = me.amiee.tttennis;
 				PRODUCT_NAME = "$(TARGET_NAME)";
