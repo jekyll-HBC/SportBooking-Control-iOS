@@ -322,7 +322,7 @@ extension BluetoothManager: CBPeripheralManagerDelegate {
         if let request = requests.first, request.characteristic.uuid == characteristicUUID, let data = request.value {
             peripheralManager.respond(to: request, withResult: .success)
                         
-            if OrderManager.shared.selectedSite == nil {
+            if OrderManager.shared.placeList == nil {
                 HUD.show(status: .error, subtitle: "请先设置本机场地信息")
                 return
             }

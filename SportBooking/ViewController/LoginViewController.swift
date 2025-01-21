@@ -47,6 +47,7 @@ class LoginViewController: UIViewController {
         view.scanActionBlock = { [weak self] isScanning in
             self?.titleLabel.textColor = isScanning ? .white : .label
             self?.refreshButton.isHidden = isScanning
+            self?.refreshButton.isHidden = true
             self?.siteButton.isHidden = true
             self?.serviceButton.isHidden = isScanning
             self?.tipView.isHidden = isScanning
@@ -195,24 +196,21 @@ class LoginViewController: UIViewController {
     }()
     private var checkOrderWxaCodeView: CheckOrderWxaCodeView?
     
-    private var place = Place() {
+    private var placeList: PlaceList? {
         didSet {
-            if let booking = place.pages?.first(where: { $0.key == "tab-my-booking" }) {
+            if let booking = placeList?.selectedPlace?.pages?.first(where: { $0.key == "tab-my-booking" }) {
                 wxaCodeTipImageView.cloudSetImage(withURLString: booking.value, mode: .scaleAspectFill)
             }
-        }
-    }
-    private var selectedSite: Site? {
-        didSet {
-            if let selectedSite = selectedSite {
-                selectedSiteOrder = selectedSite.order
-                titleLabel.text = selectedSite.name
-                OrderManager.shared.selectedSite = selectedSite
+            
+            if let place = placeList?.selectedPlace,
+               let site = place.selectedSite {
+                OrderManager.shared.placeList = placeList
+                
+                titleLabel.text = place.shortname + "-" + site.name
                 scanQrcodeView.isUserInteractionEnabled = true
             }
         }
     }
-    private var selectedSiteOrder = 1
     
     override func viewDidLoad() {
         super.viewDidLoad()
@@ -220,19 +218,13 @@ class LoginViewController: UIViewController {
         setup()
         createUI()
         
-        if let data = UserDefaults.standard.object(forKey: "SportBooking-Place") as? Data {
+        if let data = UserDefaults.standard.object(forKey: "SportBooking-PlaceList") as? Data {
             let decoder = JSONDecoder()
-            if let place = try? decoder.decode(Place.self, from: data) {
-                self.place = place
-                OrderManager.shared.place = place
-                if let data = UserDefaults.standard.object(forKey: "SportBooking-Site") as? Data {
-                    if let site = try? decoder.decode(Site.self, from: data) {
-                        selectedSite = site
-                    }
-                }
+            if let placeList = try? decoder.decode(PlaceList.self, from: data) {
+                self.placeList = placeList
             }
         } else {
-            getPlaceAndSites(refresh: false)
+            getPlaces(refresh: false)
         }
     }
     
@@ -253,18 +245,22 @@ class LoginViewController: UIViewController {
         
         view.backgroundColor = .systemBackground
         
-        let longPressGesture = UILongPressGestureRecognizer(target: self, action: #selector(handleLongPress(_:)))
-        longPressGesture.numberOfTouchesRequired = 3
-        view.addGestureRecognizer(longPressGesture)
-        
-//        view.addGestureRecognizer(UITapGestureRecognizer(target: self, action: #selector(actionTap)))
+        let doubleTap = UITapGestureRecognizer(target: self, action: #selector(handleDoubleTap(_:)))
+        doubleTap.numberOfTouchesRequired = 3
+        doubleTap.numberOfTapsRequired = 2
+        view.addGestureRecognizer(doubleTap)
     }
     
     private func createUI() {
         view.addSubview(scanQrcodeView)
         view.addSubview(titleLabel)
+        
+        refreshButton.isHidden = true
         view.addSubview(refreshButton)
+        
+        siteButton.isHidden = true
         view.addSubview(siteButton)
+        
         view.addSubview(serviceButton)
         view.addSubview(tipScrollView)
         view.addSubview(wxaCodeButton)
@@ -315,35 +311,33 @@ class LoginViewController: UIViewController {
     }
     
     @objc private func actionRefresh() {
-        getPlaceAndSites(refresh: true)
+        getPlaces(refresh: true)
     }
     
     @objc private func actionService() {
-        let view = ServiceQRCodeView(frame: CGRect(x: 0, y: 0, width: UIDevice.isLargeScreen() ? 400 : 380, height: UIDevice.isLargeScreen() ? 625 : 615))
+        let view = ServiceQRCodeView(frame: CGRect(x: 0, y: 0, width: UIDevice.isLargeScreen() ? 400 : 380, height: UIDevice.isLargeScreen() ? 461 : 451))
+        view.qrCodeImageUrl = placeList?.selectedPlace?.service_qrcode_image
         view.popup(inView: self.view, position: .center, tapBackgroundClose: true)
+        
+        OrderManager.shared.rebootCamera()
     }
     
-    @objc func handleLongPress(_ gesture: UILongPressGestureRecognizer) {
-        if gesture.state == .began {
-            siteButton.isHidden = false
-        }
-    }
-    
-    @objc private func actionTap() {
-        OrderManager.addOrder(3)
+    @objc func handleDoubleTap(_ gesture: UITapGestureRecognizer) {
+        refreshButton.isHidden = false
+        siteButton.isHidden = false
     }
     
     @objc private func actionSite() {
-        let alertController = UIAlertController(title: "选择场地", message: nil, preferredStyle: .actionSheet)
+        guard let list = placeList?.list else {
+            HUD.show(status: .error, subtitle: "场地信息为空", direction: .horizontal)
+            return
+        }
         
-        for site in place.sites {
-            alertController.addAction(UIAlertAction(title: site.name, style: .default) { [weak self] _ in
-                self?.siteButton.isHidden = true
-                self?.selectedSite = site
-                let encoder = JSONEncoder()
-                if let encoded = try? encoder.encode(site) {
-                    UserDefaults.standard.set(encoded, forKey: "SportBooking-Site")
-                }
+        let alertController = UIAlertController(title: "选择分店", message: nil, preferredStyle: .actionSheet)
+        
+        for place in list {
+            alertController.addAction(UIAlertAction(title: place.shortname, style: .default) { [weak self] _ in
+                self?.showSelectSiteAlert(sites: place.sites)
             })
         }
         
@@ -365,24 +359,69 @@ class LoginViewController: UIViewController {
             checkOrderWxaCodeView = nil
         }
         checkOrderWxaCodeView = CheckOrderWxaCodeView(frame: CGRect(x: 0, y: 0, width: 360, height: 432))
-        checkOrderWxaCodeView?.site = selectedSite
+        checkOrderWxaCodeView?.site = placeList!.selectedPlace!.selectedSite!
         checkOrderWxaCodeView?.popup(inView: self.view, position: .center, tapBackgroundClose: true)
     }
     
-    private func getPlaceAndSites(refresh: Bool) {
+    private func showSelectSiteAlert(sites: [Site]) {
+        let alertController = UIAlertController(title: "选择场地", message: nil, preferredStyle: .actionSheet)
+        
+        for site in sites {
+            alertController.addAction(UIAlertAction(title: site.name, style: .default) { [weak self] _ in
+                guard let self = self else { return }
+                refreshButton.isHidden = true
+                siteButton.isHidden = true
+                
+                var array = [Place]()
+                for place in placeList!.list {
+                    var tempPlace = place
+                    var tempSites = [Site]()
+                    var selected = false
+                    for var item in tempPlace.sites {
+                        item.isSelected = item._id == site._id
+                        if item.isSelected! {
+                            selected = true
+                        }
+                        tempSites.append(item)
+                    }
+                    tempPlace.isSelected = selected
+                    tempPlace.sites = tempSites
+                    array.append(tempPlace)
+                }
+                let obj = PlaceList(list: array)
+                placeList = obj
+                let encoder = JSONEncoder()
+                if let encoded = try? encoder.encode(obj) {
+                    UserDefaults.standard.set(encoded, forKey: "SportBooking-PlaceList")
+                }
+            })
+        }
+        
+        alertController.addAction(UIAlertAction(title: "取消", style: .cancel, handler: nil))
+        
+        // 在iPad上设置弹窗的位置
+        if let popoverController = alertController.popoverPresentationController {
+            popoverController.sourceView = siteButton
+            popoverController.sourceRect = siteButton.bounds
+        }
+        
+        alertController.view.tintColor = UIColor(named: "AccentColor")
+        present(alertController, animated: true, completion: nil)
+    }
+    
+    private func getPlaces(refresh: Bool) {
         if refresh {
             refreshButton.isEnabled = false
         }
-        Endpoint.getPlaceAndSites(refresh: refresh, index: selectedSiteOrder - 1) { place, site, error in
+        Endpoint.getPlaces(refresh: refresh) { placeList, error in
             self.refreshButton.isEnabled = true
             
             if error == nil {
                 HUD.show(status: .success, subtitle: "获取场地信息成功", direction: .horizontal)
+                self.refreshButton.isHidden = !refresh
                 self.siteButton.isHidden = !refresh
                 
-                self.place = place!
-                self.selectedSite = site!
-                OrderManager.shared.place = place!
+                self.placeList = placeList!
             } else {
                 HUD.show(status: .error, subtitle: error!, direction: .horizontal)
             }

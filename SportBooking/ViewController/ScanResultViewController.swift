@@ -243,7 +243,7 @@ class ScanResultViewController: UIViewController {
             
             imageView.tintColor = .systemRed
             imageView.image = UIImage(named: "SBIconExclamation")
-            titleLabel.text = "暂无预定信息"
+            titleLabel.text = "暂无预定信息或预定信息有误"
             subtitleLabel.text = "请先通过小程序预定场地，再扫码开机"
             
             timeSiteLabel.text = ""
@@ -268,11 +268,12 @@ class ScanResultViewController: UIViewController {
             
             imageView.tintColor = .systemRed
             imageView.image = UIImage(named: "SBIconExclamation")
-            titleLabel.text = "场地号错误"
+            titleLabel.text = "场地错误"
             subtitleLabel.text = "您预定的场次是"
             
             timeSiteLabel.textColor = .systemGreen
-            var text = ""
+            let place = OrderManager.shared.getPlace(byId: siteTimes.first?.place._id)
+            var text = place?.shortname ?? ""
             for siteTime in siteTimes {
                 text.append("\(siteTime.timeText)\n")
             }
@@ -289,7 +290,7 @@ class ScanResultViewController: UIViewController {
             
             let aString = NSMutableAttributedString()
             aString.append(NSAttributedString(string: "此处是", attributes: [.foregroundColor: UIColor.secondaryLabel]))
-            aString.append(NSAttributedString(string: OrderManager.shared.selectedSite.name, attributes: [.foregroundColor: UIColor.systemRed]))
+            aString.append(NSAttributedString(string: OrderManager.shared.siteName, attributes: [.foregroundColor: UIColor.systemRed]))
             aString.append(NSAttributedString(string: "，请对号入场扫码", attributes: [.foregroundColor: UIColor.secondaryLabel]))
             tipLabel.attributedText = aString
             tipLabel.snp.updateConstraints { make in

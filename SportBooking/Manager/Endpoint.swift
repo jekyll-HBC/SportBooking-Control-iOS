@@ -53,46 +53,51 @@ struct Endpoint {
         }
     }
     
-    static func getPlaceAndSites(refresh: Bool, index: Int, completion: @escaping (Place?, Site?, ErrorMsg?) -> Void) {
-        if !refresh, let data = UserDefaults.standard.object(forKey: "SportBooking-Place") as? Data {
+    static func getPlaces(refresh: Bool, completion: @escaping (PlaceList?, ErrorMsg?) -> Void) {
+        if !refresh, let data = UserDefaults.standard.object(forKey: "SportBooking-PlaceList") as? Data {
             let decoder = JSONDecoder()
-            let place = (try? decoder.decode(Place.self, from: data))!
-            let siteData = UserDefaults.standard.object(forKey: "SportBooking-Site") as! Data
-            let site = (try? decoder.decode(Site.self, from: siteData))!
-            completion(place, site, nil)
+            let placeList = (try? decoder.decode(PlaceList.self, from: data))!
+            completion(placeList, nil)
         } else {
             getAccessToken(refresh: refresh) { accessToken, error in
                 if error != nil {
-                    completion(nil, nil, error)
+                    completion(nil, error)
                     return
                 }
-                AF.request(cloudfunctionURL(accessToken!, "getPlaceAndSites"), method: .post, parameters: ["placeId": "b6cb41766551f5e700101ff7062c950c"], encoder: JSONParameterEncoder.default).responseDecodable(of: ResponseDecodable.self) { response in
+                AF.request(cloudfunctionURL(accessToken!, "getPlaces"), method: .post, parameters: ["states": [1]], encoder: JSONParameterEncoder.default).responseDecodable(of: ResponseDecodable.self) { response in
                     debugPrint("Response: \(response)")
                     switch response.result {
                     case .success(let value):
                         if let jsonData = value.resp_data?.data(using: .utf8) {
                             let decoder = JSONDecoder()
                             let placeList = try? decoder.decode(PlaceList.self, from: jsonData)
-                            if let place = placeList?.list.first {
-                                let sorted = place.sites.sorted { $0.order < $1.order }
-                                var p = place
-                                p.sites = sorted
+                            if let list = placeList?.list, !list.isEmpty {
+                                var array = [Place]()
+                                for (i, place) in list.enumerated() {
+                                    var sorted = place.sites.sorted { $0.order < $1.order }
+                                    if sorted.count > 0 {
+                                        sorted[0].isSelected = i == 0
+                                    }
+                                    
+                                    var p = place
+                                    p.sites = sorted
+                                    p.isSelected = i == 0
+                                    array.append(p)
+                                }
+                                let obj = PlaceList(list: array)
                                 let encoder = JSONEncoder()
-                                if let encoded = try? encoder.encode(p) {
-                                    UserDefaults.standard.set(encoded, forKey: "SportBooking-Place")
+                                if let encoded = try? encoder.encode(obj) {
+                                    UserDefaults.standard.set(encoded, forKey: "SportBooking-PlaceList")
                                 }
-                                if let encoded = try? encoder.encode(sorted[index]) {
-                                    UserDefaults.standard.set(encoded, forKey: "SportBooking-Site")
-                                }
-                                completion(p, sorted[index], nil)
+                                completion(obj, nil)
                             } else {
-                                completion(nil, nil, "场地列表为空")
+                                completion(nil, "场地列表为空")
                             }
                         } else {
-                            completion(nil, nil, "场地列表数据格式错误")
+                            completion(nil, "场地列表数据格式错误")
                         }
                     case .failure(let error):
-                        completion(nil, nil, "获取场地列表失败，\(error.localizedDescription)")
+                        completion(nil, "获取场地列表失败，\(error.localizedDescription)")
                     }
                 }
             }
@@ -206,13 +211,13 @@ struct Endpoint {
         }
     }
     
-    static func getUserInfoWithRoles(userId: String, completion: @escaping (Data?, ErrorMsg?) -> Void) {
+    static func getUserRolePlaceInfo(userId: String, placeId: String?, completion: @escaping (Data?, ErrorMsg?) -> Void) {
         getAccessToken() { accessToken, error in
             if error != nil {
                 completion(nil, error)
                 return
             }
-            AF.request(cloudfunctionURL(accessToken!, "getUserInfoWithRoles"), method: .post, parameters: ["userId": userId], encoder: JSONParameterEncoder.default).responseDecodable(of: ResponseDecodable.self) { response in
+            AF.request(cloudfunctionURL(accessToken!, "getUserRolePlaceInfo"), method: .post, parameters: ["user_id": userId, "place_id": placeId ?? ""], encoder: JSONParameterEncoder.default).responseDecodable(of: ResponseDecodable.self) { response in
                 debugPrint("Response: \(response)")
                 switch response.result {
                 case .success(let value):
@@ -268,6 +273,50 @@ struct Endpoint {
                     }
                 case .failure(let error):
                     completion(nil, "获取导师优惠卡券信息失败，\(error.localizedDescription)")
+                }
+            }
+        }
+    }
+    
+    static func getSiteCameraList(siteId: String, completion: @escaping (Data?, ErrorMsg?) -> Void) {
+        getAccessToken() { accessToken, error in
+            if error != nil {
+                completion(nil, error)
+                return
+            }
+            AF.request(cloudfunctionURL(accessToken!, "getCameraList"), method: .post, parameters: ["siteIds": [siteId]], encoder: JSONParameterEncoder.default).responseDecodable(of: ResponseDecodable.self) { response in
+                debugPrint("Response: \(response)")
+                switch response.result {
+                case .success(let value):
+                    if let jsonData = value.resp_data?.data(using: .utf8) {
+                        completion(jsonData, nil)
+                    } else {
+                        completion(nil, "场地摄像头信息数据格式错误")
+                    }
+                case .failure(let error):
+                    completion(nil, "获取场地摄像头信息失败，\(error.localizedDescription)")
+                }
+            }
+        }
+    }
+    
+    static func aes(mode: String, data: String, completion: @escaping (Data?, ErrorMsg?) -> Void) {
+        getAccessToken() { accessToken, error in
+            if error != nil {
+                completion(nil, error)
+                return
+            }
+            AF.request(cloudfunctionURL(accessToken!, "aes"), method: .post, parameters: ["mode": mode, "data": data], encoder: JSONParameterEncoder.default).responseDecodable(of: ResponseDecodable.self) { response in
+                debugPrint("Response: \(response)")
+                switch response.result {
+                case .success(let value):
+                    if let jsonData = value.resp_data?.data(using: .utf8) {
+                        completion(jsonData, nil)
+                    } else {
+                        completion(nil, "订单数据格式错误")
+                    }
+                case .failure(let error):
+                    completion(nil, "获取订单失败，\(error.localizedDescription)")
                 }
             }
         }

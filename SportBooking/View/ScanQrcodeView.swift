@@ -206,7 +206,7 @@ class ScanQrcodeView: UIView {
     // MARK: - Actions
     
     @objc private func actionScan() {
-        if OrderManager.shared.selectedSite == nil {
+        if OrderManager.shared.placeList == nil {
             HUD.show(status: .error, subtitle: "请先设置本机场地信息")
             return
         }
@@ -308,28 +308,43 @@ class ScanQrcodeView: UIView {
         resultShowing = true
         HUD.showLoading(progress: -1, subtitle: "查询中...", direction: .horizontal)
         
-        if let com = URLComponents(string: string), let items = com.queryItems, !items.isEmpty {
-            if let orderId = items.first(where: { $0.name == "order_id" })?.value {
-                Endpoint.getOrderDetail(orderId: orderId) { data, error in
-                    if error == nil {
-                        HUD.show(status: .success, subtitle: "查询成功", direction: .horizontal)
-                        OrderManager.checkOrderData(data!)
+        Endpoint.aes(mode: "decrypt", data: string) { data, error in
+            if error == nil {
+                let decoder = JSONDecoder()
+                if let result = try? decoder.decode(AESResult.self, from: data!), !result.data.isEmpty {
+                    if let com = URLComponents(string: result.data), let items = com.queryItems, !items.isEmpty {
+                        if result.data.hasPrefix("sb://order") {
+                            if let orderId = items.first(where: { $0.name == "id" })?.value {
+                                Endpoint.getOrderDetail(orderId: orderId) { data, error in
+                                    if error == nil {
+                                        HUD.show(status: .success, subtitle: "查询成功", direction: .horizontal)
+                                        OrderManager.checkOrderData(data!)
+                                    } else {
+                                        self.showError(message: error!)
+                                    }
+                                }
+                            }
+                        } else if result.data.hasPrefix("sb://user") {
+                            if let userId = items.first(where: { $0.name == "id" })?.value, let time = items.first(where: { $0.name == "open_time" })?.value {
+                                Endpoint.getUserRolePlaceInfo(userId: userId, placeId: OrderManager.shared.placeList?.selectedPlace?._id) { data, error in
+                                    if error == nil {
+                                        HUD.show(status: .success, subtitle: "查询成功", direction: .horizontal)
+                                        OrderManager.checkUserOpenOrderData(data!, time: Int(time)!)
+                                    } else {
+                                        self.showError(message: error!)
+                                    }
+                                }
+                            }
+                        }
                     } else {
-                        self.showError(message: error!)
+                        self.showError(message: "订单二维码不正确")
                     }
+                } else {
+                    self.showError(message: "解析订单信息失败")
                 }
-            } else if let userId = items.first(where: { $0.name == "user_id" })?.value, let time = items.first(where: { $0.name == "time" })?.value {
-                Endpoint.getUserInfoWithRoles(userId: userId) { data, error in
-                    if error == nil {
-                        HUD.show(status: .success, subtitle: "查询成功", direction: .horizontal)
-                        OrderManager.checkUserOpenOrderData(data!, time: Int(time)!)
-                    } else {
-                        self.showError(message: error!)
-                    }
-                }
+            } else {
+                self.showError(message: error!)
             }
-        } else {
-            showError(message: "订单二维码不正确")
         }
     }
     

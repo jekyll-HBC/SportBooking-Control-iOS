@@ -27,9 +27,14 @@ class ServiceQRCodeView: UIView {
     }()
     private lazy var qrCodeImageView: UIImageView = {
         let imageView = UIImageView()
-        imageView.image = UIImage(named: "SBImgServiceQRCode")
         return imageView
     }()
+    
+    var qrCodeImageUrl: String? {
+        didSet {
+            qrCodeImageView.cloudSetImage(withURLString: qrCodeImageUrl, mode: .scaleAspectFill)
+        }
+    }
     
     override init(frame: CGRect) {
         super.init(frame: frame)
@@ -71,7 +76,7 @@ class ServiceQRCodeView: UIView {
             make.centerX.equalToSuperview()
             make.top.equalTo(titleLabel.snp.bottom).offset(24)
             make.width.equalTo(340)
-            make.height.equalTo(504)
+            make.height.equalTo(340)
         }
     }
     

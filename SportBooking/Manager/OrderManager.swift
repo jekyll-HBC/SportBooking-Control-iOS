@@ -35,13 +35,12 @@ class OrderManager {
     private var timer: DispatchSourceTimer?
     private var playTime: TimeInterval? // 开始打球时间，如果晚到了，后面没被订场，是否顺延？
     
-    var place: Place!
-    var selectedSite: Site! {
+    var placeList: PlaceList? {
         didSet {
-            if let selectedSite = selectedSite {
-                NotificationCenter.default.post(name: .SiteChanged, object: nil, userInfo: ["site": selectedSite])
-                if let deviceToken = deviceToken, deviceToken != selectedSite.device_token {
-                    Endpoint.updateSiteDeviceToken(siteId: selectedSite._id, deviceToken: deviceToken) { error in
+            if let site = placeList?.selectedSite {
+                NotificationCenter.default.post(name: .SiteChanged, object: nil, userInfo: ["site": site])
+                if let deviceToken = deviceToken, deviceToken != site.device_token {
+                    Endpoint.updateSiteDeviceToken(siteId: site._id, deviceToken: deviceToken) { error in
                         if error != nil {
                             HUD.show(status: .error, subtitle: error)
                         }
@@ -53,6 +52,12 @@ class OrderManager {
 //                BluetoothManager.shared.addService(serviceId: serviceId, characteristicId: characteristicId)
             }
         }
+    }
+    var siteName: String {
+        if let place = placeList?.selectedPlace, let site = place.selectedSite {
+            return place.shortname + "-" + site.name
+        }
+        return "未知场地"
     }
     var currentSiteTime: SiteTime?
     var siteTime: SiteTime? {
@@ -80,6 +85,11 @@ class OrderManager {
     var deviceToken: String?
     
     static func checkOrderData(_ data: Data) {
+        guard let site = shared.placeList?.selectedSite else {
+            HUD.show(status: .error, subtitle: "请先设置场地信息")
+            return
+        }
+        
         let decoder = JSONDecoder()
         if let orderList = try? decoder.decode(BookingOrderList.self, from: data), !orderList.list.isEmpty {
             var timeRanges = [TimeRange]()
@@ -87,9 +97,10 @@ class OrderManager {
             for order in orderList.list {
                 if order.state == .payed {
                     for var timeRange in order.reservation.time_ranges {
-                        timeRange.site_name = shared.getSite(byId: timeRange.site_id).name
+                        timeRange.place_id = order.place_id
+                        timeRange.site_name = shared.getSite(byId: timeRange.site_id)?.name ?? "未知场地"
                         timeRange.date = order.reservation.date
-                        if timeRange.site_id == shared.selectedSite?._id {
+                        if timeRange.site_id == site._id {
                             timeRanges.append(timeRange)
                         } else {
                             otherTimeRanges.append(timeRange)
@@ -112,6 +123,9 @@ class OrderManager {
                         if let startTime = DateFormatter.default().date(from: startTimeString)?.timeIntervalSince1970, let endTime = DateFormatter.default().date(from: endTimeString)?.timeIntervalSince1970 {
                             if now - endTime <= endDelta {
                                 var time = SiteTime()
+                                var place = Place()
+                                place._id = timeRange.place_id ?? ""
+                                time.place = place
                                 time.site = Site(name: timeRange.site_name!, _id: timeRange.site_id)
                                 time.start = startTime
                                 time.end = endTime
@@ -153,9 +167,9 @@ class OrderManager {
     static func checkUserOpenOrderData(_ data: Data, time: Int) {
         let decoder = JSONDecoder()
         if let userResult = try? decoder.decode(UserResult.self, from: data), let user = userResult.user {
-            let isAdmin = user.is_admin ?? false
-            let isMentor = (user.roleList?.filter{ $0.type == "mentor" })?.count ?? 0 > 0
-            if isAdmin {
+            let hasPermissionRobotOpenForPlace = user.hasPermissionRobotOpenForPlace(shared.placeList?.selectedPlace?._id)
+            let isMentor = user.isMentor
+            if hasPermissionRobotOpenForPlace {
                 addOrder(time)
             } else if isMentor {
                 HUD.showLoading(progress: -1, subtitle: "查询中...", direction: .horizontal)
@@ -249,9 +263,14 @@ class OrderManager {
     }
     
     static func addOrder(_ time: Int) {
+        guard let site = shared.placeList?.selectedSite else {
+            HUD.show(status: .error, subtitle: "请先设置场地信息", direction: .horizontal)
+            return
+        }
+        
         let start = getCurrentTimestampToMinute()
         let end = start + TimeInterval(time) * 60
-        let siteTime = SiteTime(site: shared.selectedSite, start: start, end: end)
+        let siteTime = SiteTime(site: site, start: start, end: end)
         NotificationCenter.default.post(name: .AdminOpenOrder, object: nil, userInfo: ["siteTime": siteTime])
         shared.checkSiteTime(siteTime)
     }
@@ -266,6 +285,8 @@ class OrderManager {
             self.checkSiteTime(self.siteTime)
         }
         timer?.resume()
+        
+        
     }
     
     func stopTimer() {
@@ -311,7 +332,7 @@ class OrderManager {
     
     func checkUserOpenOrder(_ user: PlayUser) {
         HUD.showLoading(progress: -1, subtitle: "查询中...", direction: .horizontal)
-        Endpoint.getUserInfoWithRoles(userId: user.userId) { data, error in
+        Endpoint.getUserRolePlaceInfo(userId: user.userId, placeId: placeList?.selectedPlace?._id) { data, error in
             if error == nil {
                 HUD.show(status: .success, subtitle: "查询成功", direction: .horizontal)
                 OrderManager.checkUserOpenOrderData(data!, time: user.time!)
@@ -321,8 +342,61 @@ class OrderManager {
         }
     }
     
-    private func getSite(byId siteId: String) -> Site {
-        return place.sites.first { $0._id == siteId }!
+    func getPlace(byId placeId: String?) -> Place? {
+        guard let placeList = placeList, !placeList.list.isEmpty else {
+            return nil
+        }
+        if placeId == nil {
+            return placeList.list.first { $0.order == 1 }
+        }
+        for place in placeList.list {
+            if place._id == placeId! {
+                return place
+            }
+        }
+        return nil
+    }
+    
+    private func getSite(byId siteId: String) -> Site? {
+        guard let placeList = placeList, !placeList.list.isEmpty else {
+            return nil
+        }
+        for place in placeList.list {
+            for site in place.sites {
+                if site._id == siteId {
+                    return site
+                }
+            }
+        }
+        return nil
+    }
+    
+    func rebootCamera() {
+        guard let siteId = placeList?.selectedPlace?.selectedSite?._id else {
+            return
+        }
+        
+        Endpoint.getSiteCameraList(siteId: siteId) { cameraListData, error in
+            if error == nil {
+                let decoder = JSONDecoder()
+                if let cameraList = try? decoder.decode(CameraList.self, from: cameraListData!), !cameraList.data.isEmpty {
+                    for camera in cameraList.data {
+                        if camera.ptz {
+                            let params = RebootCameraParams(deviceSerial: camera.device_serial, payload: ["channelNo": camera.channel_no])
+                            AF.request("https://api.hiklink.cn/api-device/v2/action/deviceInfo/rebootV2", method: .post, parameters: params, encoder: JSONParameterEncoder.default, headers: ["Content-Type": "application/json", "Authorization": "Bearer 5d9be206-bd15-4c19-b525-abe55752f671"]).responseDecodable(of: RebootCameraResponse.self) { response in
+                                debugPrint("rebootCamera Response: \(response)")
+                                switch response.result {
+                                case .success(let value):
+                                    debugPrint("rebootCamera success: \(value.msg)")
+                                case .failure(let error):
+                                    debugPrint("rebootCamera failure: \(error)")
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
     }
 }
 
