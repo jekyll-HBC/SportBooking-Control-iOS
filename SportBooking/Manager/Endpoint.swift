@@ -322,6 +322,36 @@ struct Endpoint {
         }
     }
     
+    static func updateOrderControlAc(reservationId: String, siteId: String, on: Bool, completion: @escaping (ErrorMsg?) -> Void) {
+        getAccessToken() { accessToken, error in
+            if error != nil {
+                completion(error)
+                return
+            }
+            let params = OrderControlRequestParameters(reservation_id: reservationId, siet_id: siteId, type: "ac", on: on)
+            AF.request(cloudfunctionURL(accessToken!, "updateOrderControl"), method: .post, parameters: params, encoder: JSONParameterEncoder.default).responseDecodable(of: ResponseDecodable.self) { response in
+                debugPrint("Response: \(response)")
+                switch response.result {
+                case .success(let value):
+                    if let dataString = value.resp_data,
+                       let result = try? JSONSerialization.jsonObject(with: dataString.data(using: .utf8)!) as? [String: Any],
+                       let success = result["success"] as? Bool,
+                       let errMsg = result["errMsg"] as? String {
+                        if success {
+                            completion(nil)
+                        } else {
+                            completion("控制失败，接口出错")
+                        }
+                    } else {
+                        completion("控制失败，未知错误")
+                    }
+                case .failure(let error):
+                    completion("控制失败，\(error.localizedDescription)")
+                }
+            }
+        }
+    }
+    
     private static func cloudfunctionURL(_ accessToken: String, _ name: String) -> String {
         return "\(cloudfunctionURL)?access_token=\(accessToken)&env=\(cloudEnv)&name=\(name)"
     }
@@ -332,4 +362,11 @@ struct UserCouponListRequestParameters : Codable {
     let states: [Int]
     let skip: Int
     let limit: Int
+}
+
+struct OrderControlRequestParameters : Codable {
+    let reservation_id: String
+    let siet_id: String
+    let type: String
+    let on: Bool
 }

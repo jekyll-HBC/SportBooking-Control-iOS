@@ -53,6 +53,41 @@ class ControlView: UIView {
         button.addTarget(self, action: #selector(actionStarStop), for: .touchUpInside)
         return button
     }()
+    private lazy var acTitleLabel: UILabel = {
+        let label = UILabel()
+        label.textColor = .label
+        label.font = .systemFont(ofSize: 14)
+        label.text = "空调"
+        return label
+    }()
+    private lazy var acOnButton: UIButton = {
+        let button = UIButton(type: .system)
+        button.backgroundColor = .systemGreen
+        button.layer.cornerRadius = 20
+        button.layer.shadowColor = UIColor.systemGreen.withAlphaComponent(0.2).cgColor
+        button.layer.shadowOffset = .zero
+        button.layer.shadowOpacity = 1
+        button.layer.shadowRadius = 8
+        button.tintColor = .white
+        button.titleLabel?.font = .systemFont(ofSize: 14, weight: .medium)
+        button.setTitle("开", for: .normal)
+        button.addTarget(self, action: #selector(actionAcOn), for: .touchUpInside)
+        return button
+    }()
+    private lazy var acOffButton: UIButton = {
+        let button = UIButton(type: .system)
+        button.backgroundColor = .systemOrange
+        button.layer.cornerRadius = 20
+        button.layer.shadowColor = UIColor.systemOrange.withAlphaComponent(0.2).cgColor
+        button.layer.shadowOffset = .zero
+        button.layer.shadowOpacity = 1
+        button.layer.shadowRadius = 8
+        button.tintColor = .white
+        button.titleLabel?.font = .systemFont(ofSize: 14, weight: .medium)
+        button.setTitle("关", for: .normal)
+        button.addTarget(self, action: #selector(actionAcOff), for: .touchUpInside)
+        return button
+    }()
     private lazy var closeButton: UIButton = {
         let button = UIButton(type: .system)
         button.backgroundColor = .systemRed
@@ -154,6 +189,9 @@ class ControlView: UIView {
         addSubview(plusMinusTipLabel)
         addSubview(collectionView)
         addSubview(startStopButton)
+        addSubview(acTitleLabel)
+        addSubview(acOnButton)
+        addSubview(acOffButton)
         addSubview(closeButton)
         addSubview(leftTimeLabel)
         addSubview(tipLabel)
@@ -179,6 +217,26 @@ class ControlView: UIView {
             make.top.equalTo(collectionView.snp.bottom).offset(0)
             make.width.equalTo((UIScreen.main.bounds.width - 16) * 0.88)
             make.height.equalTo(60)
+        }
+        
+        acTitleLabel.snp.makeConstraints { make in
+            make.leading.equalTo(12)
+            make.bottom.equalTo(-12)
+            make.height.equalTo(40)
+        }
+        
+        acOnButton.snp.makeConstraints { make in
+            make.leading.equalTo(acTitleLabel.snp.trailing).offset(4)
+            make.bottom.equalTo(-12)
+            make.width.equalTo(40)
+            make.height.equalTo(40)
+        }
+        
+        acOffButton.snp.makeConstraints { make in
+            make.leading.equalTo(acOnButton.snp.trailing).offset(8)
+            make.bottom.equalTo(-12)
+            make.width.equalTo(40)
+            make.height.equalTo(40)
         }
         
         closeButton.snp.makeConstraints { make in
@@ -207,6 +265,14 @@ class ControlView: UIView {
         AudioServicesPlaySystemSound(1123)
     }
     
+    @objc private func actionAcOn() {
+        requestControlAc(on: true)
+    }
+    
+    @objc private func actionAcOff() {
+        requestControlAc(on: false)
+    }
+    
     @objc private func actionClose() {
         let alertController = UIAlertController(title: "温馨提示", message: "订单还未到结束时间，确定提前结束订单？\n提前结束后，若在订单有效时间内重新验证订单，可继续使用。", preferredStyle: .alert)
         alertController.addAction(UIAlertAction(title: "取消", style: .cancel))
@@ -216,6 +282,23 @@ class ControlView: UIView {
         alertController.view.tintColor = UIColor(named: "AccentColor")
         findViewController()?.present(alertController, animated: true)
         AudioServicesPlaySystemSound(1123)
+    }
+    
+    // MARK: - Networking
+    
+    private func requestControlAc(on: Bool) {
+        if let siteTime = OrderManager.shared.siteTime {
+            HUD.showLoading(progress: -1, subtitle: "加载中...", direction: .horizontal)
+            Endpoint.updateOrderControlAc(reservationId: siteTime.reservation_id ?? "", siteId: siteTime.site._id, on: on) { error in
+                if error == nil {
+                    HUD.show(status: .success, subtitle: "请求成功", direction: .horizontal)
+                } else {
+                    HUD.show(status: .error, subtitle: error, direction: .horizontal)
+                }
+            }
+        } else {
+            HUD.show(status: .error, subtitle: "订单信息为空", direction: .horizontal)
+        }
     }
     
     // MARK: - Notifications

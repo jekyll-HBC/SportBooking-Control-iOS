@@ -97,6 +97,7 @@ class OrderManager {
             for order in orderList.list {
                 if order.state == .payed {
                     for var timeRange in order.reservation.time_ranges {
+                        timeRange.reservation_id = order.reservation._id
                         timeRange.place_id = order.place_id
                         timeRange.site_name = shared.getSite(byId: timeRange.site_id)?.name ?? "未知场地"
                         timeRange.date = order.reservation.date
@@ -125,6 +126,7 @@ class OrderManager {
                                 var time = SiteTime()
                                 var place = Place()
                                 place._id = timeRange.place_id ?? ""
+                                time.reservation_id = timeRange.reservation_id
                                 time.place = place
                                 time.site = Site(name: timeRange.site_name!, _id: timeRange.site_id)
                                 time.start = startTime
@@ -150,6 +152,10 @@ class OrderManager {
                     let endTimeString = timeRange.date! + " " + timeRange.end_time
                     if let startTime = DateFormatter.default().date(from: startTimeString)?.timeIntervalSince1970, let endTime = DateFormatter.default().date(from: endTimeString)?.timeIntervalSince1970 {
                         var time = SiteTime()
+                        var place = Place()
+                        place._id = timeRange.place_id ?? ""
+                        time.reservation_id = timeRange.reservation_id
+                        time.place = place
                         time.site = Site(name: timeRange.site_name!, _id: timeRange.site_id)
                         time.start = startTime
                         time.end = endTime
@@ -284,9 +290,7 @@ class OrderManager {
             guard let self else { return }
             self.checkSiteTime(self.siteTime)
         }
-        timer?.resume()
-        
-        
+        timer?.resume()        
     }
     
     func stopTimer() {

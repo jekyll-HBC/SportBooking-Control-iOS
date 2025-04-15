@@ -123,6 +123,7 @@ struct PositionItem: Codable {
 }
 
 struct SiteTime: Codable {
+    var reservation_id: String?
     var place = Place()
     var site = Site()
     var start: TimeInterval = 0
@@ -144,11 +145,13 @@ struct SiteTime: Codable {
 }
 
 struct Reservation: Codable {
+    var _id = ""
     var date = ""
     var time_ranges = [TimeRange]()
 }
 
 struct TimeRange: Codable {
+    var reservation_id: String?
     var end_time = ""
     var place_id: String?
     var site_id = ""
