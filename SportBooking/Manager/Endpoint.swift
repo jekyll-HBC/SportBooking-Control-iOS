@@ -328,7 +328,7 @@ struct Endpoint {
                 completion(error)
                 return
             }
-            let params = OrderControlRequestParameters(reservation_id: reservationId, siet_id: siteId, type: "ac", on: on)
+            let params = OrderControlRequestParameters(reservation_id: reservationId, site_id: siteId, type: "ac", on: on)
             AF.request(cloudfunctionURL(accessToken!, "updateOrderControl"), method: .post, parameters: params, encoder: JSONParameterEncoder.default).responseDecodable(of: ResponseDecodable.self) { response in
                 debugPrint("Response: \(response)")
                 switch response.result {
@@ -366,7 +366,7 @@ struct UserCouponListRequestParameters : Codable {
 
 struct OrderControlRequestParameters : Codable {
     let reservation_id: String
-    let siet_id: String
+    let site_id: String
     let type: String
     let on: Bool
 }
