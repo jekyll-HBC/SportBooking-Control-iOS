@@ -40,11 +40,11 @@ class OrderManager {
             if let site = placeList?.selectedSite {
                 NotificationCenter.default.post(name: .SiteChanged, object: nil, userInfo: ["site": site])
                 if let deviceToken = deviceToken, deviceToken != site.device_token {
-                    Endpoint.updateSiteDeviceToken(siteId: site._id, deviceToken: deviceToken) { error in
-                        if error != nil {
-                            HUD.show(status: .error, subtitle: error)
-                        }
-                    }
+//                    Endpoint.updateSiteDeviceToken(siteId: site._id, deviceToken: deviceToken) { error in
+//                        if error != nil {
+//                            HUD.show(status: .error, subtitle: error)
+//                        }
+//                    }
                 }
                 
 //                let serviceId = BluetoothManager.getUUIDString(selectedSite.place_id)

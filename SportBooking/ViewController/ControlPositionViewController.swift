@@ -153,7 +153,7 @@ class ControlPositionViewController: UIViewController {
     
     @objc private func onSiteChanged(_ notification: Notification) {
         if let site = notification.userInfo?["site"] as? Site {
-            positionsView.positionSections = site.position_sections
+            positionsView.positionSections = site.position_sections ?? []
         }
     }
     

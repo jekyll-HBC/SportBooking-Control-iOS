@@ -224,7 +224,7 @@ class LoginViewController: UIViewController {
                 self.placeList = placeList
             }
         } else {
-            getPlaces(refresh: false)
+            getConfigAndPlaceList(refresh: false)
         }
     }
     
@@ -311,7 +311,7 @@ class LoginViewController: UIViewController {
     }
     
     @objc private func actionRefresh() {
-        getPlaces(refresh: true)
+        getConfigAndPlaceList(refresh: true)
     }
     
     @objc private func actionService() {
@@ -409,11 +409,11 @@ class LoginViewController: UIViewController {
         present(alertController, animated: true, completion: nil)
     }
     
-    private func getPlaces(refresh: Bool) {
+    private func getConfigAndPlaceList(refresh: Bool) {
         if refresh {
             refreshButton.isEnabled = false
         }
-        Endpoint.getPlaces(refresh: refresh) { placeList, error in
+        Endpoint.getConfigAndPlaceList(refresh: refresh) { placeList, error in
             self.refreshButton.isEnabled = true
             
             if error == nil {

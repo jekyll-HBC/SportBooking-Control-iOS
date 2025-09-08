@@ -138,7 +138,10 @@ class AppDelegate: UIResponder, UIApplicationDelegate {
         hideTipView()
         
         if let navi = tabBarController.presentedViewController as? UINavigationController, let top = navi.topViewController {
-            if top is SiteTimeFinishedViewController {
+            if let vc = top as? SiteTimeFinishedViewController {
+                if vc.mode != .finish {
+                    vc.mode = .finish
+                }
                 return
             }
         }
@@ -151,6 +154,14 @@ class AppDelegate: UIResponder, UIApplicationDelegate {
             vc.modalPresentationStyle = .fullScreen
             vc.modalTransitionStyle = .coverVertical
             self.tabBarController.present(vc, animated: true)
+        }
+    }
+    
+    func hideSiteTimeFinished() {
+        if let navi = tabBarController.presentedViewController as? UINavigationController, let top = navi.topViewController {
+            if top is SiteTimeFinishedViewController {
+                tabBarController.presentedViewController?.dismiss(animated: false)
+            }
         }
     }
     
@@ -191,6 +202,14 @@ class AppDelegate: UIResponder, UIApplicationDelegate {
         if OrderManager.shared.siteTime == nil {
             DispatchQueue.main.asyncAfter(deadline: .now() + 0.1) {
                 self.showSiteTimeFinished()
+            }
+            
+            DispatchQueue.main.asyncAfter(deadline: .now() + 5.1) {
+                self.hideSiteTimeFinished()
+                
+                DispatchQueue.main.asyncAfter(deadline: .now() + 0.2) {
+                    self.showLogin()
+                }
             }
         } else {
             hideLogin()

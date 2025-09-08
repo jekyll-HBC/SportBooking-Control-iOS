@@ -53,7 +53,7 @@ struct Endpoint {
         }
     }
     
-    static func getPlaces(refresh: Bool, completion: @escaping (PlaceList?, ErrorMsg?) -> Void) {
+    static func getConfigAndPlaceList(refresh: Bool, completion: @escaping (PlaceList?, ErrorMsg?) -> Void) {
         if !refresh, let data = UserDefaults.standard.object(forKey: "SportBooking-PlaceList") as? Data {
             let decoder = JSONDecoder()
             let placeList = (try? decoder.decode(PlaceList.self, from: data))!
@@ -64,14 +64,15 @@ struct Endpoint {
                     completion(nil, error)
                     return
                 }
-                AF.request(cloudfunctionURL(accessToken!, "getPlaces"), method: .post, parameters: ["states": [1]], encoder: JSONParameterEncoder.default).responseDecodable(of: ResponseDecodable.self) { response in
+                let params = ConfigAndPlaceListRequestParameters(states: [1], outside: false)
+                AF.request(cloudfunctionURL(accessToken!, "getConfigAndPlaceList"), method: .post, parameters: params, encoder: JSONParameterEncoder.default).responseDecodable(of: ResponseDecodable.self) { response in
                     debugPrint("Response: \(response)")
                     switch response.result {
                     case .success(let value):
                         if let jsonData = value.resp_data?.data(using: .utf8) {
                             let decoder = JSONDecoder()
-                            let placeList = try? decoder.decode(PlaceList.self, from: jsonData)
-                            if let list = placeList?.list, !list.isEmpty {
+                            let configAndPlaceList = try? decoder.decode(ConfigAndPlaceList.self, from: jsonData)
+                            if let list = configAndPlaceList?.data.place_list, !list.isEmpty {
                                 var array = [Place]()
                                 for (i, place) in list.enumerated() {
                                     var sorted = place.sites.sorted { $0.order < $1.order }
@@ -355,6 +356,11 @@ struct Endpoint {
     private static func cloudfunctionURL(_ accessToken: String, _ name: String) -> String {
         return "\(cloudfunctionURL)?access_token=\(accessToken)&env=\(cloudEnv)&name=\(name)"
     }
+}
+
+struct ConfigAndPlaceListRequestParameters : Codable {
+    let states: [Int]
+    let outside: Bool
 }
 
 struct UserCouponListRequestParameters : Codable {

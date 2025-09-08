@@ -63,6 +63,19 @@ struct AESResult: Codable {
     var errMsg = ""
 }
 
+struct ConfigAndPlaceList: Codable {
+    var data = ConfigAndPlaceListData()
+}
+
+struct ConfigAndPlaceListData: Codable {
+    var config = Config()
+    var place_list = [Place]()
+}
+
+struct Config: Codable {
+    var app_name = ""
+}
+
 struct PlaceList: Codable {
     var list: [Place]
     
@@ -101,8 +114,8 @@ struct Site: Codable {
     var _id = ""
     var place_id = ""
     var order = 1
-    var wxacode = ""
-    var position_sections: [PositionSection] = []
+    var wxacode: String?
+    var position_sections: [PositionSection]?
     var device_token: String?
     
     var isSelected: Bool?
