@@ -31,7 +31,11 @@ class BluetoothManager: NSObject {
     private var characteristicId: String?
     private let targetServiceId = "0000FF10-0000-1000-8000-00805F9B34FB"
     private let targetWriteId = "0000FF11-0000-1000-8000-00805F9B34FB"
-
+    private var isManualDisconnect = false
+    private var reconnectAttempts = 0
+    private let maxReconnectAttempts = 60
+    private let reconnectInterval: TimeInterval = 5
+    
     private(set) var isCentralPoweredOn = false
     private(set) var isPeripheralPoweredOn = false
     private(set) var isScanning = false
@@ -60,6 +64,7 @@ class BluetoothManager: NSObject {
     
     func startConnect(_ peripheral: Peripheral?) {
         if let peripheral {
+            isManualDisconnect = false
             peripheral.peripheral.delegate = self
             centralManager.stopScan()
             centralManager.connect(peripheral.peripheral, options: nil)
@@ -67,12 +72,24 @@ class BluetoothManager: NSObject {
     }
     
     func stopConnect() {
+        isManualDisconnect = true
+        reconnectAttempts = 0
         if let selectedPeripheral {
             centralManager.cancelPeripheralConnection(selectedPeripheral.peripheral)
+        } else {
+            let serviceUUIDs = [CBUUID(string: targetServiceId)]
+            let connectedPeripherals = centralManager.retrieveConnectedPeripherals(withServices: serviceUUIDs)
+            if !connectedPeripherals.isEmpty {
+                for p in connectedPeripherals {
+                    centralManager.cancelPeripheralConnection(p)
+                }
+            }
         }
     }
     
     func stop() {
+        isManualDisconnect = true
+        reconnectAttempts = 0
         stopConnect()
 
         selectedPeripheral = nil
@@ -158,12 +175,10 @@ class BluetoothManager: NSObject {
         if !isCentralPoweredOn {
             return
         }
-        let serviceUUIDs = [CBUUID(string: targetServiceId)]
-        let connectedPeripherals = centralManager.retrieveConnectedPeripherals(withServices: serviceUUIDs)
-        if !connectedPeripherals.isEmpty {
-            selectedPeripheral = Peripheral(peripheral: connectedPeripherals[0], rssi: -66)
-            startConnect(selectedPeripheral)
-        }
+        
+        print("+++ autoConnect")
+        
+        startScan()
     }
     
     func startScan() {
@@ -177,7 +192,6 @@ class BluetoothManager: NSObject {
     func stopScan() {
         isScanning = false
         centralManager.stopScan()
-        UserDefaults.standard.removeObject(forKey: "SportBooking-ConnectedDeviceId")
     }
     
     private func addPeripheral(_ peripheral: Peripheral) {
@@ -188,6 +202,10 @@ class BluetoothManager: NSObject {
     func clearPeripherals() {
         peripherals.removeAll()
         NotificationCenter.default.post(name: .PeripheralsUpdated, object: nil)
+    }
+    
+    func clearCacheDevice() {
+        UserDefaults.standard.removeObject(forKey: "SportBooking-ConnectedDeviceId")
     }
     
     static func getUUIDString(_ string: String) -> String {
@@ -205,7 +223,7 @@ class BluetoothManager: NSObject {
                                 String(processedInput.prefix(16).suffix(4)),
                                 String(processedInput.prefix(20).suffix(4)),
                                 String(processedInput.suffix(12)))
-        print(uuidString)
+        print("uuidString: \(uuidString)")
         return uuidString.uppercased()
     }
 }
@@ -234,7 +252,7 @@ extension BluetoothManager: CBCentralManagerDelegate {
             }
             
             let deviceId = UserDefaults.standard.string(forKey: "SportBooking-ConnectedDeviceId")
-            if deviceId != nil {
+            if deviceId != nil && peripheral.identifier.uuidString == deviceId {
                 selectedPeripheral = peripheralWithRSSI
                 startConnect(peripheralWithRSSI)
             }
@@ -245,6 +263,8 @@ extension BluetoothManager: CBCentralManagerDelegate {
         print("didConnect: \(peripheral.name ?? ""):\(peripheral.identifier.uuidString)")
         selectedPeripheral?.peripheral.discoverServices(nil)
         isConnected = true
+        reconnectAttempts = 0
+        isManualDisconnect = false
         selectedPeripheral = Peripheral(peripheral: peripheral, rssi: -66)
         HUD.show(status: .success, subtitle: "连接成功", direction: .horizontal)
         UserDefaults.standard.set(peripheral.identifier.uuidString, forKey: "SportBooking-ConnectedDeviceId")
@@ -263,17 +283,25 @@ extension BluetoothManager: CBCentralManagerDelegate {
     }
     
     func centralManager(_ central: CBCentralManager, didDisconnectPeripheral peripheral: CBPeripheral, error: Error?) {
-        if let error {
-            HUD.show(status: .error, subtitle: "断开连接失败，\(error.localizedDescription)", direction: .horizontal)
-        } else {
-            HUD.show(status: .success, subtitle: "断开连接成功", direction: .horizontal)
-            isConnected = false
+        HUD.show(status: .success, subtitle: "断开连接", direction: .horizontal)
+        isConnected = false
+        if !isManualDisconnect, reconnectAttempts < maxReconnectAttempts {
+            reconnectAttempts += 1
+            DispatchQueue.main.asyncAfter(deadline: .now() + reconnectInterval) {
+                self.autoConnect()
+            }
         }
     }
     
     func centralManager(_ central: CBCentralManager, didDisconnectPeripheral peripheral: CBPeripheral, timestamp: CFAbsoluteTime, isReconnecting: Bool, error: Error?) {
         HUD.show(status: .error, subtitle: "已断开连接", direction: .horizontal)
         isConnected = false
+        if !isManualDisconnect, !isReconnecting, reconnectAttempts < maxReconnectAttempts {
+            reconnectAttempts += 1
+            DispatchQueue.main.asyncAfter(deadline: .now() + reconnectInterval) {
+                self.autoConnect()
+            }
+        }
     }
     
     func centralManager(_ central: CBCentralManager, didFailToConnect peripheral: CBPeripheral, error: Error?) {
@@ -362,7 +390,7 @@ extension BluetoothManager: CBPeripheralDelegate {
         }
         
         peripheral.services?.forEach { service in
-            print(service)
+            print("didDiscoverServices: \(service)")
         }
         
         peripheral.services?.forEach {
@@ -379,7 +407,7 @@ extension BluetoothManager: CBPeripheralDelegate {
         }
         
         service.characteristics?.forEach { characteristic in
-            print(peripheral.readValue(for: characteristic))
+            print("didDiscoverCharacteristicsFor readValue: \(peripheral.readValue(for: characteristic))")
         }
     }
     
@@ -406,6 +434,4 @@ extension BluetoothManager: CBPeripheralDelegate {
             peripheral.readValue(for: characteristic)
         }
     }
-    
-    
 }

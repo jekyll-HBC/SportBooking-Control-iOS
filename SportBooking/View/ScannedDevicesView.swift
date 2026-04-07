@@ -11,9 +11,11 @@ import SnapKit
 class ScannedDevicesView: UIView {
     private lazy var startButton = makeButton(title: "重新搜索", action: #selector(actionStart))
     private lazy var stopButton = makeButton(title: "停止搜索", action: #selector(actionStop))
+    private lazy var closeButton = makeButton(title: "关闭", action: #selector(actionClose))
     private lazy var collectionView = makeCollectionView()
     private lazy var connectButton = makeButton(title: "连接", action: #selector(actionConnect))
-    
+    private lazy var clearCacheButton = makeButton(title: "清除缓存设备", action: #selector(actionClearCacheDevice))
+
     var connectAction: (() -> Void)?
     
     override init(frame: CGRect) {
@@ -52,6 +54,7 @@ class ScannedDevicesView: UIView {
     private func createUI() {
         addSubview(startButton)
         addSubview(stopButton)
+        addSubview(closeButton)
         addSubview(collectionView)
         
         connectButton.backgroundColor = .systemGreen
@@ -60,17 +63,26 @@ class ScannedDevicesView: UIView {
         connectButton.tintColor = .white
         addSubview(connectButton)
         
+        addSubview(clearCacheButton)
+        
         startButton.snp.makeConstraints { make in
             make.leading.equalTo(16)
             make.top.equalTo(16)
-            make.width.equalTo(120)
+            make.width.equalTo(88)
             make.height.equalTo(40)
         }
         
         stopButton.snp.makeConstraints { make in
+            make.centerX.equalToSuperview()
+            make.top.equalTo(16)
+            make.width.equalTo(88)
+            make.height.equalTo(40)
+        }
+        
+        closeButton.snp.makeConstraints { make in
             make.trailing.equalTo(-16)
             make.top.equalTo(16)
-            make.width.equalTo(120)
+            make.width.equalTo(88)
             make.height.equalTo(40)
         }
         
@@ -81,10 +93,18 @@ class ScannedDevicesView: UIView {
         }
         
         connectButton.snp.makeConstraints { make in
-            make.centerX.equalToSuperview()
+            make.centerX.equalToSuperview().offset(-68)
             make.top.equalTo(collectionView.snp.bottom).offset(16)
             make.bottom.equalTo(-16)
-            make.width.equalTo(160)
+            make.width.equalTo(120)
+            make.height.equalTo(40)
+        }
+        
+        clearCacheButton.snp.makeConstraints { make in
+            make.centerX.equalToSuperview().offset(68)
+            make.top.equalTo(collectionView.snp.bottom).offset(16)
+            make.bottom.equalTo(-16)
+            make.width.equalTo(120)
             make.height.equalTo(40)
         }
     }
@@ -153,6 +173,10 @@ class ScannedDevicesView: UIView {
         hide()
     }
     
+    @objc private func actionClose() {
+        hide()
+    }
+    
     @objc private func actionConnect() {
         if collectionView.indexPathsForSelectedItems?.isEmpty ?? true {
             HUD.show(status: .none, subtitle: "请选择要连接的设备")
@@ -162,6 +186,10 @@ class ScannedDevicesView: UIView {
         hide()
         BluetoothManager.shared.selectedPeripheral = BluetoothManager.shared.peripherals[collectionView.indexPathsForSelectedItems![0].item]
         connectAction?()
+    }
+    
+    @objc private func actionClearCacheDevice() {
+        BluetoothManager.shared.clearCacheDevice()
     }
     
     @objc private func onPeripheralsUpdated(_ notification: Notification) {
