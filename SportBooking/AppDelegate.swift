@@ -97,9 +97,10 @@ class AppDelegate: UIResponder, UIApplicationDelegate {
     }
     
     private func showScanResult(_ result: OrderResult) {
+        var siteId: String?
         switch result {
-        case .success(_):
-            break
+        case .success(let siteTime):
+            siteId = siteTime.site._id
         default:
             hideTipView()
         }
@@ -110,8 +111,11 @@ class AppDelegate: UIResponder, UIApplicationDelegate {
                 top?.dismiss(animated: false)
                 self?.showLogin()
             }
-            top.startAction = { [weak top] in
+            top.startAction = { [weak top, weak self] in
                 top?.dismiss(animated: true)
+                if siteId != nil {
+                    self?.startOrder(siteId!)
+                }
             }
             return
         }
@@ -125,8 +129,11 @@ class AppDelegate: UIResponder, UIApplicationDelegate {
                 vc?.dismiss(animated: true)
                 self?.showLogin()
             }
-            vc.startAction = { [weak vc] in
+            vc.startAction = { [weak vc, weak self] in
                 vc?.dismiss(animated: false)
+                if siteId != nil {
+                    self?.startOrder(siteId!)
+                }
             }
             vc.modalPresentationStyle = .fullScreen
             vc.modalTransitionStyle = .coverVertical
@@ -298,6 +305,11 @@ class AppDelegate: UIResponder, UIApplicationDelegate {
         } else {
             HUD.show(status: .error, subtitle: "用户信息错误")
         }
-        
+    }
+    
+    private func startOrder(_ siteId: String) {
+        Endpoint.startOrder(siteId: siteId) { _ in
+            
+        }
     }
 }
