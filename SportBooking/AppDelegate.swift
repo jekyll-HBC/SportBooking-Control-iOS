@@ -97,10 +97,10 @@ class AppDelegate: UIResponder, UIApplicationDelegate {
     }
     
     private func showScanResult(_ result: OrderResult) {
-        var siteId: String?
+        var order: SiteTime?
         switch result {
         case .success(let siteTime):
-            siteId = siteTime.site._id
+            order = siteTime
         default:
             hideTipView()
         }
@@ -113,8 +113,8 @@ class AppDelegate: UIResponder, UIApplicationDelegate {
             }
             top.startAction = { [weak top, weak self] in
                 top?.dismiss(animated: true)
-                if siteId != nil {
-                    self?.startOrder(siteId!)
+                if order != nil {
+                    self?.startOrder(reservationId: order!.reservation_id!, siteId: order!.site._id)
                 }
             }
             return
@@ -131,8 +131,8 @@ class AppDelegate: UIResponder, UIApplicationDelegate {
             }
             vc.startAction = { [weak vc, weak self] in
                 vc?.dismiss(animated: false)
-                if siteId != nil {
-                    self?.startOrder(siteId!)
+                if order != nil {
+                    self?.startOrder(reservationId: order!.reservation_id!, siteId: order!.site._id)
                 }
             }
             vc.modalPresentationStyle = .fullScreen
@@ -307,8 +307,8 @@ class AppDelegate: UIResponder, UIApplicationDelegate {
         }
     }
     
-    private func startOrder(_ siteId: String) {
-        Endpoint.startOrder(siteId: siteId) { _ in
+    private func startOrder(reservationId: String, siteId: String) {
+        Endpoint.startOrder(reservationId: reservationId, siteId: siteId) { _ in
             
         }
     }

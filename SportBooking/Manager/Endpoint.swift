@@ -353,14 +353,14 @@ struct Endpoint {
         }
     }
     
-    static func startOrder(siteId: String, completion: @escaping (ErrorMsg?) -> Void) {
+    static func startOrder(reservationId: String, siteId: String, completion: @escaping (ErrorMsg?) -> Void) {
         getAccessToken() { accessToken, error in
             if error != nil {
                 completion(error)
                 return
             }
             
-            let params = StartOrderParameters(action: "startOrder", data: ["site_id": siteId])
+            let params = StartOrderParameters(action: "startOrder", data: ["site_id": siteId, "reservation_id": reservationId])
             AF.request(cloudfunctionURL(accessToken!, "order"), method: .post, parameters: params, encoder: JSONParameterEncoder.default).responseDecodable(of: ResponseDecodable.self) { response in
                 debugPrint("Response: \(response)")
                 switch response.result {
