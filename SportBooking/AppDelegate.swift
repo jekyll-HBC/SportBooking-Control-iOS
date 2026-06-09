@@ -15,6 +15,7 @@ class AppDelegate: UIResponder, UIApplicationDelegate {
     var window: UIWindow?
     var tabBarController: UITabBarController!
     private var tipView: TipView?
+    private var miniCourseOfferView: MiniCourseOfferView?
     
     var showingLogin = false
     
@@ -56,6 +57,8 @@ class AppDelegate: UIResponder, UIApplicationDelegate {
         NotificationCenter.default.addObserver(self, selector: #selector(onCheckOrderResult), name: .CheckOrderResult, object: nil)
         NotificationCenter.default.addObserver(self, selector: #selector(onAdminOpenOrder), name: .AdminOpenOrder, object: nil)
         NotificationCenter.default.addObserver(self, selector: #selector(onSiteTimeUpdated), name: .SiteTimeUpdated, object: nil)
+        NotificationCenter.default.addObserver(self, selector: #selector(onMiniCourseOfferUpdated), name: .MiniCourseOfferUpdated, object: nil)
+        NotificationCenter.default.addObserver(self, selector: #selector(onTennisMachineStopped), name: .TennisMachineStopped, object: nil)
         
         return true
     }
@@ -207,6 +210,9 @@ class AppDelegate: UIResponder, UIApplicationDelegate {
         }
         
         if OrderManager.shared.siteTime == nil {
+            if showMiniCourseOfferIfNeeded() {
+                return
+            }
             DispatchQueue.main.asyncAfter(deadline: .now() + 0.1) {
                 self.showSiteTimeFinished()
             }
@@ -222,6 +228,41 @@ class AppDelegate: UIResponder, UIApplicationDelegate {
             hideLogin()
             showTipView()
         }
+    }
+
+    @objc private func onMiniCourseOfferUpdated(_ notification: Notification) {
+        guard let offer = notification.userInfo?["offer"] as? MiniCourseOffer else { return }
+        if OrderManager.shared.siteTime == nil {
+            _ = showMiniCourseOfferIfNeeded()
+        } else {
+            HUD.show(status: .success, title: "\(offer.coach_name)教练推荐了一节迷你课", subtitle: "发球机停止后为您展示")
+        }
+    }
+
+    @objc private func onTennisMachineStopped() {
+        _ = showMiniCourseOfferIfNeeded()
+    }
+
+    @discardableResult
+    private func showMiniCourseOfferIfNeeded() -> Bool {
+        if miniCourseOfferView != nil {
+            return true
+        }
+
+        guard let offer = OrderManager.shared.pendingMiniCourseOffer,
+              let window = UIWindow.hudkeyWindow else {
+            return false
+        }
+
+        let view = MiniCourseOfferView(frame: CGRect(x: 0, y: 0, width: min(UIScreen.main.bounds.width - 80, 720), height: 520))
+        miniCourseOfferView = view
+        view.offer = offer
+        view.closeAction = { [weak self] in
+            self?.miniCourseOfferView = nil
+            OrderManager.shared.consumePendingMiniCourseOffer()
+        }
+        view.popup(inView: window, position: .center, tapBackgroundClose: false)
+        return true
     }
     
     func applicationWillEnterForeground(_ application: UIApplication) {
@@ -289,8 +330,33 @@ class AppDelegate: UIResponder, UIApplicationDelegate {
     
     func application(_ application: UIApplication, didReceiveRemoteNotification userInfo: [AnyHashable : Any], fetchCompletionHandler completionHandler: @escaping (UIBackgroundFetchResult) -> Void) {
         print(userInfo)
+        if let type = userInfo["type"] as? String,
+           type == "mini_course_offer",
+           let offerId = userInfo["offer_id"] as? String,
+           let offerToken = userInfo["offer_token"] as? String {
+            Endpoint.getMiniCourseOffer(offerId: offerId, offerToken: offerToken) { offer, error in
+                guard error == nil, let offer else {
+                    completionHandler(.failed)
+                    return
+                }
+                if let siteId = OrderManager.shared.placeList?.selectedSite?._id, offer.site_id != siteId {
+                    completionHandler(.noData)
+                    return
+                }
+                if let reservationId = OrderManager.shared.currentSiteTime?.reservation_id,
+                   offer.reservation_id != reservationId {
+                    completionHandler(.noData)
+                    return
+                }
+                OrderManager.shared.receiveMiniCourseOffer(offer)
+                completionHandler(.newData)
+            }
+            return
+        }
+
         if OrderManager.shared.placeList == nil {
             HUD.show(status: .error, title: "收到订单信息", subtitle: "请先设置本机场地信息")
+            completionHandler(.noData)
             return
         }
         
@@ -302,8 +368,10 @@ class AppDelegate: UIResponder, UIApplicationDelegate {
             } else {
                 OrderManager.shared.checkUserOrders(playUser.userId)
             }
+            completionHandler(.newData)
         } else {
             HUD.show(status: .error, subtitle: "用户信息错误")
+            completionHandler(.failed)
         }
     }
     

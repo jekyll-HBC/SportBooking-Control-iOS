@@ -47,6 +47,27 @@ struct ResponseDecodable: Codable {
     var resp_data: String?
 }
 
+struct MiniCourseOfferResponse: Codable {
+    var success = false
+    var data: MiniCourseOffer?
+    var errMsg = ""
+}
+
+struct MiniCourseOffer: Codable {
+    var _id = ""
+    var reservation_id = ""
+    var site_id = ""
+    var course_id = ""
+    var title = ""
+    var issue = ""
+    var count = 0
+    var price = 0
+    var coach_note = ""
+    var coach_name = ""
+    var site_name = ""
+    var wxacode: String?
+}
+
 struct BookingOrder: Codable {
     var place_id: String?
     var state: OrderState
@@ -117,6 +138,7 @@ struct Site: Codable {
     var wxacode: String?
     var position_sections: [PositionSection]?
     var device_token: String?
+    var device_token_production: Bool?
     
     var isSelected: Bool?
 }

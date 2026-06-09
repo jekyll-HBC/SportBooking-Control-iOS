@@ -138,6 +138,7 @@ class ControlView: UIView {
                 BluetoothManager.shared.send(message: Control.start())
             } else {
                 BluetoothManager.shared.send(message: Control.stop())
+                NotificationCenter.default.post(name: .TennisMachineStopped, object: nil)
             }
         }
     }

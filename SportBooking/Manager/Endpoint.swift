@@ -105,13 +105,14 @@ struct Endpoint {
         }
     }
     
-    static func updateSiteDeviceToken(siteId: String, deviceToken: String, completion: @escaping (ErrorMsg?) -> Void) {
+    static func updateSiteDeviceToken(siteId: String, deviceToken: String, production: Bool, completion: @escaping (ErrorMsg?) -> Void) {
         getAccessToken() { accessToken, error in
             if error != nil {
                 completion(error)
                 return
             }
-            AF.request(cloudfunctionURL(accessToken!, "updateSiteDeviceToken"), method: .post, parameters: ["siteId": siteId, "deviceToken": deviceToken], encoder: JSONParameterEncoder.default).responseDecodable(of: ResponseDecodable.self) { response in
+            let params = UpdateSiteDeviceTokenParameters(siteId: siteId, deviceToken: deviceToken, production: production)
+            AF.request(cloudfunctionURL(accessToken!, "updateSiteDeviceToken"), method: .post, parameters: params, encoder: JSONParameterEncoder.default).responseDecodable(of: ResponseDecodable.self) { response in
                 debugPrint("Response: \(response)")
                 switch response.result {
                 case .success(let value):
@@ -383,6 +384,36 @@ struct Endpoint {
             }
         }
     }
+
+    static func getMiniCourseOffer(offerId: String, offerToken: String, completion: @escaping (MiniCourseOffer?, ErrorMsg?) -> Void) {
+        getAccessToken() { accessToken, error in
+            if error != nil {
+                completion(nil, error)
+                return
+            }
+
+            let params = MiniCourseRequestParameters(
+                action: "getOfferById",
+                data: [
+                    "offer_id": offerId,
+                    "offer_token": offerToken
+                ]
+            )
+            AF.request(cloudfunctionURL(accessToken!, "miniCourse"), method: .post, parameters: params, encoder: JSONParameterEncoder.default).responseDecodable(of: ResponseDecodable.self) { response in
+                switch response.result {
+                case .success(let value):
+                    guard let jsonData = value.resp_data?.data(using: .utf8),
+                          let result = try? JSONDecoder().decode(MiniCourseOfferResponse.self, from: jsonData) else {
+                        completion(nil, "迷你课数据格式错误")
+                        return
+                    }
+                    completion(result.data, result.success ? nil : result.errMsg)
+                case .failure(let error):
+                    completion(nil, "获取迷你课失败，\(error.localizedDescription)")
+                }
+            }
+        }
+    }
     
     private static func cloudfunctionURL(_ accessToken: String, _ name: String) -> String {
         return "\(cloudfunctionURL)?access_token=\(accessToken)&env=\(cloudEnv)&name=\(name)"
@@ -411,4 +442,15 @@ struct OrderControlRequestParameters : Codable {
 struct StartOrderParameters : Codable {
     let action: String
     let data: [String: String]
+}
+
+struct MiniCourseRequestParameters: Codable {
+    let action: String
+    let data: [String: String]
+}
+
+struct UpdateSiteDeviceTokenParameters: Codable {
+    let siteId: String
+    let deviceToken: String
+    let production: Bool
 }
