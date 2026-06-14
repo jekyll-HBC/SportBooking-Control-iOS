@@ -15,7 +15,7 @@ class AppDelegate: UIResponder, UIApplicationDelegate {
     var window: UIWindow?
     var tabBarController: UITabBarController!
     private var tipView: TipView?
-    private var miniCourseOfferView: MiniCourseOfferView?
+    private var courseOfferView: CourseOfferView?
     
     var showingLogin = false
     
@@ -57,7 +57,7 @@ class AppDelegate: UIResponder, UIApplicationDelegate {
         NotificationCenter.default.addObserver(self, selector: #selector(onCheckOrderResult), name: .CheckOrderResult, object: nil)
         NotificationCenter.default.addObserver(self, selector: #selector(onAdminOpenOrder), name: .AdminOpenOrder, object: nil)
         NotificationCenter.default.addObserver(self, selector: #selector(onSiteTimeUpdated), name: .SiteTimeUpdated, object: nil)
-        NotificationCenter.default.addObserver(self, selector: #selector(onMiniCourseOfferUpdated), name: .MiniCourseOfferUpdated, object: nil)
+        NotificationCenter.default.addObserver(self, selector: #selector(onCourseOfferUpdated), name: .CourseOfferUpdated, object: nil)
         NotificationCenter.default.addObserver(self, selector: #selector(onTennisMachineStopped), name: .TennisMachineStopped, object: nil)
         
         return true
@@ -210,7 +210,7 @@ class AppDelegate: UIResponder, UIApplicationDelegate {
         }
         
         if OrderManager.shared.siteTime == nil {
-            if showMiniCourseOfferIfNeeded() {
+            if showCourseOfferIfNeeded() {
                 return
             }
             DispatchQueue.main.asyncAfter(deadline: .now() + 0.1) {
@@ -229,37 +229,37 @@ class AppDelegate: UIResponder, UIApplicationDelegate {
             showTipView()
         }
     }
-
-    @objc private func onMiniCourseOfferUpdated(_ notification: Notification) {
-        guard let offer = notification.userInfo?["offer"] as? MiniCourseOffer else { return }
+    
+    @objc private func onCourseOfferUpdated(_ notification: Notification) {
+        guard let offer = notification.userInfo?["offer"] as? CourseOffer else { return }
         if OrderManager.shared.siteTime == nil {
-            _ = showMiniCourseOfferIfNeeded()
+            _ = showCourseOfferIfNeeded()
         } else {
-            HUD.show(status: .success, title: "\(offer.coach_name)教练推荐了一节迷你课", subtitle: "发球机停止后为您展示")
+            HUD.show(status: .success, title: "\(offer.coach_nickname)教练推荐了一节迷你课", subtitle: "发球机停止后为您展示")
         }
     }
-
+    
     @objc private func onTennisMachineStopped() {
-        _ = showMiniCourseOfferIfNeeded()
+        _ = showCourseOfferIfNeeded()
     }
-
+    
     @discardableResult
-    private func showMiniCourseOfferIfNeeded() -> Bool {
-        if miniCourseOfferView != nil {
+    private func showCourseOfferIfNeeded() -> Bool {
+        if courseOfferView != nil {
             return true
         }
-
-        guard let offer = OrderManager.shared.pendingMiniCourseOffer,
+        
+        guard let offer = OrderManager.shared.pendingCourseOffer,
               let window = UIWindow.hudkeyWindow else {
             return false
         }
-
-        let view = MiniCourseOfferView(frame: CGRect(x: 0, y: 0, width: min(UIScreen.main.bounds.width - 80, 720), height: 520))
-        miniCourseOfferView = view
+        
+        let view = CourseOfferView(frame: CGRect(x: 0, y: 0, width: min(UIScreen.main.bounds.width - 80, 720), height: 0))
+        courseOfferView = view
         view.offer = offer
         view.closeAction = { [weak self] in
-            self?.miniCourseOfferView = nil
-            OrderManager.shared.consumePendingMiniCourseOffer()
+            self?.courseOfferView = nil
+            OrderManager.shared.consumePendingCourseOffer()
         }
         view.popup(inView: window, position: .center, tapBackgroundClose: false)
         return true
@@ -320,40 +320,26 @@ class AppDelegate: UIResponder, UIApplicationDelegate {
     
     func application(_ application: UIApplication, didRegisterForRemoteNotificationsWithDeviceToken deviceToken: Data) {
         let token = deviceToken.reduce("") { $0 + String(format: "%02x", $1) }
-        print(token)
+        print("deviceToken: \(token)")
         OrderManager.shared.deviceToken = token
     }
     
     func application(_ application: UIApplication, didFailToRegisterForRemoteNotificationsWithError error: any Error) {
-        print(error)
+        print("didFailToRegisterForRemoteNotification: \(error)")
     }
     
     func application(_ application: UIApplication, didReceiveRemoteNotification userInfo: [AnyHashable : Any], fetchCompletionHandler completionHandler: @escaping (UIBackgroundFetchResult) -> Void) {
-        print(userInfo)
+        print("didReceiveRemoteNotification: \(userInfo)")
         if let type = userInfo["type"] as? String,
-           type == "mini_course_offer",
-           let offerId = userInfo["offer_id"] as? String,
-           let offerToken = userInfo["offer_token"] as? String {
-            Endpoint.getMiniCourseOffer(offerId: offerId, offerToken: offerToken) { offer, error in
-                guard error == nil, let offer else {
-                    completionHandler(.failed)
-                    return
-                }
-                if let siteId = OrderManager.shared.placeList?.selectedSite?._id, offer.site_id != siteId {
-                    completionHandler(.noData)
-                    return
-                }
-                if let reservationId = OrderManager.shared.currentSiteTime?.reservation_id,
-                   offer.reservation_id != reservationId {
-                    completionHandler(.noData)
-                    return
-                }
-                OrderManager.shared.receiveMiniCourseOffer(offer)
-                completionHandler(.newData)
-            }
+           type == "course_offer",
+           let offerDict = userInfo["offer"] as? [AnyHashable : Any],
+           let data = try? JSONSerialization.data(withJSONObject: offerDict),
+           let courseOffer = try? JSONDecoder().decode(CourseOffer.self, from: data) {
+            OrderManager.shared.receiveCourseOffer(courseOffer)
+            completionHandler(.newData)
             return
         }
-
+        
         if OrderManager.shared.placeList == nil {
             HUD.show(status: .error, title: "收到订单信息", subtitle: "请先设置本机场地信息")
             completionHandler(.noData)

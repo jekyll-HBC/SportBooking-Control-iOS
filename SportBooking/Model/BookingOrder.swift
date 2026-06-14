@@ -47,25 +47,19 @@ struct ResponseDecodable: Codable {
     var resp_data: String?
 }
 
-struct MiniCourseOfferResponse: Codable {
-    var success = false
-    var data: MiniCourseOffer?
-    var errMsg = ""
-}
-
-struct MiniCourseOffer: Codable {
+struct CourseOffer: Codable {
     var _id = ""
-    var reservation_id = ""
-    var site_id = ""
-    var course_id = ""
-    var title = ""
-    var issue = ""
-    var count = 0
-    var price = 0
-    var coach_note = ""
-    var coach_name = ""
-    var site_name = ""
-    var wxacode: String?
+    var course_level = ""
+    var course_tip = ""
+    var course_title = ""
+    var course_count = 0
+    var course_price = 0
+    var remark = ""
+    var coach_avatar = ""
+    var coach_nickname = ""
+    var coach_intro = ""
+    var pay_code_url = ""
+    var pay_expire_time = 0
 }
 
 struct BookingOrder: Codable {

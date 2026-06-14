@@ -13,7 +13,7 @@ extension Notification.Name {
     static let AdminOpenOrder = Notification.Name("SportBooking-AdminOpenOrderNotification")
     static let SiteTimeUpdated = Notification.Name("SportBooking-SiteTimeUpdatedNotification")
     static let SiteLeftTimeUpdated = Notification.Name("SportBooking-SiteLeftTimeUpdatedNotification")
-    static let MiniCourseOfferUpdated = Notification.Name("SportBooking-MiniCourseOfferUpdatedNotification")
+    static let CourseOfferUpdated = Notification.Name("SportBooking-CourseOfferUpdatedNotification")
     static let TennisMachineStopped = Notification.Name("SportBooking-TennisMachineStoppedNotification")
 }
 
@@ -41,9 +41,12 @@ class OrderManager {
         didSet {
             if let site = placeList?.selectedSite {
                 NotificationCenter.default.post(name: .SiteChanged, object: nil, userInfo: ["site": site])
-                if let deviceToken = deviceToken,
-                   deviceToken != site.device_token || site.device_token_production != apnsProduction {
-                    updateSiteDeviceToken(site: site, deviceToken: deviceToken)
+                if let deviceToken = deviceToken, deviceToken != site.device_token {
+//                    Endpoint.updateSiteDeviceToken(siteId: site._id, deviceToken: deviceToken) { error in
+//                        if error != nil {
+//                            HUD.show(status: .error, subtitle: error)
+//                        }
+//                    }
                 }
                 
 //                let serviceId = BluetoothManager.getUUIDString(selectedSite.place_id)
@@ -81,15 +84,8 @@ class OrderManager {
             }
         }
     }
-    var deviceToken: String? {
-        didSet {
-            if let deviceToken, let site = placeList?.selectedSite,
-               deviceToken != site.device_token || site.device_token_production != apnsProduction {
-                updateSiteDeviceToken(site: site, deviceToken: deviceToken)
-            }
-        }
-    }
-    var pendingMiniCourseOffer: MiniCourseOffer?
+    var deviceToken: String?
+    var pendingCourseOffer: CourseOffer?
     
     static func checkOrderData(_ data: Data) {
         guard let site = shared.placeList?.selectedSite else {
@@ -305,30 +301,14 @@ class OrderManager {
         timer = nil
     }
 
-    func receiveMiniCourseOffer(_ offer: MiniCourseOffer) {
-        guard pendingMiniCourseOffer?._id != offer._id else { return }
-        pendingMiniCourseOffer = offer
-        NotificationCenter.default.post(name: .MiniCourseOfferUpdated, object: nil, userInfo: ["offer": offer])
+    func receiveCourseOffer(_ offer: CourseOffer) {
+        guard pendingCourseOffer?._id != offer._id else { return }
+        pendingCourseOffer = offer
+        NotificationCenter.default.post(name: .CourseOfferUpdated, object: nil, userInfo: ["offer": offer])
     }
 
-    func consumePendingMiniCourseOffer() {
-        pendingMiniCourseOffer = nil
-    }
-
-    private func updateSiteDeviceToken(site: Site, deviceToken: String) {
-        Endpoint.updateSiteDeviceToken(siteId: site._id, deviceToken: deviceToken, production: apnsProduction) { error in
-            if let error {
-                HUD.show(status: .error, subtitle: error)
-            }
-        }
-    }
-
-    private var apnsProduction: Bool {
-#if DEBUG
-        return false
-#else
-        return true
-#endif
+    func consumePendingCourseOffer() {
+        pendingCourseOffer = nil
     }
     
     func checkSiteTime(_ siteTime: SiteTime?) {

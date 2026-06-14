@@ -42,9 +42,24 @@ extension UIView {
         
         setPuPopupPosition(position)
         
+        // 如果高度为0，先根据内容布局计算出实际高度
+        var popupWidth = frame.width
+        var popupHeight = frame.height
+        if popupHeight == 0 {
+            if popupWidth == 0 {
+                popupWidth = size.width - 32
+            }
+            let fitSize = CGSize(width: popupWidth, height: UIView.layoutFittingCompressedSize.height)
+            let calculatedSize = systemLayoutSizeFitting(fitSize,
+                                                         withHorizontalFittingPriority: .required,
+                                                         verticalFittingPriority: .fittingSizeLevel)
+            popupWidth = calculatedSize.width
+            popupHeight = calculatedSize.height
+        }
+        
         switch position {
         case .center:
-            frame = CGRect(x: (size.width - frame.width) * 0.5, y: (size.height - frame.height) * 0.5, width: frame.width, height: frame.height)
+            frame = CGRect(x: (size.width - popupWidth) * 0.5, y: (size.height - popupHeight) * 0.5, width: popupWidth, height: popupHeight)
             alpha = 0
             transform = CGAffineTransform(scaleX: 0.5, y: 0.5)
             UIView.animate(withDuration: 0.25, delay: 0, usingSpringWithDamping: 1, initialSpringVelocity: 0, options: [.beginFromCurrentState, .curveEaseOut]) {
@@ -53,7 +68,7 @@ extension UIView {
                 self.transform = .identity
             }
         case .bottom:
-            frame = CGRect(x: (size.width - frame.width) * 0.5, y: (size.height - frame.height) * 0.5, width: frame.width, height: frame.height)
+            frame = CGRect(x: (size.width - popupWidth) * 0.5, y: (size.height - popupHeight) * 0.5, width: popupWidth, height: popupHeight)
             alpha = 0
             transform = CGAffineTransform(scaleX: 0.5, y: 0.5)
             UIView.animate(withDuration: 0.25, delay: 0, usingSpringWithDamping: 1, initialSpringVelocity: 0, options: [.beginFromCurrentState, .curveEaseOut]) {
