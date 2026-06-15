@@ -42,16 +42,16 @@ class OrderManager {
             if let site = placeList?.selectedSite {
                 NotificationCenter.default.post(name: .SiteChanged, object: nil, userInfo: ["site": site])
                 if let deviceToken = deviceToken, deviceToken != site.device_token {
-//                    Endpoint.updateSiteDeviceToken(siteId: site._id, deviceToken: deviceToken) { error in
-//                        if error != nil {
-//                            HUD.show(status: .error, subtitle: error)
-//                        }
-//                    }
+                    //                    Endpoint.updateSiteDeviceToken(siteId: site._id, deviceToken: deviceToken) { error in
+                    //                        if error != nil {
+                    //                            HUD.show(status: .error, subtitle: error)
+                    //                        }
+                    //                    }
                 }
                 
-//                let serviceId = BluetoothManager.getUUIDString(selectedSite.place_id)
-//                let characteristicId = BluetoothManager.getUUIDString(selectedSite._id)
-//                BluetoothManager.shared.addService(serviceId: serviceId, characteristicId: characteristicId)
+                //                let serviceId = BluetoothManager.getUUIDString(selectedSite.place_id)
+                //                let characteristicId = BluetoothManager.getUUIDString(selectedSite._id)
+                //                BluetoothManager.shared.addService(serviceId: serviceId, characteristicId: characteristicId)
             }
         }
     }
@@ -293,20 +293,20 @@ class OrderManager {
             guard let self else { return }
             self.checkSiteTime(self.siteTime)
         }
-        timer?.resume()        
+        timer?.resume()
     }
     
     func stopTimer() {
         timer?.cancel()
         timer = nil
     }
-
+    
     func receiveCourseOffer(_ offer: CourseOffer) {
         guard pendingCourseOffer?._id != offer._id else { return }
         pendingCourseOffer = offer
         NotificationCenter.default.post(name: .CourseOfferUpdated, object: nil, userInfo: ["offer": offer])
     }
-
+    
     func consumePendingCourseOffer() {
         pendingCourseOffer = nil
     }
@@ -330,7 +330,7 @@ class OrderManager {
         
         self.currentSiteTime = siteTime
         
-        if self.siteTime != nil {            
+        if self.siteTime != nil {
             NotificationCenter.default.post(name: .SiteLeftTimeUpdated, object: nil, userInfo: ["leftTime": end - now])
         }
     }

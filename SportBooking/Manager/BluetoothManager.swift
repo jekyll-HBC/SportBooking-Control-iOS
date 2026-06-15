@@ -245,7 +245,7 @@ extension BluetoothManager: CBCentralManagerDelegate {
         if peripheral.name != nil, RSSI.intValue > -85 {
             let serviceUUIDs = advertisementData["kCBAdvDataServiceUUIDs"] as? [CBUUID] ?? []
             
-            print("didDiscover peripheral:\n======\n\(peripheral.name!):\(peripheral.identifier.uuidString)\nserviceUUIDs: \(serviceUUIDs.map { $0.uuidString })\nrssi: \(RSSI)\n++++++")
+//            print("didDiscover peripheral:\n======\n\(peripheral.name!):\(peripheral.identifier.uuidString)\nserviceUUIDs: \(serviceUUIDs.map { $0.uuidString })\nrssi: \(RSSI)\n++++++")
             let peripheralWithRSSI = Peripheral(peripheral: peripheral, rssi: RSSI.intValue)
             if !peripherals.contains(peripheralWithRSSI) {
                 addPeripheral(peripheralWithRSSI)

@@ -16,6 +16,7 @@ class AppDelegate: UIResponder, UIApplicationDelegate {
     var tabBarController: UITabBarController!
     private var tipView: TipView?
     private var courseOfferView: CourseOfferView?
+    private var courseOfferPaidView: CourseOfferPaidView?
     
     var showingLogin = false
     
@@ -233,7 +234,11 @@ class AppDelegate: UIResponder, UIApplicationDelegate {
     @objc private func onCourseOfferUpdated(_ notification: Notification) {
         guard let offer = notification.userInfo?["offer"] as? CourseOffer else { return }
         if OrderManager.shared.siteTime == nil {
-            _ = showCourseOfferIfNeeded()
+            if offer.state == 0 {
+                _ = showCourseOfferIfNeeded()
+            } else if offer.state == 1 {
+                _ = showCourseOfferPaidIfNeeded()
+            }
         } else {
             HUD.show(status: .success, title: "\(offer.coach_nickname)教练推荐了一节迷你课", subtitle: "发球机停止后为您展示")
         }
@@ -241,28 +246,6 @@ class AppDelegate: UIResponder, UIApplicationDelegate {
     
     @objc private func onTennisMachineStopped() {
         _ = showCourseOfferIfNeeded()
-    }
-    
-    @discardableResult
-    private func showCourseOfferIfNeeded() -> Bool {
-        if courseOfferView != nil {
-            return true
-        }
-        
-        guard let offer = OrderManager.shared.pendingCourseOffer,
-              let window = UIWindow.hudkeyWindow else {
-            return false
-        }
-        
-        let view = CourseOfferView(frame: CGRect(x: 0, y: 0, width: min(UIScreen.main.bounds.width - 80, 720), height: 0))
-        courseOfferView = view
-        view.offer = offer
-        view.closeAction = { [weak self] in
-            self?.courseOfferView = nil
-            OrderManager.shared.consumePendingCourseOffer()
-        }
-        view.popup(inView: window, position: .center, tapBackgroundClose: false)
-        return true
     }
     
     func applicationWillEnterForeground(_ application: UIApplication) {
@@ -365,5 +348,53 @@ class AppDelegate: UIResponder, UIApplicationDelegate {
         Endpoint.startOrder(reservationId: reservationId, siteId: siteId) { _ in
             
         }
+    }
+    
+    @discardableResult
+    private func showCourseOfferIfNeeded() -> Bool {
+        if courseOfferPaidView != nil {
+            courseOfferPaidView?.close()
+        }
+        
+        if courseOfferView != nil {
+            return true
+        }
+        
+        guard let offer = OrderManager.shared.pendingCourseOffer,
+              let window = UIWindow.hudkeyWindow else {
+            return false
+        }
+        
+        let view = CourseOfferView(frame: CGRect(x: 0, y: 0, width: min(UIScreen.main.bounds.width - 80, 720), height: 0))
+        courseOfferView = view
+        view.offer = offer
+        view.closeAction = { [weak self] in
+            self?.courseOfferView = nil
+            OrderManager.shared.consumePendingCourseOffer()
+        }
+        view.popup(inView: window, position: .center, tapBackgroundClose: false)
+        return true
+    }
+    
+    @discardableResult
+    private func showCourseOfferPaidIfNeeded() -> Bool {
+        if courseOfferView != nil {
+            courseOfferView?.close()
+        }
+        
+        if courseOfferPaidView != nil {
+            return true
+        }
+        
+        guard let offer = OrderManager.shared.pendingCourseOffer,
+              let window = UIWindow.hudkeyWindow else {
+            return false
+        }
+        
+        let view = CourseOfferPaidView(frame: CGRect(x: 0, y: 0, width: min(UIScreen.main.bounds.width - 80, 720), height: 0))
+        courseOfferPaidView = view
+        view.offer = offer
+        view.popup(inView: window, position: .center, tapBackgroundClose: false)
+        return true
     }
 }

@@ -58,8 +58,9 @@ struct CourseOffer: Codable {
     var coach_avatar = ""
     var coach_nickname = ""
     var coach_intro = ""
-    var pay_code_url = ""
-    var pay_expire_time = 0
+    var state = 0
+    var pay_code_url: String?
+    var pay_expire_time: Int?
 }
 
 struct BookingOrder: Codable {
@@ -132,7 +133,6 @@ struct Site: Codable {
     var wxacode: String?
     var position_sections: [PositionSection]?
     var device_token: String?
-    var device_token_production: Bool?
     
     var isSelected: Bool?
 }
