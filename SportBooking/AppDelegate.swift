@@ -17,6 +17,9 @@ class AppDelegate: UIResponder, UIApplicationDelegate {
     private var tipView: TipView?
     private var courseOfferView: CourseOfferView?
     private var courseOfferPaidView: CourseOfferPaidView?
+    private var orderFinishFlowScheduled = false
+    private var showOrderFinishedWorkItem: DispatchWorkItem?
+    private var showLoginWorkItem: DispatchWorkItem?
     
     var showingLogin = false
     
@@ -235,21 +238,13 @@ class AppDelegate: UIResponder, UIApplicationDelegate {
         }
         
         if OrderManager.shared.siteTime == nil {
-            if showCourseOfferIfNeeded() {
+            if showPendingCourseOfferIfNeeded() {
                 return
             }
-            DispatchQueue.main.asyncAfter(deadline: .now() + 0.1) {
-                self.showSiteTimeFinished()
-            }
-            
-            DispatchQueue.main.asyncAfter(deadline: .now() + 5.1) {
-                self.hideSiteTimeFinished()
-                
-                DispatchQueue.main.asyncAfter(deadline: .now() + 0.2) {
-                    self.showLogin()
-                }
-            }
+            scheduleOrderFinishFlowIfNeeded()
         } else {
+            cancelOrderFinishFlow()
+            dismissCourseOfferViews()
             hideLogin()
             showTipView()
         }
@@ -264,12 +259,12 @@ class AppDelegate: UIResponder, UIApplicationDelegate {
                 _ = showCourseOfferPaidIfNeeded()
             }
         } else {
-            HUD.show(status: .success, title: "\(offer.coach_nickname)教练推荐了一节迷你课", subtitle: "发球机停止后为您展示")
+            HUD.show(status: .success, title: "\(offer.coach_nickname)教练推荐了一节迷你课", subtitle: "订单结束后为您展示")
         }
     }
     
     @objc private func onTennisMachineStopped() {
-        _ = showCourseOfferIfNeeded()
+        _ = showPendingCourseOfferIfNeeded()
     }
     
     func applicationWillEnterForeground(_ application: UIApplication) {
@@ -374,27 +369,100 @@ class AppDelegate: UIResponder, UIApplicationDelegate {
         }
     }
     
-    @discardableResult
-    private func showCourseOfferIfNeeded() -> Bool {
-        if courseOfferPaidView != nil {
-            courseOfferPaidView?.close()
+    private func scheduleOrderFinishFlowIfNeeded() {
+        guard OrderManager.shared.siteTime == nil, !orderFinishFlowScheduled else {
+            return
         }
         
+        orderFinishFlowScheduled = true
+        let showOrderFinishedWorkItem = DispatchWorkItem { [weak self] in
+            guard let self, self.courseOfferView == nil, self.courseOfferPaidView == nil else { return }
+            self.showSiteTimeFinished()
+        }
+        let showLoginWorkItem = DispatchWorkItem { [weak self] in
+            guard let self, self.courseOfferView == nil, self.courseOfferPaidView == nil else { return }
+            self.hideSiteTimeFinished()
+            self.showLogin()
+        }
+        self.showOrderFinishedWorkItem = showOrderFinishedWorkItem
+        self.showLoginWorkItem = showLoginWorkItem
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.1, execute: showOrderFinishedWorkItem)
+        DispatchQueue.main.asyncAfter(deadline: .now() + 5.3, execute: showLoginWorkItem)
+    }
+    
+    private func cancelOrderFinishFlow() {
+        showOrderFinishedWorkItem?.cancel()
+        showLoginWorkItem?.cancel()
+        showOrderFinishedWorkItem = nil
+        showLoginWorkItem = nil
+        orderFinishFlowScheduled = false
+    }
+    
+    private func continueAfterCourseOfferDismissal() {
+        if !showPendingCourseOfferIfNeeded() {
+            scheduleOrderFinishFlowIfNeeded()
+        }
+    }
+    
+    private func dismissCourseOfferViews() {
+        if let offerView = courseOfferView {
+            courseOfferView = nil
+            offerView.stopTimer()
+            offerView.close()
+        }
+        if let paidView = courseOfferPaidView {
+            courseOfferPaidView = nil
+            paidView.close()
+        }
+        if let offer = OrderManager.shared.pendingCourseOffer {
+            OrderManager.shared.consumePendingCourseOffer(id: offer._id, state: offer.state)
+        }
+    }
+    
+    @discardableResult
+    private func showPendingCourseOfferIfNeeded() -> Bool {
+        guard let offer = OrderManager.shared.pendingCourseOffer else {
+            return false
+        }
+        
+        switch offer.state {
+        case 0:
+            return showCourseOfferIfNeeded()
+        case 1:
+            return showCourseOfferPaidIfNeeded()
+        default:
+            return false
+        }
+    }
+    
+    @discardableResult
+    private func showCourseOfferIfNeeded() -> Bool {
         if courseOfferView != nil {
             return true
         }
         
-        guard let offer = OrderManager.shared.pendingCourseOffer,
+        guard OrderManager.shared.siteTime == nil,
+              let offer = OrderManager.shared.pendingCourseOffer,
+              offer.state == 0,
               let window = UIWindow.hudkeyWindow else {
             return false
+        }
+        cancelOrderFinishFlow()
+        if let paidView = courseOfferPaidView {
+            courseOfferPaidView = nil
+            paidView.close()
         }
         
         let view = CourseOfferView(frame: CGRect(x: 0, y: 0, width: min(UIScreen.main.bounds.width - 32, 720), height: 0))
         courseOfferView = view
         view.offer = offer
-        view.closeAction = { [weak self] in
-            self?.courseOfferView = nil
-            OrderManager.shared.consumePendingCourseOffer()
+        view.closeAction = { [weak self, weak view] in
+            guard let self else { return }
+            if self.courseOfferView === view {
+                self.courseOfferView = nil
+            }
+            OrderManager.shared.consumePendingCourseOffer(id: offer._id, state: offer.state)
+            self.continueAfterCourseOfferDismissal()
         }
         view.popup(inView: window, position: .center, tapBackgroundClose: false)
         return true
@@ -402,22 +470,34 @@ class AppDelegate: UIResponder, UIApplicationDelegate {
     
     @discardableResult
     private func showCourseOfferPaidIfNeeded() -> Bool {
-        if courseOfferView != nil {
-            courseOfferView?.close()
-        }
-        
         if courseOfferPaidView != nil {
             return true
         }
         
-        guard let offer = OrderManager.shared.pendingCourseOffer,
+        guard OrderManager.shared.siteTime == nil,
+              let offer = OrderManager.shared.pendingCourseOffer,
+              offer.state == 1,
               let window = UIWindow.hudkeyWindow else {
             return false
+        }
+        cancelOrderFinishFlow()
+        if let offerView = courseOfferView {
+            courseOfferView = nil
+            offerView.stopTimer()
+            offerView.close()
         }
         
         let view = CourseOfferPaidView(frame: CGRect(x: 0, y: 0, width: min(UIScreen.main.bounds.width - 32, 720), height: 0))
         courseOfferPaidView = view
         view.offer = offer
+        view.closeAction = { [weak self, weak view] in
+            guard let self else { return }
+            if self.courseOfferPaidView === view {
+                self.courseOfferPaidView = nil
+            }
+            OrderManager.shared.consumePendingCourseOffer(id: offer._id, state: offer.state)
+            self.continueAfterCourseOfferDismissal()
+        }
         view.popup(inView: window, position: .center, tapBackgroundClose: false)
         return true
     }

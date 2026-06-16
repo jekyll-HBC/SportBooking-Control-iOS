@@ -388,6 +388,7 @@ class CourseOfferPaidView: UIView {
         return button
     }()
     
+    var closeAction: (() -> Void)?
     var offer: CourseOffer! {
         didSet {
             if offer.coach_nickname.hasSuffix("教练") {
@@ -461,6 +462,8 @@ class CourseOfferPaidView: UIView {
     }
     
     @objc private func actionClose() {
-        close()
+        close {
+            self.closeAction?()
+        }
     }
 }

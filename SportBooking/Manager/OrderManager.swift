@@ -26,6 +26,11 @@ enum OrderResult {
 }
 
 class OrderManager {
+    private struct CourseOfferKey: Hashable {
+        let id: String
+        let state: Int
+    }
+    
     static let shared = OrderManager()
     
     static let startDelta: TimeInterval = 10 * 60
@@ -86,6 +91,7 @@ class OrderManager {
     }
     var deviceToken: String?
     var pendingCourseOffer: CourseOffer?
+    private var receivedCourseOfferKeys = Set<CourseOfferKey>()
     
     static func checkOrderData(_ data: Data) {
         guard let site = shared.placeList?.selectedSite else {
@@ -302,12 +308,14 @@ class OrderManager {
     }
     
     func receiveCourseOffer(_ offer: CourseOffer) {
-        guard pendingCourseOffer?._id != offer._id else { return }
+        let key = CourseOfferKey(id: offer._id, state: offer.state)
+        guard receivedCourseOfferKeys.insert(key).inserted else { return }
         pendingCourseOffer = offer
         NotificationCenter.default.post(name: .CourseOfferUpdated, object: nil, userInfo: ["offer": offer])
     }
     
-    func consumePendingCourseOffer() {
+    func consumePendingCourseOffer(id: String, state: Int) {
+        guard pendingCourseOffer?._id == id, pendingCourseOffer?.state == state else { return }
         pendingCourseOffer = nil
     }
     
