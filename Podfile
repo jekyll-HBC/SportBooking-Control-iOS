@@ -11,4 +11,5 @@ target 'SportBooking' do
   pod 'Nuke'
   pod 'JXSegmentedView'
   pod 'EZOpenSDK'
+  pod 'TXLiteAVSDK_Player'
 end

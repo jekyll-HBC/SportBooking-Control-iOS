@@ -98,9 +98,17 @@ EOM
 }
 if [[ "$CONFIGURATION" == "Debug" ]]; then
   install_resource "${PODS_ROOT}/EZOpenSDK/dist/EZOpenSDK/dynamicSDK/com.hri.hpc.mobile.ios.player.metallib"
+  install_resource "${PODS_ROOT}/EZOpenSDK/dist/EZOpenSDK/dynamicSDK/CNN_SR_X2_fp16_ios_w1472xh828.bin"
+  install_resource "${PODS_ROOT}/EZOpenSDK/dist/EZOpenSDK/dynamicSDK/CNN_SR_X2_fp16_ios_w828xh1472.bin"
+  install_resource "${PODS_ROOT}/EZOpenSDK/dist/EZOpenSDK/dynamicSDK/CNN_SR_X4_fp16_ios_w432xh768.bin"
+  install_resource "${PODS_ROOT}/EZOpenSDK/dist/EZOpenSDK/dynamicSDK/CNN_SR_X4_fp16_ios_w768xh432.bin"
 fi
 if [[ "$CONFIGURATION" == "Release" ]]; then
   install_resource "${PODS_ROOT}/EZOpenSDK/dist/EZOpenSDK/dynamicSDK/com.hri.hpc.mobile.ios.player.metallib"
+  install_resource "${PODS_ROOT}/EZOpenSDK/dist/EZOpenSDK/dynamicSDK/CNN_SR_X2_fp16_ios_w1472xh828.bin"
+  install_resource "${PODS_ROOT}/EZOpenSDK/dist/EZOpenSDK/dynamicSDK/CNN_SR_X2_fp16_ios_w828xh1472.bin"
+  install_resource "${PODS_ROOT}/EZOpenSDK/dist/EZOpenSDK/dynamicSDK/CNN_SR_X4_fp16_ios_w432xh768.bin"
+  install_resource "${PODS_ROOT}/EZOpenSDK/dist/EZOpenSDK/dynamicSDK/CNN_SR_X4_fp16_ios_w768xh432.bin"
 fi
 
 mkdir -p "${TARGET_BUILD_DIR}/${UNLOCALIZED_RESOURCES_FOLDER_PATH}"

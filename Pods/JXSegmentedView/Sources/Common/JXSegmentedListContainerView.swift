@@ -85,9 +85,9 @@ open class JXSegmentedListContainerView: UIView, JXSegmentedViewListContainer, J
         layout.minimumLineSpacing = 0
         layout.minimumInteritemSpacing = 0
         if let collectionViewClass = dataSource?.scrollViewClass?(in: self) as? UICollectionView.Type {
-            return collectionViewClass.init(frame: UIScreen.main.bounds, collectionViewLayout: layout)
+            return collectionViewClass.init(frame: CGRect.zero, collectionViewLayout: layout)
         }else {
-            return UICollectionView.init(frame: UIScreen.main.bounds, collectionViewLayout: layout)
+            return UICollectionView.init(frame: CGRect.zero, collectionViewLayout: layout)
         }
     }()
     private lazy var containerVC = JXSegmentedListContainerViewController()
@@ -97,7 +97,7 @@ open class JXSegmentedListContainerView: UIView, JXSegmentedViewListContainer, J
     public init(dataSource: JXSegmentedListContainerViewDataSource, type: JXSegmentedListContainerType = .scrollView) {
         self.dataSource = dataSource
         self.type = type
-        super.init(frame: UIScreen.main.bounds)
+        super.init(frame: CGRect.zero)
 
         commonInit()
     }
@@ -123,9 +123,9 @@ open class JXSegmentedListContainerView: UIView, JXSegmentedViewListContainer, J
         }
         if type == .scrollView {
             if let scrollViewClass = dataSource?.scrollViewClass?(in: self) as? UIScrollView.Type {
-                scrollView = scrollViewClass.init(frame: UIScreen.main.bounds)
+                scrollView = scrollViewClass.init()
             }else {
-                scrollView = UIScrollView.init(frame: UIScreen.main.bounds)
+                scrollView = UIScrollView.init()
             }
             scrollView.delegate = self
             scrollView.isPagingEnabled = true
@@ -476,7 +476,7 @@ extension JXSegmentedListContainerView: UICollectionViewDataSource, UICollection
 
     public func scrollViewDidEndDecelerating(_ scrollView: UIScrollView) {
         //滑动到一半又取消滑动处理
-        if willAppearIndex != -1 || willDisappearIndex != -1 {
+        if willAppearIndex != -1 && willDisappearIndex != -1 {
             listWillDisappear(at: willAppearIndex)
             listWillAppear(at: willDisappearIndex)
             listDidDisappear(at: willAppearIndex)

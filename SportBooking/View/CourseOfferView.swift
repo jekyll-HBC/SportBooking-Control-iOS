@@ -7,67 +7,15 @@
 
 import UIKit
 import SnapKit
+import TXLiteAVSDK_Player
 
 class CourseOfferView: UIView {
-    private lazy var headerView: UIView = {
-        let view = UIView()
-        view.backgroundColor = .systemGreen
-        
-        view.addSubview(closeButton)
-        view.addSubview(levelView)
-        view.addSubview(tipLabel)
-        view.addSubview(titleLabel)
-        
-        closeButton.snp.makeConstraints { make in
-            make.trailing.equalTo(0)
-            make.top.equalTo(0)
-            make.width.equalTo(44)
-            make.height.equalTo(44)
-        }
-        
-        levelView.snp.makeConstraints { make in
-            make.leading.equalTo(12)
-            make.trailing.lessThanOrEqualTo(-12)
-            make.top.equalTo(12)
-            make.height.equalTo(18)
-        }
-        
-        tipLabel.snp.makeConstraints { make in
-            make.leading.equalTo(12)
-            make.trailing.lessThanOrEqualTo(-12)
-            make.top.equalTo(levelView.snp.bottom).offset(12)
-        }
-        
-        titleLabel.snp.makeConstraints { make in
-            make.leading.equalTo(12)
-            make.trailing.lessThanOrEqualTo(-12)
-            make.top.equalTo(tipLabel.snp.bottom).offset(4)
-            make.bottom.equalTo(-12)
-        }
-        return view
-    }()
-    private lazy var closeButton: UIButton = {
-        let button = UIButton(type: .system)
-        button.setImage(UIImage(systemName: "xmark.circle.fill"), for: .normal)
-        button.tintColor = .white.withAlphaComponent(0.8)
-        button.layer.cornerRadius = 10
-        button.addTarget(self, action: #selector(actionClose), for: .touchUpInside)
-        return button
-    }()
-    private lazy var levelView: UIView = {
-        let view = UIView()
-        view.backgroundColor = .systemOrange.withAlphaComponent(0.9)
-        view.layer.cornerRadius = 9
-        view.addSubview(levelLabel)
-        levelLabel.snp.makeConstraints { make in
-            make.leading.equalTo(8)
-            make.trailing.equalTo(-8)
-            make.centerY.equalToSuperview()
-        }
-        return view
-    }()
-    private lazy var levelLabel: UILabel = {
-        let label = UILabel()
+    private lazy var levelLabel: InsetLabel = {
+        let label = InsetLabel()
+        label.backgroundColor = .systemGreen
+        label.layer.cornerRadius = 9
+        label.layer.masksToBounds = true
+        label.edgeInsets = UIEdgeInsets(top: 0, left: 8, bottom: 0, right: 8)
         label.font = .systemFont(ofSize: 12)
         label.textColor = .white
         label.numberOfLines = 0
@@ -75,22 +23,60 @@ class CourseOfferView: UIView {
     }()
     private lazy var tipLabel: UILabel = {
         let label = UILabel()
-        label.font = .systemFont(ofSize: 14)
-        label.textColor = .white.withAlphaComponent(0.8)
+        label.font = .systemFont(ofSize: 14, weight: .medium)
+        label.textColor = .secondaryLabel
         label.numberOfLines = 0
         return label
     }()
     private lazy var titleLabel: UILabel = {
         let label = UILabel()
-        label.font = .systemFont(ofSize: 18, weight: .medium)
+        label.font = .systemFont(ofSize: 28, weight: .medium)
+        label.textColor = .label
+        label.numberOfLines = 0
+        return label
+    }()
+    private lazy var priceView: UIView = {
+        let view = UIView()
+        view.backgroundColor = .systemOrange
+        view.layer.cornerRadius = 16
+        view.addSubview(priceInfoLabel)
+        view.addSubview(priceLabel)
+        
+        priceInfoLabel.snp.makeConstraints { make in
+            make.centerX.equalToSuperview()
+            make.top.equalTo(8)
+        }
+        
+        priceLabel.setContentCompressionResistancePriority(.required, for: .horizontal)
+        priceLabel.snp.makeConstraints { make in
+            make.leading.greaterThanOrEqualTo(16)
+            make.trailing.lessThanOrEqualTo(-16)
+            make.centerX.equalToSuperview()
+            make.top.equalTo(priceInfoLabel.snp.bottom).offset(4)
+            make.bottom.equalTo(-8)
+        }
+        
+        return view
+    }()
+    private lazy var priceInfoLabel: UILabel = {
+        let label = UILabel()
+        label.font = .systemFont(ofSize: 16, weight: .medium)
+        label.textColor = .white.withAlphaComponent(0.8)
+        label.numberOfLines = 0
+        label.text = "加购价"
+        return label
+    }()
+    private lazy var priceLabel: UILabel = {
+        let label = UILabel()
+        label.font = .systemFont(ofSize: 24, weight: .semibold)
         label.textColor = .white
         label.numberOfLines = 0
         return label
     }()
     private lazy var remarkLabel: UILabel = {
         let label = UILabel()
-        label.font = .systemFont(ofSize: 16, weight: .medium)
-        label.textColor = .label
+        label.font = .systemFont(ofSize: 16)
+        label.textColor = .secondaryLabel
         label.numberOfLines = 0
         return label
     }()
@@ -107,8 +93,8 @@ class CourseOfferView: UIView {
             make.leading.equalTo(8)
             make.top.equalTo(8)
             make.bottom.equalTo(-8)
-            make.width.equalTo(72)
-            make.height.equalTo(72)
+            make.width.equalTo(64)
+            make.height.equalTo(64)
         }
         
         coachNicknameLabel.snp.makeConstraints { make in
@@ -127,7 +113,7 @@ class CourseOfferView: UIView {
     private lazy var coachAvatarImageView: UIImageView = {
         let imageView = UIImageView()
         imageView.contentMode = .scaleAspectFill
-        imageView.layer.cornerRadius = 36
+        imageView.layer.cornerRadius = 32
         imageView.layer.masksToBounds = true
         return imageView
     }()
@@ -145,42 +131,39 @@ class CourseOfferView: UIView {
         label.numberOfLines = 0
         return label
     }()
-    private lazy var payQRCodeView: UIView = {
+    private lazy var playerView: UIView = {
         let view = UIView()
-        view.backgroundColor = .systemGray6
+        view.backgroundColor = .systemGray5
         view.layer.cornerRadius = 8
-        
-        view.addSubview(payQRCodeImageView)
-        
-        payQRCodeImageView.snp.makeConstraints { make in
-            make.leading.equalTo(8)
-            make.trailing.equalTo(-8)
-            make.top.equalTo(8)
-            make.bottom.equalTo(-8)
-        }
-        
+        view.layer.masksToBounds = true
         return view
     }()
-    private lazy var payQRCodeImageView: UIImageView = {
-        let imageView = UIImageView()
-        imageView.contentMode = .scaleAspectFill
-        imageView.layer.cornerRadius = 4
-        imageView.layer.masksToBounds = true
-        return imageView
+    private lazy var okButton: UIButton = {
+        let button = UIButton(type: .system)
+        button.backgroundColor = .systemOrange
+        button.layer.cornerRadius = 8
+        button.layer.masksToBounds = true
+        button.tintColor = .white
+        button.titleLabel?.font = .systemFont(ofSize: 16, weight: .medium)
+        button.setTitle("立即加购", for: .normal)
+        return button
     }()
-    private lazy var payTipLabel: UILabel = {
-        let label = UILabel()
-        label.font = .monospacedSystemFont(ofSize: 12, weight: .regular)
-        label.textColor = .secondaryLabel
-        label.numberOfLines = 0
-        return label
+    private lazy var cancelButton: UIButton = {
+        let button = UIButton(type: .system)
+        button.backgroundColor = .systemGray
+        button.layer.cornerRadius = 8
+        button.layer.masksToBounds = true
+        button.tintColor = .white
+        button.titleLabel?.font = .systemFont(ofSize: 16, weight: .medium)
+        button.setTitle("稍后再说", for: .normal)
+        button.addTarget(self, action: #selector(actionCancel), for: .touchUpInside)
+        return button
     }()
-    private lazy var priceLabel: UILabel = {
-        let label = UILabel()
-        label.font = .systemFont(ofSize: 20, weight: .medium)
-        label.textColor = .white
-        label.numberOfLines = 0
-        return label
+    
+    private lazy var player: TXVodPlayer = {
+        let txVodPlayer = TXVodPlayer()
+        txVodPlayer.setupVideoWidget(playerView, insert: 0)
+        return txVodPlayer
     }()
     
     private let timerDuration: TimeInterval = 1
@@ -193,28 +176,25 @@ class CourseOfferView: UIView {
             levelLabel.text = offer.course_level
             tipLabel.text = offer.course_tip
             titleLabel.text = offer.course_title
-            let string = NSMutableAttributedString()
-            string.append(NSAttributedString(string: "“", attributes: [.font: UIFont.systemFont(ofSize: 24, weight: .bold), .foregroundColor: UIColor.secondaryLabel]))
-            string.append(NSAttributedString(string: offer.remark, attributes: [.font: UIFont.systemFont(ofSize: 16, weight: .medium), .foregroundColor: UIColor.label]))
-            string.append(NSAttributedString(string: "”", attributes: [.font: UIFont.systemFont(ofSize: 24, weight: .bold), .foregroundColor: UIColor.secondaryLabel]))
-            remarkLabel.attributedText = string
+            remarkLabel.text = offer.remark
             coachAvatarImageView.cloudSetImage(withURLString: offer.coach_avatar, mode: .scaleAspectFill)
             coachNicknameLabel.text = offer.coach_nickname
             coachIntroLabel.text = offer.coach_intro
-            payQRCodeImageView.image = textToQRCodeImage(offer.pay_code_url!)
             payLeftSeconds = offer.pay_expire_time! / 1000 - Int(Date().timeIntervalSince1970)
             startTimer()
-            payTipLabel.attributedText = payTipText()
             let priceString = NSMutableAttributedString()
-            priceString.append(NSAttributedString(string: "¥", attributes: [.font: UIFont.systemFont(ofSize: 16, weight: .medium), .foregroundColor: UIColor.systemOrange]))
-            priceString.append(NSAttributedString(string: "\(Double(offer.course_price) / 100)", attributes: [.font: UIFont.systemFont(ofSize: 20, weight: .medium), .foregroundColor: UIColor.systemOrange]))
+            priceString.append(NSAttributedString(string: "¥", attributes: [.font: UIFont.systemFont(ofSize: 16, weight: .semibold)]))
+            priceString.append(NSAttributedString(string: "\(Double(offer.course_price) / 100)", attributes: [.font: UIFont.systemFont(ofSize: 24, weight: .semibold)]))
             priceLabel.attributedText = priceString
+            
+            let url = "https://vdept3.bdstatic.com/mda-rhmiwm1gaxs5jvk5/cae_h264/1755904053812667697/mda-rhmiwm1gaxs5jvk5.mp4?v_from_s=hkapp-haokan-hna&auth_key=1781595830-0-0-2a260cfb67956f66b817bf44d59a13ca&bcevod_channel=searchbox_feed&pd=1&cr=0&cd=0&pt=3&logid=2630015561&vid=4489421645257179138&klogid=2630015561&abtest="
+            player.loop = true
+            player.startVodPlay(url)
         }
     }
     
     override init(frame: CGRect) {
         super.init(frame: frame)
-        
         setup()
         createUI()
     }
@@ -230,49 +210,77 @@ class CourseOfferView: UIView {
     }
     
     private func createUI() {
-        addSubview(headerView)
+        addSubview(levelLabel)
+        addSubview(tipLabel)
+        addSubview(titleLabel)
+        addSubview(priceView)
         addSubview(remarkLabel)
         addSubview(coachView)
-        addSubview(payQRCodeView)
-        addSubview(payTipLabel)
-        addSubview(priceLabel)
+        addSubview(playerView)
+        addSubview(okButton)
+        addSubview(cancelButton)
         
-        headerView.snp.makeConstraints { make in
-            make.leading.trailing.top.equalToSuperview()
+        levelLabel.snp.makeConstraints { make in
+            make.leading.equalTo(16)
+            make.top.equalTo(16)
+            make.height.equalTo(18)
+        }
+        
+        tipLabel.snp.makeConstraints { make in
+            make.leading.equalTo(16)
+            make.trailing.lessThanOrEqualTo(-16)
+            make.top.equalTo(levelLabel.snp.bottom).offset(24)
+        }
+        
+        titleLabel.snp.makeConstraints { make in
+            make.leading.equalTo(16)
+            make.trailing.lessThanOrEqualTo(-16)
+            make.top.equalTo(tipLabel.snp.bottom).offset(8)
+        }
+        
+        priceView.setContentCompressionResistancePriority(.required, for: .horizontal)
+        priceView.snp.makeConstraints { make in
+            make.trailing.equalTo(-16)
+            make.centerY.equalTo(titleLabel)
+            make.leading.greaterThanOrEqualTo(titleLabel.snp.trailing).offset(16)
         }
         
         remarkLabel.snp.makeConstraints { make in
-            make.leading.equalTo(12)
-            make.trailing.lessThanOrEqualTo(-12)
-            make.top.equalTo(headerView.snp.bottom).offset(12)
+            make.leading.equalTo(16)
+            make.trailing.lessThanOrEqualTo(-16)
+            make.top.equalTo(titleLabel.snp.bottom).offset(16)
         }
         
         coachView.snp.makeConstraints { make in
-            make.leading.equalTo(12)
-            make.trailing.equalTo(-12)
-            make.top.equalTo(remarkLabel.snp.bottom).offset(12)
+            make.leading.equalTo(16)
+            make.trailing.equalTo(-16)
+            make.top.equalTo(remarkLabel.snp.bottom).offset(16)
         }
         
-        payQRCodeView.snp.makeConstraints { make in
+        playerView.snp.makeConstraints { make in
             make.centerX.equalToSuperview()
-            make.top.equalTo(coachView.snp.bottom).offset(24)
-            make.width.equalTo(188)
-            make.height.equalTo(188)
+            make.top.equalTo(coachView.snp.bottom).offset(16)
+            make.width.equalTo(240)
+            make.height.equalTo(240)
         }
         
-        payTipLabel.snp.makeConstraints { make in
-            make.centerX.equalTo(payQRCodeView)
-            make.top.equalTo(payQRCodeView.snp.bottom).offset(4)
+        okButton.snp.makeConstraints { make in
+            make.leading.equalTo(16)
+            make.top.equalTo(playerView.snp.bottom).offset(16)
+            make.height.equalTo(44)
+            make.bottom.equalTo(-16)
         }
         
-        priceLabel.snp.makeConstraints { make in
-            make.centerX.equalTo(payQRCodeView)
-            make.top.equalTo(payTipLabel.snp.bottom).offset(12)
-            make.bottom.equalTo(-12)
+        cancelButton.snp.makeConstraints { make in
+            make.leading.equalTo(okButton.snp.trailing).offset(16)
+            make.trailing.equalTo(-16)
+            make.centerY.equalTo(okButton)
+            make.width.equalTo(okButton)
+            make.height.equalTo(44)
         }
     }
     
-    @objc private func actionClose() {
+    @objc private func actionCancel() {
         close {
             self.closeAction?()
         }
@@ -289,7 +297,6 @@ class CourseOfferView: UIView {
             if payLeftSeconds <= 0 {
                 stopTimer()
             }
-            payTipLabel.attributedText = payTipText()
         }
         timer?.resume()
     }
@@ -349,7 +356,7 @@ class CourseOfferPaidView: UIView {
     private lazy var successLabel: UILabel = {
         let label = UILabel()
         label.textColor = .systemGreen
-        label.font = UIFont.systemFont(ofSize: 18, weight: .medium)
+        label.font = UIFont.systemFont(ofSize: 18, weight: .bold)
         label.text = "支付成功"
         return label
     }()
@@ -357,6 +364,7 @@ class CourseOfferPaidView: UIView {
         let label = UILabel()
         label.textColor = .label
         label.font = UIFont.systemFont(ofSize: 24, weight: .bold)
+        label.numberOfLines = 0
         label.text = "已推送"
         return label
     }()
@@ -364,6 +372,7 @@ class CourseOfferPaidView: UIView {
         let label = UILabel()
         label.textColor = .secondaryLabel
         label.font = UIFont.systemFont(ofSize: 14)
+        label.numberOfLines = 0
         label.text = "教练将在2分钟内到达场地，请先保持当前场地，稍后会为你做上手指导"
         return label
     }()
@@ -381,7 +390,11 @@ class CourseOfferPaidView: UIView {
     
     var offer: CourseOffer! {
         didSet {
-            titleLabel.text = "已推送给\(offer.coach_nickname)"
+            if offer.coach_nickname.hasSuffix("教练") {
+                titleLabel.text = "已推送给\(offer.coach_nickname)"
+            } else {
+                titleLabel.text = "已推送给\(offer.coach_nickname)教练"
+            }
             if let place = OrderManager.shared.placeList?.selectedPlace, let site = place.selectedSite {
                 tipLabel.text = "教练将在2分钟内到达\(site.name)，请先保持当前场地，稍后会为你做上手指导"
             }
@@ -414,33 +427,35 @@ class CourseOfferPaidView: UIView {
         
         successImageView.snp.makeConstraints { make in
             make.centerX.equalToSuperview()
-            make.top.equalToSuperview().offset(12)
-            make.size.equalTo(120)
+            make.top.equalToSuperview().offset(16)
+            make.width.equalTo(88)
+            make.height.equalTo(88)
         }
         
         successLabel.snp.makeConstraints { make in
             make.centerX.equalToSuperview()
-            make.top.equalTo(successImageView.snp.bottom).offset(12)
+            make.top.equalTo(successImageView.snp.bottom).offset(8)
         }
         
         titleLabel.snp.makeConstraints { make in
-            make.leading.greaterThanOrEqualTo(12)
-            make.trailing.lessThanOrEqualTo(-12)
+            make.leading.greaterThanOrEqualTo(16)
+            make.trailing.lessThanOrEqualTo(-16)
             make.centerX.equalToSuperview()
-            make.top.equalTo(successLabel.snp.bottom).offset(12)
+            make.top.equalTo(successLabel.snp.bottom).offset(16)
         }
         
         tipLabel.snp.makeConstraints { make in
-            make.leading.greaterThanOrEqualTo(12)
-            make.trailing.lessThanOrEqualTo(-12)
+            make.leading.greaterThanOrEqualTo(16)
+            make.trailing.lessThanOrEqualTo(-16)
             make.centerX.equalToSuperview()
-            make.top.equalTo(titleLabel.snp.bottom).offset(12)
+            make.top.equalTo(titleLabel.snp.bottom).offset(8)
         }
         
         okButton.snp.makeConstraints { make in
             make.centerX.equalToSuperview()
-            make.top.equalTo(tipLabel.snp.bottom).offset(12)
-            make.width.equalTo(160)
+            make.top.equalTo(tipLabel.snp.bottom).offset(16)
+            make.bottom.equalTo(-16)
+            make.width.equalTo((frame.width - 48) * 0.5)
             make.height.equalTo(44)
         }
     }

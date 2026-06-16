@@ -55,13 +55,37 @@ class AppDelegate: UIResponder, UIApplicationDelegate {
         //        EZOpenSDK.initLib(withAppKey: "3fdc754586e64e9793f2dc81973bb4c8")
         //        EZOpenSDK.setAccessToken("at.8o6e2javcoulpt066nxfh7wu85f58dfx-1aor7heuw1-0tcc138-l5lszx8l0")
         
+        TXPlayerManager.shared.setup()
+        
         NotificationCenter.default.addObserver(self, selector: #selector(onCheckOrderResult), name: .CheckOrderResult, object: nil)
         NotificationCenter.default.addObserver(self, selector: #selector(onAdminOpenOrder), name: .AdminOpenOrder, object: nil)
         NotificationCenter.default.addObserver(self, selector: #selector(onSiteTimeUpdated), name: .SiteTimeUpdated, object: nil)
         NotificationCenter.default.addObserver(self, selector: #selector(onCourseOfferUpdated), name: .CourseOfferUpdated, object: nil)
         NotificationCenter.default.addObserver(self, selector: #selector(onTennisMachineStopped), name: .TennisMachineStopped, object: nil)
         
+        DispatchQueue.main.asyncAfter(deadline: .now() + 3) {
+            OrderManager.shared.receiveCourseOffer(self.testCourseOffer())
+        }
+        
         return true
+    }
+    
+    private func testCourseOffer() -> CourseOffer {
+        var courseOffer =  CourseOffer()
+        courseOffer._id = "695381c26a3005dd0026bbb03224f721"
+        courseOffer.course_level = "零基础/握拍与站位"
+        courseOffer.course_tip = "适合第一次来或刚开始练球"
+        courseOffer.course_title = "【迷你课】新手20分钟快速入门"
+        courseOffer.course_count = 1
+        courseOffer.course_price = 4990
+        courseOffer.remark = "大吉大利大吉大利大件垃圾阿拉斯加的啦睡觉了"
+        courseOffer.coach_avatar = "cloud://tt-cloud-3gmp5vxye8a33522.7474-tt-cloud-3gmp5vxye8a33522-1323052652/coach/avatar/2da1518365e5431f00ab275b7577d411/1781420333192.jpg"
+        courseOffer.coach_nickname = "张龙"
+        courseOffer.coach_intro = "测试教练"
+        courseOffer.pay_code_url = "weixin://wxpay/bizpayurl?pr=3QD7ISpz1"
+        courseOffer.pay_expire_time = 1781533929061
+        courseOffer.state = 1
+        return courseOffer
     }
     
     func showLogin() {
@@ -365,7 +389,7 @@ class AppDelegate: UIResponder, UIApplicationDelegate {
             return false
         }
         
-        let view = CourseOfferView(frame: CGRect(x: 0, y: 0, width: min(UIScreen.main.bounds.width - 80, 720), height: 0))
+        let view = CourseOfferView(frame: CGRect(x: 0, y: 0, width: min(UIScreen.main.bounds.width - 32, 720), height: 0))
         courseOfferView = view
         view.offer = offer
         view.closeAction = { [weak self] in
@@ -391,7 +415,7 @@ class AppDelegate: UIResponder, UIApplicationDelegate {
             return false
         }
         
-        let view = CourseOfferPaidView(frame: CGRect(x: 0, y: 0, width: min(UIScreen.main.bounds.width - 80, 720), height: 0))
+        let view = CourseOfferPaidView(frame: CGRect(x: 0, y: 0, width: min(UIScreen.main.bounds.width - 32, 720), height: 0))
         courseOfferPaidView = view
         view.offer = offer
         view.popup(inView: window, position: .center, tapBackgroundClose: false)

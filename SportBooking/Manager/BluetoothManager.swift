@@ -23,6 +23,18 @@ struct Peripheral: Equatable {
 }
 
 class BluetoothManager: NSObject {
+    private struct TennisMachineFrame {
+        let command: UInt8
+        let customerCode: [UInt8]
+        let payload: [UInt8]
+        let checksum: UInt8
+        let expectedChecksum: UInt8
+
+        var isChecksumValid: Bool {
+            checksum == expectedChecksum
+        }
+    }
+
     static let shared = BluetoothManager()
     
     private var centralManager: CBCentralManager!
@@ -31,6 +43,9 @@ class BluetoothManager: NSObject {
     private var characteristicId: String?
     private let targetServiceId = "0000FF10-0000-1000-8000-00805F9B34FB"
     private let targetWriteId = "0000FF11-0000-1000-8000-00805F9B34FB"
+    private let tennisMachineFrameHead: [UInt8] = [0xA5, 0x5A]
+    private let tennisMachineFrameEnd: [UInt8] = [0x0D, 0x0A]
+    private let tennisMachineStopCommand: UInt8 = 0x06
     private var isManualDisconnect = false
     private var reconnectAttempts = 0
     private let maxReconnectAttempts = 60
@@ -226,6 +241,133 @@ class BluetoothManager: NSObject {
         print("uuidString: \(uuidString)")
         return uuidString.uppercased()
     }
+
+    private func logReceivedData(_ data: Data, source: String) {
+        let bytes = [UInt8](data)
+        let decimal = bytes.map(String.init).joined(separator: ", ")
+        let utf8 = String(data: data, encoding: .utf8) ?? "<非 UTF-8 数据>"
+        let protocolDescription = tennisMachineProtocolDescription(bytes)
+        print("""
+        ===== Bluetooth Received =====
+        source: \(source)
+        bytes: \(data.count)
+        HEX: \(hexString(bytes))
+        DEC: [\(decimal)]
+        UTF-8: \(utf8)
+        \(protocolDescription)
+        ==============================
+        """)
+    }
+
+    private func parseTennisMachineFrame(_ bytes: [UInt8]) -> TennisMachineFrame? {
+        guard bytes.count >= 15,
+              Array(bytes.prefix(2)) == tennisMachineFrameHead,
+              Array(bytes.suffix(2)) == tennisMachineFrameEnd else {
+            return nil
+        }
+
+        let payloadLength = Int(bytes[11])
+        guard bytes.count == payloadLength + 15 else {
+            return nil
+        }
+
+        let checksumIndex = bytes.count - 3
+        let expectedChecksum = bytes[0..<checksumIndex].reduce(UInt8(0), &+)
+        return TennisMachineFrame(
+            command: bytes[2],
+            customerCode: Array(bytes[3...10]),
+            payload: Array(bytes[12..<checksumIndex]),
+            checksum: bytes[checksumIndex],
+            expectedChecksum: expectedChecksum
+        )
+    }
+
+    private func tennisMachineProtocolDescription(_ bytes: [UInt8]) -> String {
+        guard Array(bytes.prefix(2)) == tennisMachineFrameHead else {
+            return "protocol: 非 A8S5 协议帧，或当前数据只是分片"
+        }
+        guard let frame = parseTennisMachineFrame(bytes) else {
+            return "protocol: A8S5 帧不完整或长度/帧尾错误"
+        }
+
+        let checksumStatus = frame.isChecksumValid ? "通过" : "失败，应为 \(hexString([frame.expectedChecksum]))"
+        return """
+        protocol: A8S5
+        command: \(hexString([frame.command])) \(tennisMachineCommandName(frame.command))
+        customerCode: \(hexString(frame.customerCode))
+        payloadLength: \(frame.payload.count)
+        payload: \(hexString(frame.payload))
+        payloadMeaning: \(tennisMachinePayloadDescription(command: frame.command, payload: frame.payload))
+        checksum: \(hexString([frame.checksum]))，\(checksumStatus)
+        """
+    }
+
+    private func tennisMachineCommandName(_ command: UInt8) -> String {
+        switch command {
+        case 0x01: return "控制上轮电机速度"
+        case 0x02: return "控制下轮电机速度"
+        case 0x03: return "控制送球频率"
+        case 0x04: return "控制短球发射角度"
+        case 0x06: return "设备停止"
+        case 0x07: return "设备启动"
+        case 0x09: return "设置发球排列顺序"
+        case 0x0A: return "发球机版本查询/回复"
+        case 0x0B: return "左右微调"
+        case 0x0C: return "随机开关"
+        case 0x0D: return "设置球组延时时间"
+        case 0x0E: return "机器上报故障码"
+        case 0x0F: return "暂停/启动切换"
+        case 0x10: return "设置水平角度比例"
+        default: return "未知命令"
+        }
+    }
+
+    private func tennisMachinePayloadDescription(command: UInt8, payload: [UInt8]) -> String {
+        guard let value = payload.first else {
+            return "<无数据>"
+        }
+
+        switch command {
+        case 0x01: return "上轮电机速度 \(value)"
+        case 0x02: return "下轮电机速度 \(value)"
+        case 0x03: return "送球频率 \(value)"
+        case 0x04: return "短球发射角度 \(value)"
+        case 0x06: return "停止"
+        case 0x0A: return "发球机版本 \(value)"
+        case 0x0B: return value == 0x01 ? "左调动" : value == 0x02 ? "右调动" : "未知微调值 \(value)"
+        case 0x0C: return value == 0x00 ? "随机关" : value == 0x01 ? "随机开" : "未知随机值 \(value)"
+        case 0x0E: return tennisMachineFaultDescription(value)
+        case 0x0F: return "设备收到后自动切换暂停/启动"
+        case 0x10: return "水平角度比例 \(value)"
+        default: return hexString(payload)
+        }
+    }
+
+    private func tennisMachineFaultDescription(_ code: UInt8) -> String {
+        switch code {
+        case 0x01: return "水平传感器故障"
+        case 0x02: return "仰角传感器故障"
+        case 0x03: return "光电传感器故障"
+        case 0x04: return "上轮发球电机异常"
+        case 0x05: return "下轮发球电机异常"
+        case 0x06: return "送球转盘电机异常"
+        case 0x07: return "水平电机异常"
+        case 0x08: return "仰角电机异常"
+        case 0x09: return "电池电压异常"
+        default: return "未知故障码 \(hexString([code]))"
+        }
+    }
+
+    private func hexString(_ bytes: [UInt8]) -> String {
+        bytes.map { String(format: "%02X", $0) }.joined(separator: " ")
+    }
+
+    private func isTennisMachineStopMessage(_ data: Data) -> Bool {
+        guard let frame = parseTennisMachineFrame([UInt8](data)) else {
+            return false
+        }
+        return frame.isChecksumValid && frame.command == tennisMachineStopCommand
+    }
 }
 
 // MARK: - CBCentralManagerDelegate
@@ -243,9 +385,7 @@ extension BluetoothManager: CBCentralManagerDelegate {
     
     func centralManager(_ central: CBCentralManager, didDiscover peripheral: CBPeripheral, advertisementData: [String: Any], rssi RSSI: NSNumber) {
         if peripheral.name != nil, RSSI.intValue > -85 {
-            let serviceUUIDs = advertisementData["kCBAdvDataServiceUUIDs"] as? [CBUUID] ?? []
-            
-//            print("didDiscover peripheral:\n======\n\(peripheral.name!):\(peripheral.identifier.uuidString)\nserviceUUIDs: \(serviceUUIDs.map { $0.uuidString })\nrssi: \(RSSI)\n++++++")
+//            print("didDiscover peripheral:\n======\n\(peripheral.name!):\(peripheral.identifier.uuidString)\nrssi: \(RSSI)\n++++++")
             let peripheralWithRSSI = Peripheral(peripheral: peripheral, rssi: RSSI.intValue)
             if !peripherals.contains(peripheralWithRSSI) {
                 addPeripheral(peripheralWithRSSI)
@@ -342,6 +482,14 @@ extension BluetoothManager: CBPeripheralManagerDelegate {
     }
     
     func peripheralManager(_ peripheral: CBPeripheralManager, didReceiveWrite requests: [CBATTRequest]) {
+        for request in requests {
+            if let data = request.value {
+                logReceivedData(data, source: "Peripheral write \(request.characteristic.uuid.uuidString)")
+            } else {
+                print("Bluetooth received empty peripheral write: \(request.characteristic.uuid.uuidString)")
+            }
+        }
+
         guard let characteristicId else {
             return
         }
@@ -407,22 +555,40 @@ extension BluetoothManager: CBPeripheralDelegate {
         }
         
         service.characteristics?.forEach { characteristic in
-            print("didDiscoverCharacteristicsFor readValue: \(peripheral.readValue(for: characteristic))")
+            print("didDiscoverCharacteristic: \(characteristic.uuid.uuidString), properties: \(characteristic.properties)")
+            if characteristic.properties.contains(.notify) || characteristic.properties.contains(.indicate) {
+                peripheral.setNotifyValue(true, for: characteristic)
+            }
+            if characteristic.properties.contains(.read) {
+                peripheral.readValue(for: characteristic)
+            }
         }
     }
-    
+
+    func peripheral(_ peripheral: CBPeripheral, didUpdateNotificationStateFor characteristic: CBCharacteristic, error: Error?) {
+        if let error {
+            print("Bluetooth notify subscription failed: \(characteristic.uuid.uuidString), \(error.localizedDescription)")
+        } else {
+            print("Bluetooth notify subscription updated: \(characteristic.uuid.uuidString), isNotifying: \(characteristic.isNotifying)")
+        }
+    }
+
     func peripheral(_ peripheral: CBPeripheral, didUpdateValueFor characteristic: CBCharacteristic, error: Error?) {
-        print("didUpdateValueFor: \(characteristic)")
-        
         if let error = error {
             print("Error updating value for characteristic: \(error.localizedDescription)")
             return
         }
         
-        if let value = characteristic.value {
-            for byte in value {
-                print(String(format: "0x%02X", byte), terminator: " ")
-            }
+        guard let value = characteristic.value else {
+            print("Bluetooth received empty data: \(characteristic.uuid.uuidString)")
+            return
+        }
+
+        let mode = characteristic.isNotifying ? "notify/read" : "read"
+        logReceivedData(value, source: "Central \(mode) \(characteristic.uuid.uuidString)")
+        if isTennisMachineStopMessage(value) {
+            print("Bluetooth received tennis machine stop notification")
+            NotificationCenter.default.post(name: .TennisMachineStopped, object: nil, userInfo: ["data": value])
         }
     }
     
