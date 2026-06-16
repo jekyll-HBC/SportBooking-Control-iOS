@@ -16,6 +16,7 @@ class AppDelegate: UIResponder, UIApplicationDelegate {
     var tabBarController: UITabBarController!
     private var tipView: TipView?
     private var courseOfferView: CourseOfferView?
+    private var courseOfferPayView: CourseOfferPayView?
     private var courseOfferPaidView: CourseOfferPaidView?
     private var orderFinishFlowScheduled = false
     private var showOrderFinishedWorkItem: DispatchWorkItem?
@@ -66,9 +67,9 @@ class AppDelegate: UIResponder, UIApplicationDelegate {
         NotificationCenter.default.addObserver(self, selector: #selector(onCourseOfferUpdated), name: .CourseOfferUpdated, object: nil)
         NotificationCenter.default.addObserver(self, selector: #selector(onTennisMachineStopped), name: .TennisMachineStopped, object: nil)
         
-        DispatchQueue.main.asyncAfter(deadline: .now() + 3) {
-            OrderManager.shared.receiveCourseOffer(self.testCourseOffer())
-        }
+//        DispatchQueue.main.asyncAfter(deadline: .now() + 3) {
+//            OrderManager.shared.receiveCourseOffer(self.testCourseOffer())
+//        }
         
         return true
     }
@@ -86,8 +87,8 @@ class AppDelegate: UIResponder, UIApplicationDelegate {
         courseOffer.coach_nickname = "张龙"
         courseOffer.coach_intro = "测试教练"
         courseOffer.pay_code_url = "weixin://wxpay/bizpayurl?pr=3QD7ISpz1"
-        courseOffer.pay_expire_time = 1781533929061
-        courseOffer.state = 1
+        courseOffer.pay_expire_time = (Int(Date().timeIntervalSince1970) + 1800) * 1000
+        courseOffer.state = 0
         return courseOffer
     }
     
@@ -407,8 +408,12 @@ class AppDelegate: UIResponder, UIApplicationDelegate {
     private func dismissCourseOfferViews() {
         if let offerView = courseOfferView {
             courseOfferView = nil
-            offerView.stopTimer()
             offerView.close()
+        }
+        if let payView = courseOfferPayView {
+            courseOfferPayView = nil
+            payView.stopTimer()
+            payView.close()
         }
         if let paidView = courseOfferPaidView {
             courseOfferPaidView = nil
@@ -456,6 +461,13 @@ class AppDelegate: UIResponder, UIApplicationDelegate {
         let view = CourseOfferView(frame: CGRect(x: 0, y: 0, width: min(UIScreen.main.bounds.width - 32, 720), height: 0))
         courseOfferView = view
         view.offer = offer
+        view.okAction = { [weak self, weak view] in
+            guard let self else { return }
+            if self.courseOfferView === view {
+                self.courseOfferView = nil
+            }
+            showCourseOfferPayIfNeeded()
+        }
         view.closeAction = { [weak self, weak view] in
             guard let self else { return }
             if self.courseOfferView === view {
@@ -463,6 +475,34 @@ class AppDelegate: UIResponder, UIApplicationDelegate {
             }
             OrderManager.shared.consumePendingCourseOffer(id: offer._id, state: offer.state)
             self.continueAfterCourseOfferDismissal()
+        }
+        view.popup(inView: window, position: .center, tapBackgroundClose: false)
+        return true
+    }
+    
+    @discardableResult
+    private func showCourseOfferPayIfNeeded() -> Bool {
+        guard OrderManager.shared.siteTime == nil,
+              let offer = OrderManager.shared.pendingCourseOffer,
+              offer.state == 0,
+              let window = UIWindow.hudkeyWindow else {
+            return false
+        }
+        cancelOrderFinishFlow()
+        if let payView = courseOfferPayView {
+            courseOfferPayView = nil
+            payView.close()
+        }
+        
+        let view = CourseOfferPayView(frame: CGRect(x: 0, y: 0, width: min(UIScreen.main.bounds.width - 32, 720), height: 0))
+        courseOfferPayView = view
+        view.offer = offer
+        view.closeAction = { [weak self, weak view] in
+            guard let self else { return }
+            if self.courseOfferPayView === view {
+                self.courseOfferPayView = nil
+            }
+            showCourseOfferIfNeeded()
         }
         view.popup(inView: window, position: .center, tapBackgroundClose: false)
         return true
@@ -483,8 +523,12 @@ class AppDelegate: UIResponder, UIApplicationDelegate {
         cancelOrderFinishFlow()
         if let offerView = courseOfferView {
             courseOfferView = nil
-            offerView.stopTimer()
             offerView.close()
+        }
+        if let payView = courseOfferPayView {
+            courseOfferPayView = nil
+            payView.stopTimer()
+            payView.close()
         }
         
         let view = CourseOfferPaidView(frame: CGRect(x: 0, y: 0, width: min(UIScreen.main.bounds.width - 32, 720), height: 0))

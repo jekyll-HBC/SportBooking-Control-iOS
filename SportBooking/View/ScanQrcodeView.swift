@@ -134,9 +134,7 @@ class ScanQrcodeView: UIView {
     
     private func setup() {
         backgroundColor = .clear
-        
-        return
-        
+                
         captureSession = AVCaptureSession()
         
         if let videoDevice = AVCaptureDevice.default(.builtInWideAngleCamera, for: .video, position: .front) {

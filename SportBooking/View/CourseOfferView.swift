@@ -146,6 +146,7 @@ class CourseOfferView: UIView {
         button.tintColor = .white
         button.titleLabel?.font = .systemFont(ofSize: 16, weight: .medium)
         button.setTitle("立即加购", for: .normal)
+        button.addTarget(self, action: #selector(actionOk), for: .touchUpInside)
         return button
     }()
     private lazy var cancelButton: UIButton = {
@@ -166,10 +167,7 @@ class CourseOfferView: UIView {
         return txVodPlayer
     }()
     
-    private let timerDuration: TimeInterval = 1
-    private var timer: DispatchSourceTimer?
-    private var payLeftSeconds = 0
-    
+    var okAction: (() -> Void)?
     var closeAction: (() -> Void)?
     var offer: CourseOffer! {
         didSet {
@@ -180,15 +178,15 @@ class CourseOfferView: UIView {
             coachAvatarImageView.cloudSetImage(withURLString: offer.coach_avatar, mode: .scaleAspectFill)
             coachNicknameLabel.text = offer.coach_nickname
             coachIntroLabel.text = offer.coach_intro
-            payLeftSeconds = offer.pay_expire_time! / 1000 - Int(Date().timeIntervalSince1970)
-            startTimer()
+            
             let priceString = NSMutableAttributedString()
             priceString.append(NSAttributedString(string: "¥", attributes: [.font: UIFont.systemFont(ofSize: 16, weight: .semibold)]))
             priceString.append(NSAttributedString(string: "\(Double(offer.course_price) / 100)", attributes: [.font: UIFont.systemFont(ofSize: 24, weight: .semibold)]))
             priceLabel.attributedText = priceString
             
-            let url = "https://vdept3.bdstatic.com/mda-rhmiwm1gaxs5jvk5/cae_h264/1755904053812667697/mda-rhmiwm1gaxs5jvk5.mp4?v_from_s=hkapp-haokan-hna&auth_key=1781595830-0-0-2a260cfb67956f66b817bf44d59a13ca&bcevod_channel=searchbox_feed&pd=1&cr=0&cd=0&pt=3&logid=2630015561&vid=4489421645257179138&klogid=2630015561&abtest="
+            let url = "https://vdept3.bdstatic.com/mda-pmj9523jxatr23sm/cae_h264/1703057199139078490/mda-pmj9523jxatr23sm.mp4?v_from_s=hkapp-haokan-nanjing&auth_key=1781632420-0-0-fbef18d8a1518867883f869b17a77cef&bcevod_channel=searchbox_feed&pd=1&cr=0&cd=0&pt=3&logid=3220865316&vid=445134881110710289&klogid=3220865316&abtest="
             player.loop = true
+            player.setMute(true)
             player.startVodPlay(url)
         }
     }
@@ -280,7 +278,256 @@ class CourseOfferView: UIView {
         }
     }
     
+    
+    @objc private func actionOk() {
+        close {
+            self.okAction?()
+        }
+    }
+    
     @objc private func actionCancel() {
+        close {
+            self.closeAction?()
+        }
+    }
+}
+
+// MARK: - CourseOfferPayView
+
+class CourseOfferPayView: UIView {
+    private lazy var payTypeLabel: InsetLabel = {
+        let label = InsetLabel()
+        label.backgroundColor = .systemGreen
+        label.layer.cornerRadius = 9
+        label.layer.masksToBounds = true
+        label.edgeInsets = UIEdgeInsets(top: 0, left: 8, bottom: 0, right: 8)
+        label.font = .systemFont(ofSize: 12)
+        label.textColor = .white
+        label.numberOfLines = 0
+        label.text = "微信扫码支付"
+        return label
+    }()
+    private lazy var titleLabel: UILabel = {
+        let label = UILabel()
+        label.textColor = .systemOrange
+        label.font = UIFont.systemFont(ofSize: 16, weight: .bold)
+        label.numberOfLines = 0
+        return label
+    }()
+    private lazy var payLabel: UILabel = {
+        let label = UILabel()
+        label.textColor = .label
+        label.font = UIFont.systemFont(ofSize: 24, weight: .bold)
+        label.numberOfLines = 0
+        label.text = "请扫码支付"
+        return label
+    }()
+    private lazy var tipLabel: UILabel = {
+        let label = UILabel()
+        label.textColor = .label
+        label.font = UIFont.systemFont(ofSize: 18, weight: .bold)
+        label.numberOfLines = 0
+        label.text = "支付成功后，系统会立即把订单和场地信息推送给"
+        return label
+    }()
+    private lazy var qrCodeView: UIView = {
+        let view = UIView()
+        view.backgroundColor = .systemGray5
+        view.layer.cornerRadius = 8
+        view.layer.masksToBounds = true
+        
+        view.addSubview(qrCodeImageView)
+        view.addSubview(tradeNoLabel)
+        
+        qrCodeImageView.snp.makeConstraints { make in
+            make.leading.equalTo(8)
+            make.trailing.equalTo(-8)
+            make.top.equalTo(8)
+            make.width.equalTo(136)
+            make.height.equalTo(136)
+        }
+        
+        tradeNoLabel.snp.makeConstraints { make in
+            make.leading.greaterThanOrEqualTo(8)
+            make.trailing.lessThanOrEqualTo(-8)
+            make.centerX.equalToSuperview()
+            make.top.equalTo(qrCodeImageView.snp.bottom).offset(8)
+            make.bottom.equalTo(-8)
+        }
+        
+        return view
+    }()
+    private lazy var qrCodeImageView: UIImageView = {
+        let imageView = UIImageView()
+        imageView.layer.cornerRadius = 4
+        imageView.layer.masksToBounds = true
+        return imageView
+    }()
+    private lazy var tradeNoLabel: UILabel = {
+        let label = UILabel()
+        label.textColor = .secondaryLabel
+        label.font = UIFont.systemFont(ofSize: 12, weight: .medium)
+        label.numberOfLines = 0
+        label.text = "订单号"
+        return label
+    }()
+    private lazy var payTimeLabel: UILabel = {
+        let label = UILabel()
+        label.textColor = .systemRed
+        label.font = UIFont.monospacedSystemFont(ofSize: 12, weight: .medium)
+        label.numberOfLines = 0
+        label.text = "剩余"
+        return label
+    }()
+    private lazy var cancelButton: UIButton = {
+        let button = UIButton(type: .system)
+        button.backgroundColor = .systemGray
+        button.layer.cornerRadius = 8
+        button.layer.masksToBounds = true
+        button.tintColor = .white
+        button.titleLabel?.font = UIFont.systemFont(ofSize: 16, weight: .medium)
+        button.setTitle("返回课程信息", for: .normal)
+        button.addTarget(self, action: #selector(actionClose), for: .touchUpInside)
+        return button
+    }()
+    
+    private let timerDuration: TimeInterval = 1
+    private var timer: DispatchSourceTimer?
+    private var payLeftSeconds = 0
+    
+    var closeAction: (() -> Void)?
+    var offer: CourseOffer! {
+        didSet {
+            titleLabel.text = offer.course_title
+            
+            let payString = NSMutableAttributedString(string: "请扫码支付")
+            payString.append(NSAttributedString(string: "¥", attributes: [.font: UIFont.systemFont(ofSize: 16, weight: .bold), .foregroundColor: UIColor.systemOrange]))
+            payString.append(NSAttributedString(string: "\(Double(offer.course_price) / 100)", attributes: [.font: UIFont.systemFont(ofSize: 24, weight: .bold), .foregroundColor: UIColor.systemOrange]))
+            payLabel.attributedText = payString
+            
+            qrCodeImageView.image = textToQRCodeImage(offer.pay_code_url!)
+            
+            payLeftSeconds = offer.pay_expire_time! / 1000 - Int(Date().timeIntervalSince1970)
+            payTimeLabel.text = payTimeText()
+            startTimer()
+            
+            if offer.coach_nickname.hasSuffix("教练") {
+                tipLabel.text = "支付成功后，系统会立即把订单和场地信息推送给\(offer.coach_nickname)"
+            } else {
+                tipLabel.text = "支付成功后，系统会立即把订单和场地信息推送给\(offer.coach_nickname)教练"
+            }
+            
+        }
+    }
+    
+    override init(frame: CGRect) {
+        super.init(frame: frame)
+        
+        setup()
+        createUI()
+    }
+    
+    required init?(coder: NSCoder) {
+        fatalError("init(coder:) has not been implemented")
+    }
+    
+    private func setup() {
+        backgroundColor = .systemBackground
+        layer.cornerRadius = 16
+        layer.masksToBounds = true
+    }
+    
+    private func createUI() {
+        addSubview(payTypeLabel)
+        addSubview(titleLabel)
+        addSubview(payLabel)
+        addSubview(tipLabel)
+        addSubview(qrCodeView)
+        addSubview(payTimeLabel)
+        addSubview(cancelButton)
+        
+        payTypeLabel.snp.makeConstraints { make in
+            make.leading.equalTo(16)
+            make.top.equalTo(16)
+            make.height.equalTo(18)
+        }
+        
+        if frame.width >= 712 {
+            titleLabel.snp.makeConstraints { make in
+                make.leading.equalTo(16)
+                make.top.equalTo(payTypeLabel.snp.bottom).offset(24)
+            }
+            
+            payLabel.snp.makeConstraints { make in
+                make.leading.equalTo(16)
+                make.top.equalTo(titleLabel.snp.bottom).offset(8)
+            }
+            
+            tipLabel.snp.makeConstraints { make in
+                make.leading.equalTo(16)
+                make.top.equalTo(payLabel.snp.bottom).offset(16)
+            }
+            
+            qrCodeView.snp.makeConstraints { make in
+                make.leading.greaterThanOrEqualTo(titleLabel.snp.trailing).offset(16)
+                make.leading.greaterThanOrEqualTo(payLabel.snp.trailing).offset(16)
+                make.leading.greaterThanOrEqualTo(tipLabel.snp.trailing).offset(16)
+                make.trailing.equalTo(-16)
+                make.centerY.equalTo(payLabel).offset(8)
+            }
+            
+            payTimeLabel.snp.makeConstraints { make in
+                make.centerX.equalTo(qrCodeView)
+                make.top.equalTo(qrCodeView.snp.bottom).offset(8)
+            }
+            
+            cancelButton.snp.makeConstraints { make in
+                make.leading.equalTo(16)
+                make.top.equalTo(tipLabel.snp.bottom).offset(24)
+                make.bottom.equalTo(-16)
+                make.width.equalTo((frame.width - 48) * 0.5)
+                make.height.equalTo(44)
+            }
+        } else {
+            titleLabel.snp.makeConstraints { make in
+                make.leading.equalTo(16)
+                make.trailing.lessThanOrEqualTo(-16)
+                make.top.equalTo(payTypeLabel.snp.bottom).offset(24)
+            }
+            
+            payLabel.snp.makeConstraints { make in
+                make.leading.equalTo(16)
+                make.trailing.lessThanOrEqualTo(-16)
+                make.top.equalTo(titleLabel.snp.bottom).offset(8)
+            }
+            
+            tipLabel.snp.makeConstraints { make in
+                make.leading.equalTo(16)
+                make.trailing.lessThanOrEqualTo(-16)
+                make.top.equalTo(payLabel.snp.bottom).offset(16)
+            }
+            
+            qrCodeView.snp.makeConstraints { make in
+                make.centerX.equalToSuperview()
+                make.top.equalTo(tipLabel.snp.bottom).offset(16)
+            }
+            
+            payTimeLabel.snp.makeConstraints { make in
+                make.centerX.equalTo(qrCodeView)
+                make.top.equalTo(qrCodeView.snp.bottom).offset(8)
+            }
+            
+            cancelButton.snp.makeConstraints { make in
+                make.centerX.equalToSuperview()
+                make.top.equalTo(payTimeLabel.snp.bottom).offset(24)
+                make.bottom.equalTo(-16)
+                make.width.equalTo((frame.width - 48) * 0.5)
+                make.height.equalTo(44)
+            }
+        }
+    }
+    
+    @objc private func actionClose() {
         close {
             self.closeAction?()
         }
@@ -297,6 +544,7 @@ class CourseOfferView: UIView {
             if payLeftSeconds <= 0 {
                 stopTimer()
             }
+            payTimeLabel.text = payTimeText()
         }
         timer?.resume()
     }
@@ -329,22 +577,21 @@ class CourseOfferView: UIView {
     }
     
     // 剩余xx分xx秒
-    private func payTipText() -> NSAttributedString {
-        let string = NSMutableAttributedString(string: "微信扫码支付 ")
+    private func payTimeText() -> String {
         if payLeftSeconds <= 0 {
-            string.append(NSAttributedString(string: "已过期", attributes: [.foregroundColor: UIColor.systemRed]))
-            return string
+            return "已过期"
         }
         let minutes = payLeftSeconds / 60
         let seconds = payLeftSeconds % 60
         if minutes > 0 {
-            string.append(NSAttributedString(string: "\(minutes)分\(seconds)秒后过期", attributes: [.foregroundColor: UIColor.systemRed]))
+            return "\(minutes)分\(seconds)秒后过期"
         } else {
-            string.append(NSAttributedString(string: "\(seconds)秒后过期", attributes: [.foregroundColor: UIColor.systemRed]))
+            return "\(seconds)秒后过期"
         }
-        return string
     }
 }
+
+// MARK: - CourseOfferPaidView
 
 class CourseOfferPaidView: UIView {
     private lazy var successImageView: UIImageView = {
@@ -382,7 +629,7 @@ class CourseOfferPaidView: UIView {
         button.layer.cornerRadius = 8
         button.layer.masksToBounds = true
         button.tintColor = .white
-        button.titleLabel?.font = UIFont.systemFont(ofSize: 14, weight: .medium)
+        button.titleLabel?.font = UIFont.systemFont(ofSize: 16, weight: .medium)
         button.setTitle("知道了", for: .normal)
         button.addTarget(self, action: #selector(actionClose), for: .touchUpInside)
         return button
