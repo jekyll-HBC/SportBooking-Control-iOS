@@ -280,14 +280,16 @@ class CourseOfferView: UIView {
     
     
     @objc private func actionOk() {
-        close {
-            self.okAction?()
+        close { [weak self] in
+            self?.player.stopPlay()
+            self?.okAction?()
         }
     }
     
     @objc private func actionCancel() {
-        close {
-            self.closeAction?()
+        close { [weak self] in
+            self?.player.stopPlay()
+            self?.closeAction?()
         }
     }
 }
@@ -528,8 +530,8 @@ class CourseOfferPayView: UIView {
     }
     
     @objc private func actionClose() {
-        close {
-            self.closeAction?()
+        close { [weak self] in
+            self?.closeAction?()
         }
     }
     
@@ -709,8 +711,8 @@ class CourseOfferPaidView: UIView {
     }
     
     @objc private func actionClose() {
-        close {
-            self.closeAction?()
+        close { [weak self] in
+            self?.closeAction?()
         }
     }
 }
