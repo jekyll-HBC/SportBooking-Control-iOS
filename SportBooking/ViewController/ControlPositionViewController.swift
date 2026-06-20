@@ -213,6 +213,7 @@ class ControlPositionViewController: UIViewController {
                 make.height.equalTo(40)
             }
             courseTipLabel.text = CourseManager.shared.courseOffer?.course_title
+            courseTipButton.setTitle(CourseManager.shared.courseOffer!.state == 1 ? "已购买" : "立即加购", for: .normal)
             
             courtView.snp.updateConstraints { make in
                 make.top.equalTo(courseTipView.snp.bottom).offset(8)
