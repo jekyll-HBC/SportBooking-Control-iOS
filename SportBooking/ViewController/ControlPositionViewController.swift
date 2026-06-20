@@ -15,6 +15,40 @@ extension Notification.Name {
 
 class ControlPositionViewController: UIViewController {
     private lazy var scrollView = makeScrollView()
+    private lazy var courseTipView: UIView = {
+        let view = UIView()
+        view.backgroundColor = .systemOrange
+        view.layer.cornerRadius = 4
+        view.layer.masksToBounds = true
+        
+        view.addSubview(courseTipLabel)
+        view.addSubview(courseTipButton)
+        
+        courseTipLabel.snp.makeConstraints { make in
+            make.center.equalToSuperview()
+        }
+        
+        courseTipButton.snp.makeConstraints { make in
+            make.trailing.equalTo(-12)
+            make.height.equalTo(40)
+        }
+        
+        return view
+    }()
+    private lazy var courseTipLabel: UILabel = {
+        let label = UILabel()
+        label.textColor = .white
+        label.font = .systemFont(ofSize: 14, weight: .medium)
+        return label
+    }()
+    private lazy var courseTipButton: UIButton = {
+        let button = UIButton(type: .system)
+        button.tintColor = .systemGreen
+        button.titleLabel?.font = .systemFont(ofSize: 14, weight: .medium)
+        button.setTitle("立即加购", for: .normal)
+        button.addTarget(self, action: #selector(actionViewCourseOffer), for: .touchUpInside)
+        return button
+    }()
     private lazy var courtView: CourtView = {
         let view = CourtView()
         view.positionsUpdatedBlock = { [weak self] positions in
@@ -73,6 +107,8 @@ class ControlPositionViewController: UIViewController {
     
     deinit {
         print("\(classForCoder) deinit")
+        
+        NotificationCenter.default.removeObserver(self)
     }
     
     // MARK: - Setup
@@ -83,6 +119,7 @@ class ControlPositionViewController: UIViewController {
         view.backgroundColor = .systemBackground
         
         NotificationCenter.default.addObserver(self, selector: #selector(onSiteChanged), name: .SiteChanged, object: nil)
+        NotificationCenter.default.addObserver(self, selector: #selector(onCourseOfferUpdated), name: .CourseOfferUpdated, object: nil)
     }
     
     // MARK: - Create UI
@@ -111,15 +148,23 @@ class ControlPositionViewController: UIViewController {
             make.width.equalToSuperview()
         }
         
+        containerView.addSubview(courseTipView)
         containerView.addSubview(courtView)
         containerView.addSubview(selectedBallsView)
         containerView.addSubview(positionsView)
         containerView.addSubview(controlView)
         
+        courseTipView.snp.makeConstraints { make in
+            make.top.equalTo(0)
+            make.leading.equalTo(8)
+            make.trailing.equalTo(-8)
+            make.height.equalTo(0)
+        }
+        
         let width = UIScreen.main.bounds.width - 16
         let height = round(width * 0.4)
         courtView.snp.makeConstraints { make in
-            make.top.equalTo(8)
+            make.top.equalTo(courseTipView.snp.bottom).offset(8)
             make.leading.equalTo(8)
             make.trailing.equalTo(-8)
             make.height.equalTo(height)
@@ -148,12 +193,40 @@ class ControlPositionViewController: UIViewController {
     }
     
     // MARK: - Actions
+    
+    @objc private func actionViewCourseOffer() {
+        CourseManager.shared.showCourseOfferView()
+    }
         
     // MARK: - Notifications
     
     @objc private func onSiteChanged(_ notification: Notification) {
         if let site = notification.userInfo?["site"] as? Site {
             positionsView.positionSections = site.position_sections ?? []
+        }
+    }
+    
+    @objc private func onCourseOfferUpdated(_ notification: Notification) {
+        if CourseManager.shared.courseOffer != nil {
+            courseTipView.snp.updateConstraints { make in
+                make.top.equalTo(8)
+                make.height.equalTo(40)
+            }
+            courseTipLabel.text = CourseManager.shared.courseOffer?.course_title
+            
+            courtView.snp.updateConstraints { make in
+                make.top.equalTo(courseTipView.snp.bottom).offset(8)
+            }
+        } else {
+            courseTipView.snp.updateConstraints { make in
+                make.top.equalTo(0)
+                make.height.equalTo(0)
+            }
+            courseTipLabel.text = nil
+            
+            courtView.snp.updateConstraints { make in
+                make.top.equalTo(courseTipView.snp.bottom).offset(0)
+            }
         }
     }
     

@@ -155,7 +155,7 @@ class CourseOfferView: UIView {
         button.layer.masksToBounds = true
         button.tintColor = .white
         button.titleLabel?.font = .systemFont(ofSize: 16, weight: .medium)
-        button.setTitle("稍后再说", for: .normal)
+        button.setTitle("放弃，继续练球", for: .normal)
         button.addTarget(self, action: #selector(actionCancel), for: .touchUpInside)
         return button
     }()
@@ -210,7 +210,7 @@ class CourseOfferView: UIView {
                 player.resume()
             } else {
                 player.setupVideoWidget(playerView, insert: 0)
-                player.startVodPlay(offer.coach_cover_video_url)
+                player.startVodPlay(offer.video_url)
                 hasVideo = true
             }
         } else {
@@ -278,6 +278,11 @@ class CourseOfferView: UIView {
                 make.centerY.equalTo(playerView)
             }
             
+            coachAvatarImageView.snp.updateConstraints { make in
+                make.width.equalTo(120)
+                make.height.equalTo(120)
+            }
+            
             playerView.snp.makeConstraints { make in
                 make.leading.equalTo(coachView.snp.trailing).offset(16)
                 make.trailing.equalTo(-16)
@@ -296,6 +301,11 @@ class CourseOfferView: UIView {
                 make.leading.equalTo(16)
                 make.trailing.equalTo(-16)
                 make.top.equalTo(remarkLabel.snp.bottom).offset(16)
+            }
+            
+            coachAvatarImageView.snp.updateConstraints { make in
+                make.width.equalTo(72)
+                make.height.equalTo(72)
             }
             
             playerView.snp.makeConstraints { make in

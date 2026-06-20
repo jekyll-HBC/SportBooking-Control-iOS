@@ -39,7 +39,7 @@ class ControlView: UIView {
         
         return collectionView
     }()
-    private lazy var startStopButton: UIButton = {
+    private lazy var startButton: UIButton = {
         let button = UIButton(type: .system)
         button.backgroundColor = .systemGreen
         button.layer.cornerRadius = 30
@@ -49,8 +49,22 @@ class ControlView: UIView {
         button.layer.shadowRadius = 8
         button.tintColor = .white
         button.titleLabel?.font = .systemFont(ofSize: 24, weight: .medium)
-        button.setTitle("启  动", for: .normal)
-        button.addTarget(self, action: #selector(actionStarStop), for: .touchUpInside)
+        button.setTitle("启动", for: .normal)
+        button.addTarget(self, action: #selector(actionStart), for: .touchUpInside)
+        return button
+    }()
+    private lazy var stopButton: UIButton = {
+        let button = UIButton(type: .system)
+        button.backgroundColor = .systemRed
+        button.layer.cornerRadius = 30
+        button.layer.shadowColor = UIColor.systemRed.withAlphaComponent(0.2).cgColor
+        button.layer.shadowOffset = .zero
+        button.layer.shadowOpacity = 1
+        button.layer.shadowRadius = 8
+        button.tintColor = .white
+        button.titleLabel?.font = .systemFont(ofSize: 24, weight: .medium)
+        button.setTitle("停止", for: .normal)
+        button.addTarget(self, action: #selector(actionStop), for: .touchUpInside)
         return button
     }()
     private lazy var acTitleLabel: UILabel = {
@@ -127,21 +141,7 @@ class ControlView: UIView {
     private var finsihTipPlaying = false
     private var stopTipShowing = false
     private var audioPlayer: AVAudioPlayer? = nil
-    private var started = false {
-        didSet {
-            startStopButton.backgroundColor = started ? .systemRed : .systemGreen
-            startStopButton.layer.shadowColor = (started ? UIColor.systemRed : UIColor.systemGreen).withAlphaComponent(0.2).cgColor
-            startStopButton.tintColor = .white
-            startStopButton.titleLabel?.text = started ? "停  止" : "启  动"
-            startStopButton.setTitle(started ? "停  止" : "启  动", for: .normal)
-            if started {
-                BluetoothManager.shared.send(message: Control.start())
-            } else {
-                BluetoothManager.shared.send(message: Control.stop())
-                NotificationCenter.default.post(name: .TennisMachineStopped, object: nil)
-            }
-        }
-    }
+    
     private var leftTime: TimeInterval = 0 {
         didSet {
             leftTimeLabel.textColor = leftTime <= OrderManager.finishTipDelta ? .systemRed : .label
@@ -153,7 +153,7 @@ class ControlView: UIView {
                 showStopTipVC()
             }
             if leftTime <= 0 {
-                started = false
+                OrderManager.shared.started = false
             }
         }
     }
@@ -189,7 +189,8 @@ class ControlView: UIView {
     private func createUI() {
         addSubview(plusMinusTipLabel)
         addSubview(collectionView)
-        addSubview(startStopButton)
+        addSubview(startButton)
+        addSubview(stopButton)
         addSubview(acTitleLabel)
         addSubview(acOnButton)
         addSubview(acOffButton)
@@ -213,10 +214,17 @@ class ControlView: UIView {
             make.height.equalTo(height)
         }
         
-        startStopButton.snp.makeConstraints { make in
-            make.centerX.equalToSuperview()
+        startButton.snp.makeConstraints { make in
+            make.leading.equalTo(12)
             make.top.equalTo(collectionView.snp.bottom).offset(0)
-            make.width.equalTo((UIScreen.main.bounds.width - 16) * 0.88)
+            make.height.equalTo(60)
+        }
+        
+        stopButton.snp.makeConstraints { make in
+            make.leading.equalTo(startButton.snp.trailing).offset(12)
+            make.trailing.equalTo(-12)
+            make.top.equalTo(collectionView.snp.bottom).offset(0)
+            make.width.equalTo(startButton)
             make.height.equalTo(60)
         }
         
@@ -249,7 +257,7 @@ class ControlView: UIView {
         
         leftTimeLabel.snp.makeConstraints { make in
             make.centerX.equalToSuperview()
-            make.top.equalTo(startStopButton.snp.bottom).offset(16)
+            make.top.equalTo(startButton.snp.bottom).offset(16)
         }
         
         tipLabel.snp.makeConstraints { make in
@@ -261,9 +269,12 @@ class ControlView: UIView {
     
     // MARK: - Actions
     
-    @objc func actionStarStop() {
-        started.toggle()
-        AudioServicesPlaySystemSound(1123)
+    @objc func actionStart() {
+        OrderManager.shared.started = true
+    }
+    
+    @objc func actionStop() {
+        OrderManager.shared.started = false
     }
     
     @objc private func actionAcOn() {
@@ -396,7 +407,7 @@ class ControlView: UIView {
             return
         }
         
-        started = false
+        OrderManager.shared.started = false
         
         stopTipShowing = true
         

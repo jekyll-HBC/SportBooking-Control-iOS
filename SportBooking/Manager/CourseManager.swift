@@ -7,6 +7,10 @@
 
 import UIKit
 
+extension Notification.Name {
+    static let CourseOfferUpdated = Notification.Name("SportBooking-CourseOfferUpdatedNotification")
+}
+
 class CourseManager {
     static let shared = CourseManager()
     
@@ -16,8 +20,9 @@ class CourseManager {
             self?.showCourseOfferPayView()
         }
         view.closeAction = { [weak self] in
-            self?.courseOffer = nil
+            self?.courseOffer?.isHidden = true
             self?.courseOfferView.clearPlayer()
+            OrderManager.shared.started = true
         }
         return view
     }()
@@ -31,32 +36,58 @@ class CourseManager {
     private lazy var courseOfferPaidView: CourseOfferPaidView = {
         let view = CourseOfferPaidView(frame: courseOfferView.frame)
         view.closeAction = { [weak self] in
-            self?.courseOffer = nil
             self?.courseOfferView.clearPlayer()
         }
         return view
     }()
     
-    private var courseOffer: CourseOffer?
+    var courseOffer: CourseOffer? {
+        didSet {
+            NotificationCenter.default.post(name: .CourseOfferUpdated, object: nil)
+        }
+    }
     
     func receiveCourseOffer(_ offer: CourseOffer) {
-        if courseOffer != nil {
+        if OrderManager.shared.siteTime == nil {
+            clear()
+            return
+        }
+        
+        if courseOffer != nil && !courseOffer!.isHidden {
             if courseOffer!._id == offer._id && courseOffer!.state == 0 && offer.state == 1 {
                 courseOffer = offer
                 showCourseOfferPaidView()
             }
         } else {
             courseOffer = offer
-            showCourseOfferView()
+            getVideoUrl { [weak self] url in
+                self?.courseOffer?.video_url = url ?? ""
+                self?.showCourseOfferView()
+            }
         }
     }
     
-    private func showCourseOfferView() {
-        guard let courseOffer,
+    func clear() {
+        courseOffer = nil
+        if courseOfferView.superview != nil {
+            courseOfferView.close()
+        }
+        if courseOfferPayView.superview != nil {
+            courseOfferPayView.close()
+        }
+        if courseOfferPaidView.superview != nil {
+            courseOfferPaidView.close()
+        }
+    }
+    
+    func showCourseOfferView() {
+        guard var courseOffer,
               courseOffer.state == 0,
               let window = UIWindow.hudkeyWindow else {
             return
         }
+        
+        courseOffer.isHidden = false
         
         courseOfferView.offer = courseOffer
         courseOfferView.popup(inView: window, position: .center, tapBackgroundClose: false)
@@ -106,6 +137,17 @@ class CourseManager {
         } completion: { _ in
             fromView.removeFromSuperview()
             fromView.alpha = 1
+        }
+    }
+    
+    func getVideoUrl(_ completed: ((String?) -> Void)?) {
+        guard let urlString = courseOffer!.coach_cover_video_url else { return }
+        Endpoint.getTempFileURL(fileList: [urlString]) { files, error in
+            if error == nil {
+                completed?(files!.first!.tempFileURL)
+            } else {
+                completed?(nil)
+            }
         }
     }
 }

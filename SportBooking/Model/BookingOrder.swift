@@ -62,6 +62,26 @@ struct CourseOffer: Codable {
     var state = 0
     var pay_code_url: String?
     var pay_expire_time: Int?
+    
+    var video_url = ""
+    var isHidden: Bool = false
+    
+    enum CodingKeys: String, CodingKey {
+        case _id
+        case course_level
+        case course_tip
+        case course_title
+        case course_count
+        case course_price
+        case remark
+        case coach_avatar
+        case coach_nickname
+        case coach_intro
+        case coach_cover_video_url
+        case state
+        case pay_code_url
+        case pay_expire_time
+    }
 }
 
 struct BookingOrder: Codable {

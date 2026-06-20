@@ -7,13 +7,13 @@
 
 import Foundation
 import Alamofire
+import AVFoundation
 
 extension Notification.Name {
     static let CheckOrderResult = Notification.Name("SportBooking-CheckOrderResultNotification")
     static let AdminOpenOrder = Notification.Name("SportBooking-AdminOpenOrderNotification")
     static let SiteTimeUpdated = Notification.Name("SportBooking-SiteTimeUpdatedNotification")
     static let SiteLeftTimeUpdated = Notification.Name("SportBooking-SiteLeftTimeUpdatedNotification")
-    static let TennisMachineStopped = Notification.Name("SportBooking-TennisMachineStoppedNotification")
 }
 
 enum OrderResult {
@@ -36,6 +36,22 @@ class OrderManager {
     private var timer: DispatchSourceTimer?
     private var playTime: TimeInterval? // 开始打球时间，如果晚到了，后面没被订场，是否顺延？
     
+    var started = false {
+        didSet {
+            if siteTime == nil {
+                return
+            }
+            
+            if started {
+                BluetoothManager.shared.send(message: Control.start())
+            } else {
+                BluetoothManager.shared.send(message: Control.stop())
+            }
+            
+            AudioServicesPlaySystemSound(1123)
+        }
+    }
+
     var placeList: PlaceList? {
         didSet {
             if let site = placeList?.selectedSite {
@@ -80,6 +96,8 @@ class OrderManager {
                 UserDefaults.standard.set(nil, forKey: "SportBooking-SiteTime")
                 
                 BluetoothManager.shared.send(message: Control.stop())
+                
+                CourseManager.shared.clear()
             }
         }
     }
