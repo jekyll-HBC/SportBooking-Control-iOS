@@ -42,24 +42,9 @@ extension UIView {
         
         setPuPopupPosition(position)
         
-        // 如果高度为0，先根据内容布局计算出实际高度
-        var popupWidth = frame.width
-        var popupHeight = frame.height
-        if popupHeight == 0 {
-            if popupWidth == 0 {
-                popupWidth = size.width - 32
-            }
-            let fitSize = CGSize(width: popupWidth, height: UIView.layoutFittingCompressedSize.height)
-            let calculatedSize = systemLayoutSizeFitting(fitSize,
-                                                         withHorizontalFittingPriority: .required,
-                                                         verticalFittingPriority: .fittingSizeLevel)
-            popupWidth = calculatedSize.width
-            popupHeight = calculatedSize.height
-        }
-        
         switch position {
         case .center:
-            frame = CGRect(x: (size.width - popupWidth) * 0.5, y: (size.height - popupHeight) * 0.5, width: popupWidth, height: popupHeight)
+            frame = CGRect(x: (size.width - frame.width) * 0.5, y: (size.height - frame.height) * 0.5, width: frame.width, height: frame.height)
             alpha = 0
             transform = CGAffineTransform(scaleX: 0.5, y: 0.5)
             UIView.animate(withDuration: 0.25, delay: 0, usingSpringWithDamping: 1, initialSpringVelocity: 0, options: [.beginFromCurrentState, .curveEaseOut]) {
@@ -68,13 +53,10 @@ extension UIView {
                 self.transform = .identity
             }
         case .bottom:
-            frame = CGRect(x: (size.width - popupWidth) * 0.5, y: (size.height - popupHeight) * 0.5, width: popupWidth, height: popupHeight)
-            alpha = 0
-            transform = CGAffineTransform(scaleX: 0.5, y: 0.5)
+            frame = CGRect(x: (size.width - frame.width) * 0.5, y: size.height, width: frame.width, height: frame.height)
             UIView.animate(withDuration: 0.25, delay: 0, usingSpringWithDamping: 1, initialSpringVelocity: 0, options: [.beginFromCurrentState, .curveEaseOut]) {
                 backgroundView.backgroundColor = UIColor(white: 0, alpha: 0.5)
-                self.alpha = 1
-                self.transform = .identity
+                self.frame = CGRect(x: (size.width - self.frame.width) * 0.5, y: size.height - self.frame.height, width: self.frame.width, height: self.frame.height)
             }
         }
     }
@@ -91,12 +73,14 @@ extension UIView {
                 completed?()
                 self.puBackgroundView()?.removeFromSuperview()
                 self.removeFromSuperview()
+                self.alpha = 1
+                self.transform = .identity
             }
         case .bottom:
             UIView.animate(withDuration: 0.25, delay: 0, usingSpringWithDamping: 1, initialSpringVelocity: 0, options: [.beginFromCurrentState, .curveEaseOut]) {
                 self.puBackgroundView()?.backgroundColor = .clear
-                self.alpha = 0
-                self.transform = CGAffineTransform(scaleX: 0.5, y: 0.5)
+                let size = self.puBackgroundView()!.bounds.size
+                self.frame = CGRect(x: (size.width - self.frame.width) * 0.5, y: size.height, width: self.frame.width, height: self.frame.height)
             } completion: { _ in
                 completed?()
                 self.puBackgroundView()?.removeFromSuperview()

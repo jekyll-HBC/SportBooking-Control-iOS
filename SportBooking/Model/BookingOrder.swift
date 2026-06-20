@@ -58,6 +58,7 @@ struct CourseOffer: Codable {
     var coach_avatar = ""
     var coach_nickname = ""
     var coach_intro = ""
+    var coach_cover_video_url: String?
     var state = 0
     var pay_code_url: String?
     var pay_expire_time: Int?

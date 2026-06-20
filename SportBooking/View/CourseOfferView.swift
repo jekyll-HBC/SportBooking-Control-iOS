@@ -49,9 +49,8 @@ class CourseOfferView: UIView {
         
         priceLabel.setContentCompressionResistancePriority(.required, for: .horizontal)
         priceLabel.snp.makeConstraints { make in
-            make.leading.greaterThanOrEqualTo(16)
-            make.trailing.lessThanOrEqualTo(-16)
-            make.centerX.equalToSuperview()
+            make.leading.equalTo(16)
+            make.trailing.equalTo(-16)
             make.top.equalTo(priceInfoLabel.snp.bottom).offset(4)
             make.bottom.equalTo(-8)
         }
@@ -93,8 +92,8 @@ class CourseOfferView: UIView {
             make.leading.equalTo(8)
             make.top.equalTo(8)
             make.bottom.equalTo(-8)
-            make.width.equalTo(64)
-            make.height.equalTo(64)
+            make.width.equalTo(72)
+            make.height.equalTo(72)
         }
         
         coachNicknameLabel.snp.makeConstraints { make in
@@ -113,7 +112,7 @@ class CourseOfferView: UIView {
     private lazy var coachAvatarImageView: UIImageView = {
         let imageView = UIImageView()
         imageView.contentMode = .scaleAspectFill
-        imageView.layer.cornerRadius = 32
+        imageView.layer.cornerRadius = 36
         imageView.layer.masksToBounds = true
         return imageView
     }()
@@ -163,9 +162,12 @@ class CourseOfferView: UIView {
     
     private lazy var player: TXVodPlayer = {
         let txVodPlayer = TXVodPlayer()
-        txVodPlayer.setupVideoWidget(playerView, insert: 0)
+        txVodPlayer.loop = true
+        txVodPlayer.setMute(true)
         return txVodPlayer
     }()
+    
+    private var hasVideo = false
     
     var okAction: (() -> Void)?
     var closeAction: (() -> Void)?
@@ -184,10 +186,9 @@ class CourseOfferView: UIView {
             priceString.append(NSAttributedString(string: "\(Double(offer.course_price) / 100)", attributes: [.font: UIFont.systemFont(ofSize: 24, weight: .semibold)]))
             priceLabel.attributedText = priceString
             
-            let url = "https://vdept3.bdstatic.com/mda-pmj9523jxatr23sm/cae_h264/1703057199139078490/mda-pmj9523jxatr23sm.mp4?v_from_s=hkapp-haokan-nanjing&auth_key=1781632420-0-0-fbef18d8a1518867883f869b17a77cef&bcevod_channel=searchbox_feed&pd=1&cr=0&cd=0&pt=3&logid=3220865316&vid=445134881110710289&klogid=3220865316&abtest="
-            player.loop = true
-            player.setMute(true)
-            player.startVodPlay(url)
+            let fitSize = CGSize(width: frame.width, height: UIView.layoutFittingCompressedSize.height)
+            let calculatedSize = systemLayoutSizeFitting(fitSize, withHorizontalFittingPriority: .required, verticalFittingPriority: .fittingSizeLevel)
+            frame.size.height = calculatedSize.height
         }
     }
     
@@ -199,6 +200,29 @@ class CourseOfferView: UIView {
     
     required init?(coder: NSCoder) {
         fatalError("init(coder:) has not been implemented")
+    }
+    
+    override func didMoveToSuperview() {
+        super.didMoveToSuperview()
+        
+        if superview !== nil {
+            if hasVideo {
+                player.resume()
+            } else {
+                player.setupVideoWidget(playerView, insert: 0)
+                player.startVodPlay(offer.coach_cover_video_url)
+                hasVideo = true
+            }
+        } else {
+            player.pause()
+        }
+    }
+    
+    func clearPlayer() {
+        hasVideo = false
+        
+        player.stopPlay()
+        player.removeVideoWidget()
     }
     
     private func setup() {
@@ -232,7 +256,6 @@ class CourseOfferView: UIView {
         
         titleLabel.snp.makeConstraints { make in
             make.leading.equalTo(16)
-            make.trailing.lessThanOrEqualTo(-16)
             make.top.equalTo(tipLabel.snp.bottom).offset(8)
         }
         
@@ -243,23 +266,44 @@ class CourseOfferView: UIView {
             make.leading.greaterThanOrEqualTo(titleLabel.snp.trailing).offset(16)
         }
         
-        remarkLabel.snp.makeConstraints { make in
-            make.leading.equalTo(16)
-            make.trailing.lessThanOrEqualTo(-16)
-            make.top.equalTo(titleLabel.snp.bottom).offset(16)
-        }
-        
-        coachView.snp.makeConstraints { make in
-            make.leading.equalTo(16)
-            make.trailing.equalTo(-16)
-            make.top.equalTo(remarkLabel.snp.bottom).offset(16)
-        }
-        
-        playerView.snp.makeConstraints { make in
-            make.centerX.equalToSuperview()
-            make.top.equalTo(coachView.snp.bottom).offset(16)
-            make.width.equalTo(240)
-            make.height.equalTo(240)
+        if frame.width >= 712 {
+            remarkLabel.snp.makeConstraints { make in
+                make.leading.equalTo(16)
+                make.trailing.lessThanOrEqualTo(playerView.snp.leading).offset(-16)
+                make.top.equalTo(titleLabel.snp.bottom).offset(16)
+            }
+            
+            coachView.snp.makeConstraints { make in
+                make.leading.equalTo(16)
+                make.centerY.equalTo(playerView)
+            }
+            
+            playerView.snp.makeConstraints { make in
+                make.leading.equalTo(coachView.snp.trailing).offset(16)
+                make.trailing.equalTo(-16)
+                make.top.equalTo(priceView.snp.bottom).offset(16)
+                make.width.equalTo(268)
+                make.height.equalTo(268)
+            }
+        } else {
+            remarkLabel.snp.makeConstraints { make in
+                make.leading.equalTo(16)
+                make.trailing.lessThanOrEqualTo(priceView.snp.leading).offset(-16)
+                make.top.equalTo(titleLabel.snp.bottom).offset(16)
+            }
+            
+            coachView.snp.makeConstraints { make in
+                make.leading.equalTo(16)
+                make.trailing.equalTo(-16)
+                make.top.equalTo(remarkLabel.snp.bottom).offset(16)
+            }
+            
+            playerView.snp.makeConstraints { make in
+                make.centerX.equalToSuperview()
+                make.top.equalTo(coachView.snp.bottom).offset(16)
+                make.width.equalTo(268)
+                make.height.equalTo(268)
+            }
         }
         
         okButton.snp.makeConstraints { make in
@@ -280,15 +324,11 @@ class CourseOfferView: UIView {
     
     
     @objc private func actionOk() {
-        close { [weak self] in
-            self?.player.stopPlay()
-            self?.okAction?()
-        }
+        okAction?()
     }
     
     @objc private func actionCancel() {
         close { [weak self] in
-            self?.player.stopPlay()
             self?.closeAction?()
         }
     }
@@ -345,8 +385,7 @@ class CourseOfferPayView: UIView {
             make.leading.equalTo(8)
             make.trailing.equalTo(-8)
             make.top.equalTo(8)
-            make.width.equalTo(136)
-            make.height.equalTo(136)
+            make.width.equalTo(qrCodeImageView.snp.height)
         }
         
         tradeNoLabel.snp.makeConstraints { make in
@@ -411,7 +450,7 @@ class CourseOfferPayView: UIView {
             
             payLeftSeconds = offer.pay_expire_time! / 1000 - Int(Date().timeIntervalSince1970)
             payTimeLabel.text = payTimeText()
-            startTimer()
+            
             
             if offer.coach_nickname.hasSuffix("教练") {
                 tipLabel.text = "支付成功后，系统会立即把订单和场地信息推送给\(offer.coach_nickname)"
@@ -431,6 +470,16 @@ class CourseOfferPayView: UIView {
     
     required init?(coder: NSCoder) {
         fatalError("init(coder:) has not been implemented")
+    }
+    
+    override func didMoveToSuperview() {
+        super.didMoveToSuperview()
+        
+        if superview != nil {
+            startTimer()
+        } else {
+            stopTimer()
+        }
     }
     
     private func setup() {
@@ -454,85 +503,52 @@ class CourseOfferPayView: UIView {
             make.height.equalTo(18)
         }
         
+        titleLabel.snp.makeConstraints { make in
+            make.leading.equalTo(16)
+            make.trailing.lessThanOrEqualTo(-16)
+            make.top.equalTo(payTypeLabel.snp.bottom).offset(24)
+        }
+        
+        payLabel.snp.makeConstraints { make in
+            make.leading.equalTo(16)
+            make.top.equalTo(titleLabel.snp.bottom).offset(8)
+        }
+        
+        tipLabel.snp.makeConstraints { make in
+            make.leading.equalTo(16)
+            make.trailing.lessThanOrEqualTo(-16)
+            make.top.equalTo(payLabel.snp.bottom).offset(16)
+        }
+        
         if frame.width >= 712 {
-            titleLabel.snp.makeConstraints { make in
-                make.leading.equalTo(16)
-                make.top.equalTo(payTypeLabel.snp.bottom).offset(24)
-            }
-            
-            payLabel.snp.makeConstraints { make in
-                make.leading.equalTo(16)
-                make.top.equalTo(titleLabel.snp.bottom).offset(8)
-            }
-            
-            tipLabel.snp.makeConstraints { make in
-                make.leading.equalTo(16)
-                make.top.equalTo(payLabel.snp.bottom).offset(16)
-            }
-            
             qrCodeView.snp.makeConstraints { make in
-                make.leading.greaterThanOrEqualTo(titleLabel.snp.trailing).offset(16)
-                make.leading.greaterThanOrEqualTo(payLabel.snp.trailing).offset(16)
-                make.leading.greaterThanOrEqualTo(tipLabel.snp.trailing).offset(16)
-                make.trailing.equalTo(-16)
-                make.centerY.equalTo(payLabel).offset(8)
-            }
-            
-            payTimeLabel.snp.makeConstraints { make in
-                make.centerX.equalTo(qrCodeView)
-                make.top.equalTo(qrCodeView.snp.bottom).offset(8)
-            }
-            
-            cancelButton.snp.makeConstraints { make in
-                make.leading.equalTo(16)
+                make.centerX.equalToSuperview()
                 make.top.equalTo(tipLabel.snp.bottom).offset(24)
-                make.bottom.equalTo(-16)
-                make.width.equalTo((frame.width - 48) * 0.5)
-                make.height.equalTo(44)
+                make.width.equalTo(188)
             }
         } else {
-            titleLabel.snp.makeConstraints { make in
-                make.leading.equalTo(16)
-                make.trailing.lessThanOrEqualTo(-16)
-                make.top.equalTo(payTypeLabel.snp.bottom).offset(24)
-            }
-            
-            payLabel.snp.makeConstraints { make in
-                make.leading.equalTo(16)
-                make.trailing.lessThanOrEqualTo(-16)
-                make.top.equalTo(titleLabel.snp.bottom).offset(8)
-            }
-            
-            tipLabel.snp.makeConstraints { make in
-                make.leading.equalTo(16)
-                make.trailing.lessThanOrEqualTo(-16)
-                make.top.equalTo(payLabel.snp.bottom).offset(16)
-            }
-            
             qrCodeView.snp.makeConstraints { make in
                 make.centerX.equalToSuperview()
-                make.top.equalTo(tipLabel.snp.bottom).offset(16)
+                make.top.equalTo(tipLabel.snp.bottom).offset(88)
+                make.width.equalTo(188)
             }
-            
-            payTimeLabel.snp.makeConstraints { make in
-                make.centerX.equalTo(qrCodeView)
-                make.top.equalTo(qrCodeView.snp.bottom).offset(8)
-            }
-            
-            cancelButton.snp.makeConstraints { make in
-                make.centerX.equalToSuperview()
-                make.top.equalTo(payTimeLabel.snp.bottom).offset(24)
-                make.bottom.equalTo(-16)
-                make.width.equalTo((frame.width - 48) * 0.5)
-                make.height.equalTo(44)
-            }
+        }
+        
+        payTimeLabel.snp.makeConstraints { make in
+            make.centerX.equalTo(qrCodeView)
+            make.top.equalTo(qrCodeView.snp.bottom).offset(8)
+        }
+        
+        cancelButton.snp.makeConstraints { make in
+            make.centerX.equalToSuperview()
+            make.bottom.equalTo(-16)
+            make.width.equalTo((frame.width - 48) * 0.5)
+            make.height.equalTo(44)
         }
     }
     
     @objc private func actionClose() {
-        close { [weak self] in
-            self?.closeAction?()
-        }
+        closeAction?()
     }
     
     func startTimer() {
@@ -687,11 +703,20 @@ class CourseOfferPaidView: UIView {
             make.top.equalTo(successImageView.snp.bottom).offset(8)
         }
         
-        titleLabel.snp.makeConstraints { make in
-            make.leading.greaterThanOrEqualTo(16)
-            make.trailing.lessThanOrEqualTo(-16)
-            make.centerX.equalToSuperview()
-            make.top.equalTo(successLabel.snp.bottom).offset(16)
+        if frame.width >= 712 {
+            titleLabel.snp.makeConstraints { make in
+                make.leading.greaterThanOrEqualTo(16)
+                make.trailing.lessThanOrEqualTo(-16)
+                make.centerX.equalToSuperview()
+                make.top.equalTo(successLabel.snp.bottom).offset(88)
+            }
+        } else {
+            titleLabel.snp.makeConstraints { make in
+                make.leading.greaterThanOrEqualTo(16)
+                make.trailing.lessThanOrEqualTo(-16)
+                make.centerX.equalToSuperview()
+                make.top.equalTo(successLabel.snp.bottom).offset(188)
+            }
         }
         
         tipLabel.snp.makeConstraints { make in
@@ -703,7 +728,6 @@ class CourseOfferPaidView: UIView {
         
         okButton.snp.makeConstraints { make in
             make.centerX.equalToSuperview()
-            make.top.equalTo(tipLabel.snp.bottom).offset(16)
             make.bottom.equalTo(-16)
             make.width.equalTo((frame.width - 48) * 0.5)
             make.height.equalTo(44)

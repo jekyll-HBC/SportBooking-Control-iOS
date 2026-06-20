@@ -118,7 +118,7 @@ struct Endpoint {
                     if let dataString = value.resp_data,
                        let result = try? JSONSerialization.jsonObject(with: dataString.data(using: .utf8)!) as? [String: Any],
                        let errMsg = result["errMsg"] as? String {
-                        if errMsg == "collection.update:ok" {
+                        if errMsg == "document.update:ok" {
                             completion(nil)
                         } else {
                             completion("更新DeviceToken失败，更新数据库失败")

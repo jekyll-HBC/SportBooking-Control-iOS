@@ -13,7 +13,6 @@ extension Notification.Name {
     static let AdminOpenOrder = Notification.Name("SportBooking-AdminOpenOrderNotification")
     static let SiteTimeUpdated = Notification.Name("SportBooking-SiteTimeUpdatedNotification")
     static let SiteLeftTimeUpdated = Notification.Name("SportBooking-SiteLeftTimeUpdatedNotification")
-    static let CourseOfferUpdated = Notification.Name("SportBooking-CourseOfferUpdatedNotification")
     static let TennisMachineStopped = Notification.Name("SportBooking-TennisMachineStoppedNotification")
 }
 
@@ -26,11 +25,6 @@ enum OrderResult {
 }
 
 class OrderManager {
-    private struct CourseOfferKey: Hashable {
-        let id: String
-        let state: Int
-    }
-    
     static let shared = OrderManager()
     
     static let startDelta: TimeInterval = 10 * 60
@@ -47,16 +41,16 @@ class OrderManager {
             if let site = placeList?.selectedSite {
                 NotificationCenter.default.post(name: .SiteChanged, object: nil, userInfo: ["site": site])
                 if let deviceToken = deviceToken, deviceToken != site.device_token {
-                    //                    Endpoint.updateSiteDeviceToken(siteId: site._id, deviceToken: deviceToken) { error in
-                    //                        if error != nil {
-                    //                            HUD.show(status: .error, subtitle: error)
-                    //                        }
-                    //                    }
+                    Endpoint.updateSiteDeviceToken(siteId: site._id, deviceToken: deviceToken) { error in
+                        if error != nil {
+                            HUD.show(status: .error, subtitle: error)
+                        }
+                    }
                 }
                 
-                //                let serviceId = BluetoothManager.getUUIDString(selectedSite.place_id)
-                //                let characteristicId = BluetoothManager.getUUIDString(selectedSite._id)
-                //                BluetoothManager.shared.addService(serviceId: serviceId, characteristicId: characteristicId)
+//                let serviceId = BluetoothManager.getUUIDString(selectedSite.place_id)
+//                let characteristicId = BluetoothManager.getUUIDString(selectedSite._id)
+//                BluetoothManager.shared.addService(serviceId: serviceId, characteristicId: characteristicId)
             }
         }
     }
@@ -89,9 +83,17 @@ class OrderManager {
             }
         }
     }
-    var deviceToken: String?
-    var pendingCourseOffer: CourseOffer?
-    private var receivedCourseOfferKeys = Set<CourseOfferKey>()
+    var deviceToken: String? {
+        didSet {
+            if let site = placeList?.selectedSite, let deviceToken = deviceToken, deviceToken != site.device_token {
+                Endpoint.updateSiteDeviceToken(siteId: site._id, deviceToken: deviceToken) { error in
+                    if error != nil {
+                        HUD.show(status: .error, subtitle: error)
+                    }
+                }
+            }
+        }
+    }
     
     static func checkOrderData(_ data: Data) {
         guard let site = shared.placeList?.selectedSite else {
@@ -305,18 +307,6 @@ class OrderManager {
     func stopTimer() {
         timer?.cancel()
         timer = nil
-    }
-    
-    func receiveCourseOffer(_ offer: CourseOffer) {
-        let key = CourseOfferKey(id: offer._id, state: offer.state)
-        guard receivedCourseOfferKeys.insert(key).inserted else { return }
-        pendingCourseOffer = offer
-        NotificationCenter.default.post(name: .CourseOfferUpdated, object: nil, userInfo: ["offer": offer])
-    }
-    
-    func consumePendingCourseOffer(id: String, state: Int) {
-        guard pendingCourseOffer?._id == id, pendingCourseOffer?.state == state else { return }
-        pendingCourseOffer = nil
     }
     
     func checkSiteTime(_ siteTime: SiteTime?) {

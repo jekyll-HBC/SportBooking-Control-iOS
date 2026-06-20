@@ -134,6 +134,8 @@ class ScanQrcodeView: UIView {
     
     private func setup() {
         backgroundColor = .clear
+        
+        return
                 
         captureSession = AVCaptureSession()
         

@@ -212,12 +212,6 @@ class LoginViewController: UIViewController {
         }
     }
     
-    @objc private func onCopyDeviceToken() {
-        let token = OrderManager.shared.deviceToken
-        UIPasteboard.general.string = token
-        HUD.show(status: .success, subtitle: "复制成功", direction: .horizontal)
-    }
-    
     override func viewDidLoad() {
         super.viewDidLoad()
         
@@ -313,17 +307,6 @@ class LoginViewController: UIViewController {
             make.centerX.equalToSuperview()
             make.bottom.equalTo(-24)
             make.height.equalTo(40)
-        }
-        
-        let button = UIButton(type: .system)
-        button.setTitle("复制推送Token", for: .normal)
-        button.addTarget(self, action: #selector(onCopyDeviceToken), for: .touchUpInside)
-        view.addSubview(button)
-        button.snp.makeConstraints { make in
-            make.top.equalTo(refreshButton.snp.bottom).offset(16)
-            make.leading.equalTo(16)
-            make.width.equalTo(108)
-            make.height.equalTo(36)
         }
     }
     
