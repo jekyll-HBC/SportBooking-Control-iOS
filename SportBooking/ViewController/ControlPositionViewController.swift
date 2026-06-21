@@ -130,6 +130,7 @@ class ControlPositionViewController: UIViewController {
         view.backgroundColor = .systemBackground
         
         NotificationCenter.default.addObserver(self, selector: #selector(onSiteChanged), name: .SiteChanged, object: nil)
+        NotificationCenter.default.addObserver(self, selector: #selector(onSiteTimeUpdated), name: .SiteTimeUpdated, object: nil)
         NotificationCenter.default.addObserver(self, selector: #selector(onCourseOfferUpdated), name: .CourseOfferUpdated, object: nil)
     }
     
@@ -236,6 +237,13 @@ class ControlPositionViewController: UIViewController {
     @objc private func onSiteChanged(_ notification: Notification) {
         if let site = notification.userInfo?["site"] as? Site {
             positionsView.positionSections = site.position_sections ?? []
+        }
+    }
+    
+    @objc private func onSiteTimeUpdated() {
+        if OrderManager.shared.siteTime == nil {
+            courseSeconds = 0
+            stopTimer()
         }
     }
     
