@@ -9,6 +9,7 @@
 /* Begin PBXBuildFile section */
 		4DCDC696A399AD3C4CD8BD06 /* Pods_SportBooking.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 37EA77F83B34BD2DE58D7604 /* Pods_SportBooking.framework */; };
 		73594B0A2FDE8F1900B784E3 /* CourseOfferView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 73594B092FDE8F1800B784E3 /* CourseOfferView.swift */; };
+		7379C1B42FE7B35E00DD5FE8 /* course_finish_tip.mp3 in Resources */ = {isa = PBXBuildFile; fileRef = 7379C1B32FE7B35E00DD5FE8 /* course_finish_tip.mp3 */; };
 		739185502FE59EEB0001C959 /* CourseManager.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7391854F2FE59ED60001C959 /* CourseManager.swift */; };
 		E4166C4A2BE0BC0500A61535 /* YSHorDashRadiusBoard.swift in Sources */ = {isa = PBXBuildFile; fileRef = E4166C492BE0BC0500A61535 /* YSHorDashRadiusBoard.swift */; };
 		E4166C4C2BE0BC4300A61535 /* YSVerDashRadiusBoard.swift in Sources */ = {isa = PBXBuildFile; fileRef = E4166C4B2BE0BC4300A61535 /* YSVerDashRadiusBoard.swift */; };
@@ -68,6 +69,7 @@
 /* Begin PBXFileReference section */
 		37EA77F83B34BD2DE58D7604 /* Pods_SportBooking.framework */ = {isa = PBXFileReference; explicitFileType = wrapper.framework; includeInIndex = 0; path = Pods_SportBooking.framework; sourceTree = BUILT_PRODUCTS_DIR; };
 		73594B092FDE8F1800B784E3 /* CourseOfferView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CourseOfferView.swift; sourceTree = "<group>"; };
+		7379C1B32FE7B35E00DD5FE8 /* course_finish_tip.mp3 */ = {isa = PBXFileReference; lastKnownFileType = audio.mp3; path = course_finish_tip.mp3; sourceTree = "<group>"; };
 		7391854F2FE59ED60001C959 /* CourseManager.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CourseManager.swift; sourceTree = "<group>"; };
 		8A8C7529C69DD693B8A7E666 /* Pods-SportBooking.debug.xcconfig */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.xcconfig; name = "Pods-SportBooking.debug.xcconfig"; path = "Target Support Files/Pods-SportBooking/Pods-SportBooking.debug.xcconfig"; sourceTree = "<group>"; };
 		DE553E8332A2866AF78EDB01 /* Pods-SportBooking.release.xcconfig */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.xcconfig; name = "Pods-SportBooking.release.xcconfig"; path = "Target Support Files/Pods-SportBooking/Pods-SportBooking.release.xcconfig"; sourceTree = "<group>"; };
@@ -241,6 +243,7 @@
 			isa = PBXGroup;
 			children = (
 				E460251F2BA30F64009FF0C3 /* finish_tip.mp3 */,
+				7379C1B32FE7B35E00DD5FE8 /* course_finish_tip.mp3 */,
 			);
 			path = Audio;
 			sourceTree = "<group>";
@@ -409,6 +412,7 @@
 			files = (
 				E45E17832B5D2C61002E3D00 /* LaunchScreen.storyboard in Resources */,
 				E46025202BA30F64009FF0C3 /* finish_tip.mp3 in Resources */,
+				7379C1B42FE7B35E00DD5FE8 /* course_finish_tip.mp3 in Resources */,
 				E45E17802B5D2C61002E3D00 /* Assets.xcassets in Resources */,
 				E4278CF42BCD757800DF7AE7 /* Silence.wav in Resources */,
 				E48456952B5E460D00662F9E /* HUD.xcassets in Resources */,

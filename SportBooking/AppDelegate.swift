@@ -289,10 +289,12 @@ class AppDelegate: UIResponder, UIApplicationDelegate {
            type == "course_offer",
            let offerDict = userInfo["offer"] as? [AnyHashable : Any],
            let data = try? JSONSerialization.data(withJSONObject: offerDict) {
-            if let courseOffer = try? JSONDecoder().decode(CourseOffer.self, from: data) {
+            do {
+                let courseOffer = try JSONDecoder().decode(CourseOffer.self, from: data)
                 CourseManager.shared.receiveCourseOffer(courseOffer)
                 completionHandler(.newData)
-            } else {
+            } catch {
+                print("decode CourseOffer error: \(error)")
                 HUD.show(status: .error, subtitle: "课程信息错误")
                 completionHandler(.failed)
             }

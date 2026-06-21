@@ -159,6 +159,17 @@ class CourseOfferView: UIView {
         button.addTarget(self, action: #selector(actionCancel), for: .touchUpInside)
         return button
     }()
+    private lazy var closeButton: UIButton = {
+        let button = UIButton(type: .system)
+        button.backgroundColor = .systemGreen
+        button.layer.cornerRadius = 8
+        button.layer.masksToBounds = true
+        button.tintColor = .white
+        button.titleLabel?.font = .systemFont(ofSize: 16, weight: .medium)
+        button.setTitle("继续练球", for: .normal)
+        button.addTarget(self, action: #selector(actionClose), for: .touchUpInside)
+        return button
+    }()
     
     private lazy var player: TXVodPlayer = {
         let txVodPlayer = TXVodPlayer()
@@ -170,6 +181,7 @@ class CourseOfferView: UIView {
     private var hasVideo = false
     
     var okAction: (() -> Void)?
+    var cancelAction: (() -> Void)?
     var closeAction: (() -> Void)?
     var offer: CourseOffer! {
         didSet {
@@ -189,6 +201,10 @@ class CourseOfferView: UIView {
             let fitSize = CGSize(width: frame.width, height: UIView.layoutFittingCompressedSize.height)
             let calculatedSize = systemLayoutSizeFitting(fitSize, withHorizontalFittingPriority: .required, verticalFittingPriority: .fittingSizeLevel)
             frame.size.height = calculatedSize.height
+            
+            okButton.isHidden = offer.state != 0
+            cancelButton.isHidden = offer.state != 0
+            closeButton.isHidden = offer.state == 0
         }
     }
     
@@ -241,6 +257,7 @@ class CourseOfferView: UIView {
         addSubview(playerView)
         addSubview(okButton)
         addSubview(cancelButton)
+        addSubview(closeButton)
         
         levelLabel.snp.makeConstraints { make in
             make.leading.equalTo(16)
@@ -278,9 +295,10 @@ class CourseOfferView: UIView {
                 make.centerY.equalTo(playerView)
             }
             
+            coachAvatarImageView.layer.cornerRadius = 44
             coachAvatarImageView.snp.updateConstraints { make in
-                make.width.equalTo(120)
-                make.height.equalTo(120)
+                make.width.equalTo(88)
+                make.height.equalTo(88)
             }
             
             playerView.snp.makeConstraints { make in
@@ -303,6 +321,7 @@ class CourseOfferView: UIView {
                 make.top.equalTo(remarkLabel.snp.bottom).offset(16)
             }
             
+            coachAvatarImageView.layer.cornerRadius = 36
             coachAvatarImageView.snp.updateConstraints { make in
                 make.width.equalTo(72)
                 make.height.equalTo(72)
@@ -330,6 +349,14 @@ class CourseOfferView: UIView {
             make.width.equalTo(okButton)
             make.height.equalTo(44)
         }
+        
+        closeButton.snp.makeConstraints { make in
+            make.centerX.equalToSuperview()
+            make.top.equalTo(playerView.snp.bottom).offset(16)
+            make.bottom.equalTo(-16)
+            make.width.equalTo((frame.width - 48) * 0.5)
+            make.height.equalTo(44)
+        }
     }
     
     
@@ -338,6 +365,12 @@ class CourseOfferView: UIView {
     }
     
     @objc private func actionCancel() {
+        close { [weak self] in
+            self?.cancelAction?()
+        }
+    }
+    
+    @objc private func actionClose() {
         close { [weak self] in
             self?.closeAction?()
         }
@@ -561,7 +594,7 @@ class CourseOfferPayView: UIView {
         closeAction?()
     }
     
-    func startTimer() {
+    private func startTimer() {
         stopTimer()
         
         timer = DispatchSource.makeTimerSource(queue: .main)
@@ -577,7 +610,7 @@ class CourseOfferPayView: UIView {
         timer?.resume()
     }
     
-    func stopTimer() {
+    private func stopTimer() {
         timer?.cancel()
         timer = nil
     }

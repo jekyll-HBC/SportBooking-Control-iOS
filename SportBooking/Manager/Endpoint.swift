@@ -360,7 +360,7 @@ struct Endpoint {
                 return
             }
             
-            let params = StartOrderParameters(action: "startOrder", data: ["site_id": siteId, "reservation_id": reservationId])
+            let params = ActionDataParameters(action: "startOrder", data: ["site_id": siteId, "reservation_id": reservationId])
             AF.request(cloudfunctionURL(accessToken!, "order"), method: .post, parameters: params, encoder: JSONParameterEncoder.default).responseDecodable(of: ResponseDecodable.self) { response in
                 debugPrint("Response: \(response)")
                 switch response.result {
@@ -375,10 +375,41 @@ struct Endpoint {
                             completion(errMsg)
                         }
                     } else {
-                        completion("控制失败，未知错误")
+                        completion("开启订单失败，未知错误")
                     }
                 case .failure(let error):
-                    completion("控制失败，\(error.localizedDescription)")
+                    completion("开启订单失败，\(error.localizedDescription)")
+                }
+            }
+        }
+    }
+    
+    static func startCourseOffer(_ courseOfferId: String, completion: @escaping (ErrorMsg?) -> Void) {
+        getAccessToken() { accessToken, error in
+            if error != nil {
+                completion(error)
+                return
+            }
+            
+            let params = ActionDataParameters(action: "startCourseOffer", data: ["course_offer_id": courseOfferId])
+            AF.request(cloudfunctionURL(accessToken!, "course"), method: .post, parameters: params, encoder: JSONParameterEncoder.default).responseDecodable(of: ResponseDecodable.self) { response in
+                debugPrint("Response: \(response)")
+                switch response.result {
+                case .success(let value):
+                    if let dataString = value.resp_data,
+                       let result = try? JSONSerialization.jsonObject(with: dataString.data(using: .utf8)!) as? [String: Any],
+                       let success = result["success"] as? Bool,
+                       let errMsg = result["errMsg"] as? String {
+                        if success {
+                            completion(nil)
+                        } else {
+                            completion(errMsg)
+                        }
+                    } else {
+                        completion("开始课程失败，未知错误")
+                    }
+                case .failure(let error):
+                    completion("开始课程失败，\(error.localizedDescription)")
                 }
             }
         }
@@ -408,7 +439,7 @@ struct OrderControlRequestParameters : Codable {
     let on: Bool
 }
 
-struct StartOrderParameters : Codable {
+struct ActionDataParameters : Codable {
     let action: String
     let data: [String: String]
 }

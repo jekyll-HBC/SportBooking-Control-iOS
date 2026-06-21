@@ -19,10 +19,14 @@ class CourseManager {
         view.okAction = { [weak self] in
             self?.showCourseOfferPayView()
         }
-        view.closeAction = { [weak self] in
+        view.cancelAction = { [weak self] in
             self?.courseOffer?.isHidden = true
             self?.courseOfferView.clearPlayer()
             OrderManager.shared.started = true
+        }
+        view.closeAction = { [weak self] in
+            self?.courseOffer?.isHidden = true
+            self?.courseOfferView.clearPlayer()
         }
         return view
     }()
@@ -82,7 +86,6 @@ class CourseManager {
     
     func showCourseOfferView() {
         guard var courseOffer,
-              courseOffer.state == 0,
               let window = UIWindow.hudkeyWindow else {
             return
         }
@@ -125,11 +128,14 @@ class CourseManager {
     }
     
     private func transToView(_ toView: UIView, fromView: UIView) {
+        guard let containerView = fromView.superview else { return }
+        
+        toView.frame = fromView.frame
         toView.alpha = 0
         toView.setPuBackgroundView(fromView.puBackgroundView())
         toView.setPuPopupPosition(fromView.puPopupPosition())
         fromView.alpha = 1
-        fromView.superview!.addSubview(toView)
+        containerView.addSubview(toView)
         
         UIView.animate(withDuration: 0.25, delay: 0, options: [.curveEaseInOut]) {
             toView.alpha = 1

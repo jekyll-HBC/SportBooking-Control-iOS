@@ -53,6 +53,7 @@ struct CourseOffer: Codable {
     var course_tip = ""
     var course_title = ""
     var course_count = 0
+    var course_time = 0
     var course_price = 0
     var remark = ""
     var coach_avatar = ""
@@ -72,6 +73,7 @@ struct CourseOffer: Codable {
         case course_tip
         case course_title
         case course_count
+        case course_time
         case course_price
         case remark
         case coach_avatar

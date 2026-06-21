@@ -8,6 +8,7 @@
 import UIKit
 import SnapKit
 import JXSegmentedView
+import AVFoundation
 
 extension Notification.Name {
     static let SiteChanged = Notification.Name("SportBooking-SiteChangedNotification")
@@ -20,15 +21,19 @@ class ControlPositionViewController: UIViewController {
         view.backgroundColor = .systemOrange
         view.layer.cornerRadius = 4
         view.layer.masksToBounds = true
+        view.addGestureRecognizer(UITapGestureRecognizer(target: self, action: #selector(actionViewCourseOffer)))
         
         view.addSubview(courseTipLabel)
         view.addSubview(courseTipButton)
         
         courseTipLabel.snp.makeConstraints { make in
-            make.center.equalToSuperview()
+            make.leading.equalTo(12)
+            make.centerY.equalToSuperview()
         }
         
+        courseTipButton.setContentCompressionResistancePriority(.required, for: .horizontal)
         courseTipButton.snp.makeConstraints { make in
+            make.leading.greaterThanOrEqualTo(courseTipLabel.snp.trailing).offset(12)
             make.trailing.equalTo(-12)
             make.height.equalTo(40)
         }
@@ -37,16 +42,17 @@ class ControlPositionViewController: UIViewController {
     }()
     private lazy var courseTipLabel: UILabel = {
         let label = UILabel()
-        label.textColor = .white
-        label.font = .systemFont(ofSize: 14, weight: .medium)
+        label.textColor = .white.withAlphaComponent(0.8)
+        label.font = .systemFont(ofSize: 14)
+        label.lineBreakMode = .byTruncatingTail
         return label
     }()
     private lazy var courseTipButton: UIButton = {
         let button = UIButton(type: .system)
-        button.tintColor = .systemGreen
-        button.titleLabel?.font = .systemFont(ofSize: 14, weight: .medium)
+        button.tintColor = .white
+        button.titleLabel?.font = .monospacedSystemFont(ofSize: 14, weight: .medium)
         button.setTitle("立即加购", for: .normal)
-        button.addTarget(self, action: #selector(actionViewCourseOffer), for: .touchUpInside)
+        button.addTarget(self, action: #selector(actionCourseOffer), for: .touchUpInside)
         return button
     }()
     private lazy var courtView: CourtView = {
@@ -95,6 +101,11 @@ class ControlPositionViewController: UIViewController {
             BluetoothManager.shared.send(message: Control.ballOrder())
         }
     }
+    private let timerDuration: TimeInterval = 1
+    private var timer: DispatchSourceTimer?
+    private var courseSeconds = 0
+    private var finsihTipPlaying = false
+    private var audioPlayer: AVAudioPlayer? = nil
     
     // MARK: - Life cycle
     
@@ -197,7 +208,29 @@ class ControlPositionViewController: UIViewController {
     @objc private func actionViewCourseOffer() {
         CourseManager.shared.showCourseOfferView()
     }
+    
+    @objc private func actionCourseOffer() {
+        guard let offer = CourseManager.shared.courseOffer else { return }
         
+        if offer.state == 0 {
+            CourseManager.shared.showCourseOfferView()
+        } else {
+            Endpoint.startCourseOffer(offer._id) { error in
+                if error != nil {
+                    HUD.show(status: .error, subtitle: error)
+                } else {
+                    HUD.show(status: .success, subtitle: "开始上课，课程时长\(offer.course_time)分钟")
+                    self.courseSeconds = offer.course_time * 60
+                    self.courseTipButton.isEnabled = false
+                    let title = self.courseTimeText()
+                    self.courseTipButton.titleLabel?.text = title
+                    self.courseTipButton.setTitle(title, for: .normal)
+                    self.startTimer()
+                }
+            }
+        }
+    }
+    
     // MARK: - Notifications
     
     @objc private func onSiteChanged(_ notification: Notification) {
@@ -213,8 +246,9 @@ class ControlPositionViewController: UIViewController {
                 make.height.equalTo(40)
             }
             courseTipLabel.text = CourseManager.shared.courseOffer?.course_title
-            courseTipButton.setTitle(CourseManager.shared.courseOffer!.state == 1 ? "已购买" : "立即加购", for: .normal)
-            
+            if timer == nil {
+                courseTipButton.setTitle(CourseManager.shared.courseOffer!.state == 1 ? "已购买，等待教练上课" : "立即加购", for: .normal)
+            }
             courtView.snp.updateConstraints { make in
                 make.top.equalTo(courseTipView.snp.bottom).offset(8)
             }
@@ -260,6 +294,80 @@ class ControlPositionViewController: UIViewController {
         }
         positions.removeAll()
     }
+    
+    private func startTimer() {
+        stopTimer()
+        
+        timer = DispatchSource.makeTimerSource(queue: .main)
+        timer?.schedule(deadline: .now(), repeating: timerDuration)
+        timer?.setEventHandler { [weak self] in
+            guard let self else { return }
+            courseSeconds -= 1
+            if abs(courseSeconds - 60) < 2 {
+                playFinishTipAudio()
+            }
+            if courseSeconds <= 0 {
+                stopTimer()
+            }
+            let title = courseTimeText()
+            courseTipButton.titleLabel?.text = title
+            courseTipButton.setTitle(title, for: .normal)
+        }
+        timer?.resume()
+    }
+    
+    private func stopTimer() {
+        timer?.cancel()
+        timer = nil
+    }
+    
+    // 剩余xx分xx秒
+    private func courseTimeText() -> String {
+        if courseSeconds <= 0 {
+            return "已结束"
+        }
+        let minutes = courseSeconds / 60
+        let seconds = courseSeconds % 60
+        if minutes > 0 {
+            return "\(minutes)分\(seconds)秒后结束"
+        } else {
+            return "\(seconds)秒后结束"
+        }
+    }
+    
+    private func playFinishTipAudio() {
+        if finsihTipPlaying {
+            return
+        }
+        
+        finsihTipPlaying = true
+        
+        do {
+            try AVAudioSession.sharedInstance().setCategory(.playback)
+            try AVAudioSession.sharedInstance().setActive(true)
+        } catch {
+            print("Failed to set audio session category: \(error.localizedDescription)")
+        }
+        
+        guard let url = Bundle.main.url(forResource: "course_finish_tip", withExtension: "mp3") else {
+            return
+        }
+        
+        do {
+            audioPlayer = try AVAudioPlayer(contentsOf: url)
+            audioPlayer?.volume = 1
+            audioPlayer?.delegate = self
+            audioPlayer?.prepareToPlay()
+        } catch {
+            print("Error loading audio file: \(error.localizedDescription)")
+        }
+        
+        audioPlayer?.play()
+        
+        DispatchQueue.main.asyncAfter(deadline: .now() + 5) {
+            self.finsihTipPlaying = false
+        }
+    }
 }
 
 // MARK: - JXSegmentedListContainerViewListDelegate
@@ -268,4 +376,9 @@ extension ControlPositionViewController: JXSegmentedListContainerViewListDelegat
     func listView() -> UIView {
         return view
     }
+}
+
+
+extension ControlPositionViewController: AVAudioPlayerDelegate {
+    
 }
