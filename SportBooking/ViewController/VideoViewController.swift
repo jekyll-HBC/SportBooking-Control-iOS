@@ -362,8 +362,8 @@ class VideoViewController: UIViewController {
         setUI()
 
         if replayMode, let cam = replayCamera, let file = replayDeviceFile {
-            // 回放模式：用 device_serial + channel_no 创建播放器，再播放 NVR 录像文件
-            player = EZPlayer.createPlayer(withDeviceSerial: cam.device_serial, cameraNo: cam.channel_no)
+            // 回放模式：用 EZOpenSDK 创建播放器（跟直播一致），再播放 NVR 录像文件
+            player = EZOpenSDK.createPlayer(withDeviceSerial: cam.device_serial, cameraNo: cam.channel_no)
             player?.delegate = self
             player?.setPlayerView(playerView)
             player?.startPlaybackFromDevice(file)
