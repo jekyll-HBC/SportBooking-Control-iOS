@@ -165,6 +165,29 @@ class ControlPositionViewController: UIViewController {
         containerView.addSubview(selectedBallsView)
         containerView.addSubview(positionsView)
         containerView.addSubview(controlView)
+
+        // Wire start/stop to TrainingSessionManager and ReplayBannerView
+        controlView.onStart = { [weak self] in
+            TrainingSessionManager.shared.startSession()
+            self?.controlView.replayBannerView.setState(.recording)
+        }
+        controlView.onStop = { [weak self] in
+            TrainingSessionManager.shared.endSession()
+            let session = TrainingSessionManager.shared.latestSession
+            var durationText = "本次训练录像"
+            if let dur = session?.duration {
+                let mins = Int(dur) / 60
+                let secs = Int(dur) % 60
+                durationText = "\(mins)分\(secs)秒 · 点击播放"
+            }
+            self?.controlView.replayBannerView.setState(.readyToReplay, durationText: durationText)
+            // Badge the Videos tab
+            self?.tabBarController?.tabBar.items?[1].badgeValue = "●"
+        }
+        controlView.replayBannerView.onTap = { [weak self] in
+            self?.tabBarController?.selectedIndex = 1
+            self?.tabBarController?.tabBar.items?[1].badgeValue = nil
+        }
         
         courseTipView.snp.makeConstraints { make in
             make.top.equalTo(0)

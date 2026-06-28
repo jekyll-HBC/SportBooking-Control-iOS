@@ -131,6 +131,43 @@ class ControlView: UIView {
         return label
     }()
     
+    var onStart: (() -> Void)?
+    var onStop: (() -> Void)?
+
+    private lazy var paramsCollapseRow: UIControl = {
+        let control = UIControl()
+        control.backgroundColor = .systemBackground
+        control.layer.cornerRadius = 10
+        control.layer.borderWidth = 1
+        control.layer.borderColor = UIColor.separator.cgColor
+        control.addTarget(self, action: #selector(actionExpandParams), for: .touchUpInside)
+        return control
+    }()
+    private lazy var paramsSummaryLabel: UILabel = {
+        let l = UILabel()
+        l.font = .systemFont(ofSize: 13)
+        l.textColor = .secondaryLabel
+        l.text = "当前参数"
+        return l
+    }()
+    private lazy var paramsValueLabel: UILabel = {
+        let l = UILabel()
+        l.font = .systemFont(ofSize: 13, weight: .medium)
+        l.textColor = .label
+        return l
+    }()
+    private lazy var paramsExpandIcon: UILabel = {
+        let l = UILabel()
+        l.text = "调整 ›"
+        l.font = .systemFont(ofSize: 12, weight: .semibold)
+        l.textColor = .systemBlue
+        return l
+    }()
+    private(set) lazy var replayBannerView: ReplayBannerView = {
+        let v = ReplayBannerView()
+        return v
+    }()
+
     private var items: [[String: AnyHashable]] = [
         ["key": "topRound", "name": "上轮速度", "min": 30, "max": 50, "step": 1, "value": 35],
         ["key": "bottomRound", "name": "下轮速度", "min": 30, "max": 50, "step": 1, "value": 30],
@@ -182,12 +219,17 @@ class ControlView: UIView {
         layer.cornerRadius = 4
         
         NotificationCenter.default.addObserver(self, selector: #selector(siteLeftTimeUpdated), name: .SiteLeftTimeUpdated, object: nil)
+
+        updateParamsSummary()
     }
     
     // MARK: - Create UI
     
     private func createUI() {
-        addSubview(plusMinusTipLabel)
+        // Keep collectionView in hierarchy for data purposes, but hide it visually
+        collectionView.isHidden = true
+        plusMinusTipLabel.isHidden = true
+
         addSubview(collectionView)
         addSubview(startButton)
         addSubview(stopButton)
@@ -197,12 +239,17 @@ class ControlView: UIView {
         addSubview(closeButton)
         addSubview(leftTimeLabel)
         addSubview(tipLabel)
-        
-        plusMinusTipLabel.snp.makeConstraints { make in
-            make.centerX.equalToSuperview()
-            make.top.equalTo(8)
-        }
-        
+
+        // Collapsed summary row
+        addSubview(paramsCollapseRow)
+        paramsCollapseRow.addSubview(paramsSummaryLabel)
+        paramsCollapseRow.addSubview(paramsValueLabel)
+        paramsCollapseRow.addSubview(paramsExpandIcon)
+
+        // Replay banner
+        addSubview(replayBannerView)
+
+        // collectionView has zero-height (hidden) — keep constraints for data binding
         var height = 16 + 96 + 32 + 8 + 18 + 4 + 16 + 16
         if horizontalLayout {
             height = 16 + 60 + 8 + 18 + 4 + 16 + 16
@@ -210,13 +257,40 @@ class ControlView: UIView {
         collectionView.snp.makeConstraints { make in
             make.leading.equalTo(0)
             make.trailing.equalTo(0)
-            make.top.equalTo(plusMinusTipLabel.snp.bottom).offset(0)
+            make.top.equalTo(0)
             make.height.equalTo(height)
         }
-        
+
+        paramsCollapseRow.snp.makeConstraints { make in
+            make.leading.equalTo(12)
+            make.trailing.equalTo(-12)
+            make.top.equalTo(8)
+            make.height.equalTo(52)
+        }
+        paramsSummaryLabel.snp.makeConstraints { make in
+            make.leading.equalTo(14)
+            make.top.equalTo(8)
+        }
+        paramsValueLabel.snp.makeConstraints { make in
+            make.leading.equalTo(14)
+            make.top.equalTo(paramsSummaryLabel.snp.bottom).offset(2)
+            make.bottom.equalTo(-8)
+        }
+        paramsExpandIcon.snp.makeConstraints { make in
+            make.trailing.equalTo(-14)
+            make.centerY.equalToSuperview()
+        }
+
+        replayBannerView.snp.makeConstraints { make in
+            make.leading.equalTo(12)
+            make.trailing.equalTo(-12)
+            make.top.equalTo(paramsCollapseRow.snp.bottom).offset(8)
+            make.height.equalTo(56)
+        }
+
         startButton.snp.makeConstraints { make in
             make.leading.equalTo(12)
-            make.top.equalTo(collectionView.snp.bottom).offset(0)
+            make.top.equalTo(replayBannerView.snp.bottom).offset(8)
             make.height.equalTo(60)
         }
         
@@ -271,25 +345,55 @@ class ControlView: UIView {
     
     @objc func actionStart() {
         OrderManager.shared.started = true
+        onStart?()
     }
-    
+
     @objc func actionStop() {
         OrderManager.shared.started = false
+        onStop?()
     }
     
     @objc private func actionAcOn() {
         requestControlAc(on: true)
     }
-    
+
     @objc private func actionAcOff() {
         requestControlAc(on: false)
     }
-    
+
+    @objc private func actionExpandParams() {
+        guard let vc = findViewController() else { return }
+        let sheet = ParamSheetViewController(items: items) { [weak self] updatedItems in
+            guard let self = self else { return }
+            for (i, item) in updatedItems.enumerated() {
+                self.items[i] = item
+            }
+            self.collectionView.reloadData()
+            self.updateParamsSummary()
+        }
+        sheet.modalPresentationStyle = .pageSheet
+        if let detent = sheet.sheetPresentationController {
+            detent.detents = [.medium()]
+            detent.prefersGrabberVisible = true
+        }
+        vc.present(sheet, animated: true)
+    }
+
+    private func updateParamsSummary() {
+        let topRound    = items[0]["value"] as? Int ?? 0
+        let bottomRound = items[1]["value"] as? Int ?? 0
+        let frequency   = items[2]["value"] as? Int ?? 0
+        let shortAngle  = items[3]["value"] as? Int ?? 0
+        paramsValueLabel.text = "上轮\(topRound) · 下轮\(bottomRound) · 频率\(frequency) · 高度\(shortAngle)"
+    }
+
     @objc private func actionClose() {
         let alertController = UIAlertController(title: "温馨提示", message: "订单还未到结束时间，确定提前结束订单？\n提前结束后，若在订单有效时间内重新验证订单，可继续使用。", preferredStyle: .alert)
         alertController.addAction(UIAlertAction(title: "取消", style: .cancel))
         alertController.addAction(UIAlertAction(title: "确定", style: .default, handler: { _ in
             OrderManager.shared.siteTime = nil
+            TrainingSessionManager.shared.reset()
+            self.replayBannerView.setState(.idle)
         }))
         alertController.view.tintColor = UIColor(named: "AccentColor")
         findViewController()?.present(alertController, animated: true)

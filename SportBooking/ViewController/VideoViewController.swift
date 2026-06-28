@@ -39,6 +39,10 @@ class VideoViewController: UIViewController {
     var orangeLayer: CALayer?
     /// 录像文件地址
     var filePath: String?
+    /// When true, plays back a recording instead of live stream.
+    var replayMode = false
+    /// The NVR recording to play back (set when replayMode == true).
+    var recordFile: EZRecordFile?
     /// 预览播放器
     var player: EZPlayer?
     /// 对讲播放器
@@ -354,6 +358,17 @@ class VideoViewController: UIViewController {
         super.viewDidLoad()
         // 视图初始化设置
         setUI()
+
+        if replayMode, let file = recordFile {
+            // Playback mode: use record file URL from NVR
+            player = EZOpenSDK.createPlayer(withUrl: file.recFileUrl)
+            player?.delegate = self
+            player?.setPlayerView(playerView)
+            player?.startPlayback(inView: playerView)
+            navigationItem.title = "训练回放"
+            return
+        }
+
         // 1.创建播放器(一般开发者使用else分支里的player创建方式即可，前两种有需要再兼容)
         if url != nil {
             player = EZOpenSDK.createPlayer(withUrl: url!)
@@ -369,7 +384,7 @@ class VideoViewController: UIViewController {
                 self.cameraInfo = cameraInfo
                 player = EZOpenSDK.createPlayer(withDeviceSerial: cameraInfo.deviceSerial, cameraNo: cameraInfo!.cameraNo)
                 talkPlayer = EZOpenSDK.createPlayer(withDeviceSerial: cameraInfo?.deviceSerial, cameraNo: cameraInfo.cameraNo)
-                
+
                 qualityButton.setTitle(EZBusinessTool.getDeviceQualityTitle(cameraInfo.videoLevel), for: .normal)
             }
         }
@@ -1021,6 +1036,13 @@ class VideoViewController: UIViewController {
         talkView?.isHidden = true
         fecView?.isHidden = true
         largeBackButton?.isHidden = true
+
+        if replayMode {
+            ptzView?.isHidden = true
+            talkButton?.isHidden = true
+            controlButton?.isHidden = true
+            localRecordButton?.isHidden = true
+        }
 
         NSArray *array = self.deviceInfo.cameraInfo ? self.deviceInfo.cameraInfo : self.deviceInfo.subDeviceInfo;
         EZCameraInfo *cameraInfo = [array dd_objectAtIndex:_cameraIndex];
