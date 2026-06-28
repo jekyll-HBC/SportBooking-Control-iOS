@@ -29,7 +29,6 @@ final class VideosViewController: UIViewController {
 
     // MARK: - Data
 
-    /// Mirrors TrainingSessionManager.sessions — refreshed on viewWillAppear.
     private var sessions: [TrainingSession] = []
 
     // MARK: - Life cycle
@@ -65,7 +64,7 @@ final class VideosViewController: UIViewController {
         NotificationCenter.default.removeObserver(self)
     }
 
-    // MARK: - Data loading
+    // MARK: - Data
 
     @objc private func onSessionsChanged() {
         DispatchQueue.main.async { self.reloadSessions() }
@@ -78,32 +77,64 @@ final class VideosViewController: UIViewController {
         emptyLabel.isHidden = !isEmpty
         tableView.reloadData()
 
-        // For complete sessions that don't yet have a recordFile, trigger NVR fetch
+        // 已完成但还没拿到录像文件的 session，触发 NVR 查询
         for (i, session) in sessions.enumerated() where session.isComplete && session.recordFile == nil {
             fetchRecordFile(for: session, atIndex: i)
         }
     }
 
+    // MARK: - NVR 录像查询
+
     private func fetchRecordFile(for session: TrainingSession, atIndex index: Int) {
-        guard let siteTime = OrderManager.shared.siteTime else { return }
-        let site = siteTime.site
-        guard let deviceToken = site.device_token, !deviceToken.isEmpty else { return }
         guard let end = session.endTime else { return }
 
-        let deviceSerial = deviceToken
-        let cameraNo: Int32 = 1
+        // 1. 优先用 session 里缓存的 camera，其次用 TrainingSessionManager 的缓存
+        if let camera = session.camera ?? TrainingSessionManager.shared.cachedCamera {
+            queryNVR(deviceSerial: camera.device_serial,
+                     cameraNo: camera.channel_no,
+                     session: session,
+                     atIndex: index)
+            return
+        }
 
-        EZOpenSDK.searchRecordFile(byDay: deviceSerial,
-                                   cameraNo: cameraNo,
-                                   startTime: session.startTime,
-                                   stopTime: end) { [weak self] recordFiles, _ in
+        // 2. 没有缓存时先去后端取摄像头信息
+        guard let siteId = OrderManager.shared.siteTime?.site._id else { return }
+
+        Endpoint.getSiteCameraList(siteId: siteId) { [weak self] data, error in
+            guard let self = self else { return }
+            guard let data = data,
+                  let cameraList = try? JSONDecoder().decode(CameraList.self, from: data),
+                  let camera = cameraList.data.first else {
+                return
+            }
+
+            // 缓存，下次直接用
+            TrainingSessionManager.shared.cachedCamera = camera
+
+            self.queryNVR(deviceSerial: camera.device_serial,
+                          cameraNo: camera.channel_no,
+                          session: session,
+                          atIndex: index)
+        }
+    }
+
+    private func queryNVR(deviceSerial: String, cameraNo: Int, session: TrainingSession, atIndex index: Int) {
+        guard let endTime = session.endTime else { return }
+
+        EZOpenSDK.searchRecordFileFromDevice(deviceSerial,
+                                             cameraNo: cameraNo,
+                                             beginTime: session.startTime,
+                                             endTime: endTime) { [weak self] records, error in
             guard let self = self,
-                  let files = recordFiles as? [EZRecordFile],
-                  let file = files.first else { return }
+                  let records = records as? [EZDeviceRecordFile],
+                  let file = records.first else { return }
+
             TrainingSessionManager.shared.setRecordFile(file, for: session)
             DispatchQueue.main.async {
                 self.sessions = TrainingSessionManager.shared.sessions.reversed()
-                self.tableView.reloadRows(at: [IndexPath(row: index, section: 0)], with: .none)
+                if index < self.sessions.count {
+                    self.tableView.reloadRows(at: [IndexPath(row: index, section: 0)], with: .none)
+                }
             }
         }
     }
@@ -133,9 +164,15 @@ extension VideosViewController: UITableViewDataSource, UITableViewDelegate {
             HUD.show(status: .error, subtitle: "录像文件获取中，请稍后", direction: .horizontal)
             return
         }
+        guard let camera = session.camera ?? TrainingSessionManager.shared.cachedCamera else {
+            HUD.show(status: .error, subtitle: "摄像头信息获取失败", direction: .horizontal)
+            return
+        }
+
         let vc = VideoViewController()
         vc.replayMode = true
-        vc.recordFile = file
+        vc.replayCamera = camera
+        vc.replayDeviceFile = file
         navigationController?.pushViewController(vc, animated: true)
     }
 }
@@ -206,8 +243,7 @@ final class VideoSessionCell: UITableViewCell {
         fmt.dateFormat = "HH:mm:ss"
         let startStr = fmt.string(from: session.startTime)
         if let end = session.endTime {
-            let endStr = fmt.string(from: end)
-            timeLabel.text = "\(startStr) — \(endStr)"
+            timeLabel.text = "\(startStr) — \(fmt.string(from: end))"
         } else {
             timeLabel.text = "\(startStr) — 录像中..."
         }

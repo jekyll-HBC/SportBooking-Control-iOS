@@ -39,10 +39,12 @@ class VideoViewController: UIViewController {
     var orangeLayer: CALayer?
     /// 录像文件地址
     var filePath: String?
-    /// When true, plays back a recording instead of live stream.
+    /// 回放模式开关
     var replayMode = false
-    /// The NVR recording to play back (set when replayMode == true).
-    var recordFile: EZRecordFile?
+    /// 回放时的摄像头信息（提供 device_serial + channel_no）
+    var replayCamera: Camera?
+    /// 回放时的 NVR 录像文件（EZDeviceRecordFile）
+    var replayDeviceFile: EZDeviceRecordFile?
     /// 预览播放器
     var player: EZPlayer?
     /// 对讲播放器
@@ -359,12 +361,12 @@ class VideoViewController: UIViewController {
         // 视图初始化设置
         setUI()
 
-        if replayMode, let file = recordFile {
-            // Playback mode: use record file URL from NVR
-            player = EZOpenSDK.createPlayer(withUrl: file.recFileUrl)
+        if replayMode, let cam = replayCamera, let file = replayDeviceFile {
+            // 回放模式：用 device_serial + channel_no 创建播放器，再播放 NVR 录像文件
+            player = EZPlayer.createPlayer(withDeviceSerial: cam.device_serial, cameraNo: cam.channel_no)
             player?.delegate = self
             player?.setPlayerView(playerView)
-            player?.startPlayback(inView: playerView)
+            player?.startPlaybackFromDevice(file)
             navigationItem.title = "训练回放"
             return
         }
