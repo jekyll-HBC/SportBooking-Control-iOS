@@ -77,8 +77,8 @@ final class VideosViewController: UIViewController {
         emptyLabel.isHidden = !isEmpty
         tableView.reloadData()
 
-        // 已完成但还没拿到录像文件的 session，触发 NVR 查询
-        for (i, session) in sessions.enumerated() where session.isComplete && session.recordFile == nil {
+        // 已完成、未获取到录像文件、且未标记失败的 session，触发 NVR 查询
+        for (i, session) in sessions.enumerated() where session.isComplete && session.recordFile == nil && !session.recordFetchFailed {
             fetchRecordFile(for: session, atIndex: i)
         }
     }
@@ -125,9 +125,16 @@ final class VideosViewController: UIViewController {
                                              cameraNo: cameraNo,
                                              beginTime: session.startTime,
                                              endTime: endTime) { [weak self] records, error in
-            guard let self = self,
-                  let records = records as? [EZDeviceRecordFile],
-                  let file = records.first else { return }
+            guard let self = self else { return }
+
+            guard let records = records as? [EZDeviceRecordFile], let file = records.first else {
+                TrainingSessionManager.shared.markRecordFetchFailed(for: session)
+                DispatchQueue.main.async {
+                    self.sessions = TrainingSessionManager.shared.sessions.reversed()
+                    self.tableView.reloadData()
+                }
+                return
+            }
 
             TrainingSessionManager.shared.setRecordFile(file, for: session)
             DispatchQueue.main.async {
@@ -161,7 +168,8 @@ extension VideosViewController: UITableViewDataSource, UITableViewDelegate {
         tableView.deselectRow(at: indexPath, animated: true)
         let session = sessions[indexPath.row]
         guard let file = session.recordFile else {
-            HUD.show(status: .error, subtitle: "录像文件获取中，请稍后", direction: .horizontal)
+            let msg = session.recordFetchFailed ? "该组训练暂无对应录像" : "录像获取中，请稍后"
+            HUD.show(status: .error, subtitle: msg, direction: .horizontal)
             return
         }
         guard let camera = session.camera ?? TrainingSessionManager.shared.cachedCamera else {
@@ -260,6 +268,10 @@ final class VideoSessionCell: UITableViewCell {
             statusIcon.text = "🔴"
         } else if session.recordFile != nil {
             statusIcon.text = "▶️"
+        } else if session.recordFetchFailed {
+            statusIcon.text = "✗"
+            durationLabel.textColor = .secondaryLabel
+            durationLabel.text = "暂无录像"
         } else {
             statusIcon.text = "⏳"
         }
