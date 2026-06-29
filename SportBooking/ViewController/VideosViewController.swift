@@ -121,7 +121,7 @@ final class VideosViewController: UIViewController {
     private func queryNVR(deviceSerial: String, cameraNo: Int, session: TrainingSession, atIndex index: Int) {
         guard let endTime = session.endTime else { return }
 
-        EZOpenSDK.searchRecordFileFromDevice(deviceSerial,
+        EZOpenSDK.searchRecordFile(fromDevice: deviceSerial,
                                              cameraNo: cameraNo,
                                              beginTime: session.startTime,
                                              endTime: endTime) { [weak self] records, error in
@@ -148,7 +148,7 @@ extension VideosViewController: UITableViewDataSource, UITableViewDelegate {
     }
 
     func tableView(_ tableView: UITableView, cellForRowAt indexPath: IndexPath) -> UITableViewCell {
-        let cell = tableView.dequeueReusableCell(withReuseIdentifier: VideoSessionCell.reuseId, for: indexPath) as! VideoSessionCell
+        let cell = tableView.dequeueReusableCell(withIdentifier: VideoSessionCell.reuseId, for: indexPath) as! VideoSessionCell
         cell.configure(with: sessions[indexPath.row], index: sessions.count - indexPath.row)
         return cell
     }

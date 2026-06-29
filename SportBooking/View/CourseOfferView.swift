@@ -601,11 +601,11 @@ class CourseOfferPayView: UIView {
         timer?.schedule(deadline: .now(), repeating: timerDuration)
         timer?.setEventHandler { [weak self] in
             guard let self else { return }
-            payLeftSeconds -= 1
-            if payLeftSeconds <= 0 {
-                stopTimer()
+            self.payLeftSeconds -= 1
+            if self.payLeftSeconds <= 0 {
+                self.stopTimer()
             }
-            payTimeLabel.text = payTimeText()
+            self.payTimeLabel.text = self.payTimeText()
         }
         timer?.resume()
     }

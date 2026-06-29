@@ -369,11 +369,11 @@ class LoginViewController: UIViewController {
         for site in sites {
             alertController.addAction(UIAlertAction(title: site.name, style: .default) { [weak self] _ in
                 guard let self = self else { return }
-                refreshButton.isHidden = true
-                siteButton.isHidden = true
-                
+                self.refreshButton.isHidden = true
+                self.siteButton.isHidden = true
+
                 var array = [Place]()
-                for place in placeList!.list {
+                for place in self.placeList!.list {
                     var tempPlace = place
                     var tempSites = [Site]()
                     var selected = false
@@ -389,7 +389,7 @@ class LoginViewController: UIViewController {
                     array.append(tempPlace)
                 }
                 let obj = PlaceList(list: array)
-                placeList = obj
+                self.placeList = obj
                 let encoder = JSONEncoder()
                 if let encoded = try? encoder.encode(obj) {
                     UserDefaults.standard.set(encoded, forKey: "SportBooking-PlaceList")

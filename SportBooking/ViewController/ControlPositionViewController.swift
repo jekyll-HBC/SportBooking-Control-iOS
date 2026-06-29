@@ -333,16 +333,16 @@ class ControlPositionViewController: UIViewController {
         timer?.schedule(deadline: .now(), repeating: timerDuration)
         timer?.setEventHandler { [weak self] in
             guard let self else { return }
-            courseSeconds -= 1
-            if abs(courseSeconds - 60) < 2 {
-                playFinishTipAudio()
+            self.courseSeconds -= 1
+            if abs(self.courseSeconds - 60) < 2 {
+                self.playFinishTipAudio()
             }
-            if courseSeconds <= 0 {
-                stopTimer()
+            if self.courseSeconds <= 0 {
+                self.stopTimer()
             }
-            let title = courseTimeText()
-            courseTipButton.titleLabel?.text = title
-            courseTipButton.setTitle(title, for: .normal)
+            let title = self.courseTimeText()
+            self.courseTipButton.titleLabel?.text = title
+            self.courseTipButton.setTitle(title, for: .normal)
         }
         timer?.resume()
     }

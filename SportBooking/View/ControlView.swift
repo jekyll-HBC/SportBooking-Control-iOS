@@ -372,9 +372,11 @@ class ControlView: UIView {
             self.updateParamsSummary()
         }
         sheet.modalPresentationStyle = .pageSheet
-        if let detent = sheet.sheetPresentationController {
-            detent.detents = [.medium()]
-            detent.prefersGrabberVisible = true
+        if #available(iOS 15.0, *) {
+            if let detent = sheet.sheetPresentationController {
+                detent.detents = [.medium()]
+                detent.prefersGrabberVisible = true
+            }
         }
         vc.present(sheet, animated: true)
     }

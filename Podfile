@@ -7,7 +7,7 @@ target 'SportBooking' do
 
   # Pods for SportBooking
   pod 'SnapKit'
-  pod 'Alamofire'
+  pod 'Alamofire', '~> 5.6'
   pod 'Nuke'
   pod 'JXSegmentedView'
   pod 'EZOpenSDK'

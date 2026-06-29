@@ -11,6 +11,10 @@
 		73594B0A2FDE8F1900B784E3 /* CourseOfferView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 73594B092FDE8F1800B784E3 /* CourseOfferView.swift */; };
 		7379C1B42FE7B35E00DD5FE8 /* course_finish_tip.mp3 in Resources */ = {isa = PBXBuildFile; fileRef = 7379C1B32FE7B35E00DD5FE8 /* course_finish_tip.mp3 */; };
 		739185502FE59EEB0001C959 /* CourseManager.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7391854F2FE59ED60001C959 /* CourseManager.swift */; };
+		C528D4BC2FF146D800023BA1 /* TrainingSession.swift in Sources */ = {isa = PBXBuildFile; fileRef = C528D4BB2FF146D700023BA1 /* TrainingSession.swift */; };
+		C528D4BE2FF1471200023BA1 /* ReplayBannerView.swift in Sources */ = {isa = PBXBuildFile; fileRef = C528D4BD2FF1471200023BA1 /* ReplayBannerView.swift */; };
+		C528D4C02FF1472800023BA1 /* ParamSheetViewController.swift in Sources */ = {isa = PBXBuildFile; fileRef = C528D4BF2FF1472700023BA1 /* ParamSheetViewController.swift */; };
+		E4166C472BE0BB4400A61535 /* VideoViewController.swift in Sources */ = {isa = PBXBuildFile; fileRef = E4166C462BE0BB4400A61535 /* VideoViewController.swift */; };
 		E4166C4A2BE0BC0500A61535 /* YSHorDashRadiusBoard.swift in Sources */ = {isa = PBXBuildFile; fileRef = E4166C492BE0BC0500A61535 /* YSHorDashRadiusBoard.swift */; };
 		E4166C4C2BE0BC4300A61535 /* YSVerDashRadiusBoard.swift in Sources */ = {isa = PBXBuildFile; fileRef = E4166C4B2BE0BC4300A61535 /* YSVerDashRadiusBoard.swift */; };
 		E41DA5282FE0F4E900F94832 /* InsetLabel.swift in Sources */ = {isa = PBXBuildFile; fileRef = E41DA5272FE0F4E200F94832 /* InsetLabel.swift */; };
@@ -72,6 +76,9 @@
 		7379C1B32FE7B35E00DD5FE8 /* course_finish_tip.mp3 */ = {isa = PBXFileReference; lastKnownFileType = audio.mp3; path = course_finish_tip.mp3; sourceTree = "<group>"; };
 		7391854F2FE59ED60001C959 /* CourseManager.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CourseManager.swift; sourceTree = "<group>"; };
 		8A8C7529C69DD693B8A7E666 /* Pods-SportBooking.debug.xcconfig */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.xcconfig; name = "Pods-SportBooking.debug.xcconfig"; path = "Target Support Files/Pods-SportBooking/Pods-SportBooking.debug.xcconfig"; sourceTree = "<group>"; };
+		C528D4BB2FF146D700023BA1 /* TrainingSession.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = TrainingSession.swift; sourceTree = "<group>"; };
+		C528D4BD2FF1471200023BA1 /* ReplayBannerView.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = ReplayBannerView.swift; sourceTree = "<group>"; };
+		C528D4BF2FF1472700023BA1 /* ParamSheetViewController.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = ParamSheetViewController.swift; sourceTree = "<group>"; };
 		DE553E8332A2866AF78EDB01 /* Pods-SportBooking.release.xcconfig */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.xcconfig; name = "Pods-SportBooking.release.xcconfig"; path = "Target Support Files/Pods-SportBooking/Pods-SportBooking.release.xcconfig"; sourceTree = "<group>"; };
 		E4166C462BE0BB4400A61535 /* VideoViewController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = VideoViewController.swift; sourceTree = "<group>"; };
 		E4166C492BE0BC0500A61535 /* YSHorDashRadiusBoard.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = YSHorDashRadiusBoard.swift; sourceTree = "<group>"; };
@@ -251,6 +258,7 @@
 		E48456832B5E280C00662F9E /* Model */ = {
 			isa = PBXGroup;
 			children = (
+				C528D4BB2FF146D700023BA1 /* TrainingSession.swift */,
 				E48456862B5E287700662F9E /* BookingOrder.swift */,
 				E4B6A9C92B8E07080093B439 /* Level.swift */,
 			);
@@ -309,6 +317,7 @@
 		E4B451372B5E0CED0013E834 /* ViewController */ = {
 			isa = PBXGroup;
 			children = (
+				C528D4BF2FF1472700023BA1 /* ParamSheetViewController.swift */,
 				E4B451352B5E0CE20013E834 /* LoginViewController.swift */,
 				E45E177A2B5D2C60002E3D00 /* ControlViewController.swift */,
 				E42C4A6D2B87219600A79DE7 /* ControlLevelsViewController.swift */,
@@ -330,6 +339,7 @@
 		E4B81E952B5FB810003BFF2B /* View */ = {
 			isa = PBXGroup;
 			children = (
+				C528D4BD2FF1471200023BA1 /* ReplayBannerView.swift */,
 				E44F13902B886EA000305AFF /* ActionsView.swift */,
 				E4400D9A2BFCB22200A2710A /* CheckOrderWxaCodeView.swift */,
 				E4E2A2C02B5FF8B8006EBEA3 /* ControlView.swift */,
@@ -503,6 +513,7 @@
 				E4EC446A2B635094005F83C4 /* Control.swift in Sources */,
 				E44F139D2B88A18F00305AFF /* RadioButton.swift in Sources */,
 				E48456942B5E460D00662F9E /* HUD.swift in Sources */,
+				E4166C472BE0BB4400A61535 /* VideoViewController.swift in Sources */,
 				E4B451392B5E0D0D0013E834 /* VideosViewController.swift in Sources */,
 				E4DC7AB92B6CD48000A97B4D /* ScanResultViewController.swift in Sources */,
 				E44501CB2BD222FB001B4389 /* TipViewController.swift in Sources */,
@@ -512,7 +523,9 @@
 				E4278CF12BCD554300DF7AE7 /* SiteTimeFinishedViewController.swift in Sources */,
 				E4B6A9CC2B8E08C80093B439 /* Endpoint.swift in Sources */,
 				E4B451362B5E0CE20013E834 /* LoginViewController.swift in Sources */,
+				C528D4BE2FF1471200023BA1 /* ReplayBannerView.swift in Sources */,
 				E45E177B2B5D2C60002E3D00 /* ControlViewController.swift in Sources */,
+				C528D4C02FF1472800023BA1 /* ParamSheetViewController.swift in Sources */,
 				E48456992B5E4B7200662F9E /* ProgressView.swift in Sources */,
 				E4B6A9D02B8F172B0093B439 /* View.swift in Sources */,
 				E4B6A9CE2B8F0E4C0093B439 /* WebViewController.swift in Sources */,
@@ -543,6 +556,7 @@
 				E42C4A702B8721E100A79DE7 /* ControlPositionViewController.swift in Sources */,
 				E41DA5282FE0F4E900F94832 /* InsetLabel.swift in Sources */,
 				E4E552612B63D56E0045F50E /* ScanQrcodeView.swift in Sources */,
+				C528D4BC2FF146D800023BA1 /* TrainingSession.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -689,7 +703,7 @@
 				CODE_SIGN_IDENTITY = "Apple Development";
 				CODE_SIGN_STYLE = Automatic;
 				CURRENT_PROJECT_VERSION = 1;
-				DEVELOPMENT_TEAM = 4M8Z3LWFR7;
+				DEVELOPMENT_TEAM = SHS6Y62P8K;
 				ENABLE_USER_SCRIPT_SANDBOXING = NO;
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_FILE = SportBooking/Info.plist;
@@ -708,7 +722,7 @@
 					"@executable_path/Frameworks",
 				);
 				MARKETING_VERSION = 0.8.6;
-				PRODUCT_BUNDLE_IDENTIFIER = me.amiee.tttennis;
+				PRODUCT_BUNDLE_IDENTIFIER = com.bocheng.sportbooking;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				PROVISIONING_PROFILE_SPECIFIER = "";
 				SWIFT_EMIT_LOC_STRINGS = YES;
@@ -728,7 +742,7 @@
 				CODE_SIGN_IDENTITY = "Apple Development";
 				CODE_SIGN_STYLE = Automatic;
 				CURRENT_PROJECT_VERSION = 1;
-				DEVELOPMENT_TEAM = 4M8Z3LWFR7;
+				DEVELOPMENT_TEAM = SHS6Y62P8K;
 				ENABLE_USER_SCRIPT_SANDBOXING = NO;
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_FILE = SportBooking/Info.plist;
@@ -747,7 +761,7 @@
 					"@executable_path/Frameworks",
 				);
 				MARKETING_VERSION = 0.8.6;
-				PRODUCT_BUNDLE_IDENTIFIER = me.amiee.tttennis;
+				PRODUCT_BUNDLE_IDENTIFIER = com.bocheng.sportbooking;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				PROVISIONING_PROFILE_SPECIFIER = "";
 				SWIFT_EMIT_LOC_STRINGS = YES;
