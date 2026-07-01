@@ -167,6 +167,7 @@ class ControlView: UIView {
         let v = ReplayBannerView()
         return v
     }()
+    private var replayBannerHeightConstraint: Constraint?
 
     private var items: [[String: AnyHashable]] = [
         ["key": "topRound", "name": "上轮速度", "min": 30, "max": 50, "step": 1, "value": 35],
@@ -285,7 +286,14 @@ class ControlView: UIView {
             make.leading.equalTo(12)
             make.trailing.equalTo(-12)
             make.top.equalTo(paramsCollapseRow.snp.bottom).offset(8)
-            make.height.equalTo(56)
+            replayBannerHeightConstraint = make.height.equalTo(0).constraint
+        }
+
+        replayBannerView.onStateChanged = { [weak self] in
+            guard let self else { return }
+            let h: CGFloat = self.replayBannerView.state == .idle ? 0 : 64
+            self.replayBannerHeightConstraint?.update(offset: h)
+            UIView.animate(withDuration: 0.25) { self.layoutIfNeeded() }
         }
 
         startButton.snp.makeConstraints { make in
@@ -293,11 +301,11 @@ class ControlView: UIView {
             make.top.equalTo(replayBannerView.snp.bottom).offset(8)
             make.height.equalTo(60)
         }
-        
+
         stopButton.snp.makeConstraints { make in
             make.leading.equalTo(startButton.snp.trailing).offset(12)
             make.trailing.equalTo(-12)
-            make.top.equalTo(collectionView.snp.bottom).offset(0)
+            make.top.equalTo(replayBannerView.snp.bottom).offset(8)
             make.width.equalTo(startButton)
             make.height.equalTo(60)
         }

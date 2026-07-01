@@ -265,8 +265,17 @@ class ControlPositionViewController: UIViewController {
     
     @objc private func onSiteTimeUpdated() {
         if OrderManager.shared.siteTime == nil {
+            // 订单结束（自然到期或手动）——自动补全未结束的 session
+            if TrainingSessionManager.shared.latestSession?.isComplete == false {
+                TrainingSessionManager.shared.endSession()
+            }
             courseSeconds = 0
             stopTimer()
+            controlView.replayBannerView.setState(.idle)
+        } else {
+            // 新订单开始——清空上一个订单的录像记录
+            TrainingSessionManager.shared.reset()
+            controlView.replayBannerView.setState(.idle)
         }
     }
     

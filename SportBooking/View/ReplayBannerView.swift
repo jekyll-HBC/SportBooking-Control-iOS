@@ -14,32 +14,10 @@ final class ReplayBannerView: UIView {
     // MARK: - Public
 
     var onTap: (() -> Void)?
+    var onStateChanged: (() -> Void)?
 
-    // MARK: - Private subviews
+    // MARK: - Subviews
 
-    // Recording state
-    private lazy var recDotView: UIView = {
-        let v = UIView()
-        v.backgroundColor = .systemRed
-        v.layer.cornerRadius = 5
-        return v
-    }()
-    private lazy var recLabel: UILabel = {
-        let l = UILabel()
-        l.text = "录像中"
-        l.font = .systemFont(ofSize: 14, weight: .medium)
-        l.textColor = .secondaryLabel
-        return l
-    }()
-    private lazy var recSubLabel: UILabel = {
-        let l = UILabel()
-        l.text = "训练结束后可查看回放"
-        l.font = .systemFont(ofSize: 12)
-        l.textColor = .tertiaryLabel
-        return l
-    }()
-
-    // Ready state
     private lazy var thumbView: UIView = {
         let v = UIView()
         v.backgroundColor = .systemGreen.withAlphaComponent(0.15)
@@ -80,7 +58,10 @@ final class ReplayBannerView: UIView {
     // MARK: - State
 
     private(set) var state: ReplayBannerState = .idle {
-        didSet { applyState() }
+        didSet {
+            applyState()
+            onStateChanged?()
+        }
     }
 
     // MARK: - Init
@@ -107,30 +88,12 @@ final class ReplayBannerView: UIView {
     // MARK: - Private
 
     private func setup() {
-        backgroundColor = .secondarySystemBackground
+        backgroundColor = UIColor.systemGreen.withAlphaComponent(0.08)
         layer.cornerRadius = 12
+        layer.borderWidth = 1.5
+        layer.borderColor = UIColor.systemGreen.cgColor
+        clipsToBounds = true
 
-        // Recording subviews
-        addSubview(recDotView)
-        addSubview(recLabel)
-        addSubview(recSubLabel)
-
-        recDotView.snp.makeConstraints { make in
-            make.leading.equalTo(16)
-            make.centerY.equalToSuperview()
-            make.width.height.equalTo(10)
-        }
-        recLabel.snp.makeConstraints { make in
-            make.leading.equalTo(recDotView.snp.trailing).offset(8)
-            make.top.equalTo(12)
-        }
-        recSubLabel.snp.makeConstraints { make in
-            make.leading.equalTo(recLabel)
-            make.top.equalTo(recLabel.snp.bottom).offset(2)
-            make.bottom.equalTo(-12)
-        }
-
-        // Ready subviews
         addSubview(thumbView)
         thumbView.addSubview(thumbLabel)
         addSubview(replayTitleLabel)
@@ -160,60 +123,24 @@ final class ReplayBannerView: UIView {
             make.centerY.equalToSuperview()
         }
 
-        // Tap gesture
         let tap = UITapGestureRecognizer(target: self, action: #selector(handleTap))
         addGestureRecognizer(tap)
 
         applyState()
-        startPulseAnimation()
     }
 
     private func applyState() {
         switch state {
         case .idle:
-            isHidden = true
+            break
         case .recording:
-            isHidden = false
-            backgroundColor = .secondarySystemBackground
-            layer.borderWidth = 0
-            // show recording views
-            recDotView.isHidden = false
-            recLabel.isHidden = false
-            recSubLabel.isHidden = false
-            // hide ready views
-            thumbView.isHidden = true
-            replayTitleLabel.isHidden = true
-            replaySubLabel.isHidden = true
-            arrowLabel.isHidden = true
+            replaySubLabel.text = "本次训练录像"
         case .readyToReplay:
-            isHidden = false
-            backgroundColor = UIColor.systemGreen.withAlphaComponent(0.08)
-            layer.borderWidth = 1.5
-            layer.borderColor = UIColor.systemGreen.cgColor
-            // hide recording views
-            recDotView.isHidden = true
-            recLabel.isHidden = true
-            recSubLabel.isHidden = true
-            // show ready views
-            thumbView.isHidden = false
-            replayTitleLabel.isHidden = false
-            replaySubLabel.isHidden = false
-            arrowLabel.isHidden = false
+            break // durationText set via setState(_:durationText:)
         }
     }
 
-    private func startPulseAnimation() {
-        let pulse = CABasicAnimation(keyPath: "opacity")
-        pulse.fromValue = 1.0
-        pulse.toValue = 0.3
-        pulse.duration = 0.7
-        pulse.autoreverses = true
-        pulse.repeatCount = .infinity
-        recDotView.layer.add(pulse, forKey: "pulse")
-    }
-
     @objc private func handleTap() {
-        guard state == .readyToReplay else { return }
         onTap?()
     }
 }

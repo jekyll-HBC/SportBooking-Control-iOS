@@ -167,6 +167,12 @@ extension VideosViewController: UITableViewDataSource, UITableViewDelegate {
     func tableView(_ tableView: UITableView, didSelectRowAt indexPath: IndexPath) {
         tableView.deselectRow(at: indexPath, animated: true)
         let session = sessions[indexPath.row]
+
+        guard session.isComplete else {
+            // 录制中，不响应点击
+            return
+        }
+
         guard let file = session.recordFile else {
             let msg = session.recordFetchFailed ? "该组训练暂无对应录像" : "录像获取中，请稍后"
             HUD.show(status: .error, subtitle: msg, direction: .horizontal)
@@ -190,6 +196,27 @@ extension VideosViewController: UITableViewDataSource, UITableViewDelegate {
 final class VideoSessionCell: UITableViewCell {
     static let reuseId = "VideoSessionCell"
 
+    // Thumbnail container (56×40, dark grey background + SF Symbol icon)
+    private lazy var thumbnailContainerView: UIView = {
+        let v = UIView()
+        v.backgroundColor = UIColor(red: 44/255, green: 44/255, blue: 46/255, alpha: 1)
+        v.layer.cornerRadius = 8
+        v.clipsToBounds = true
+        return v
+    }()
+    private lazy var thumbnailIconView: UIImageView = {
+        let iv = UIImageView()
+        iv.contentMode = .scaleAspectFit
+        return iv
+    }()
+    // Red dot shown only when recording
+    private lazy var thumbnailDotView: UIView = {
+        let v = UIView()
+        v.backgroundColor = .systemRed
+        v.layer.cornerRadius = 4
+        return v
+    }()
+
     private lazy var groupLabel: UILabel = {
         let l = UILabel()
         l.font = .systemFont(ofSize: 15, weight: .semibold)
@@ -207,29 +234,35 @@ final class VideoSessionCell: UITableViewCell {
         l.textColor = .systemGreen
         return l
     }()
-    private lazy var statusIcon: UILabel = {
-        let l = UILabel()
-        l.font = .systemFont(ofSize: 20)
-        l.textAlignment = .center
-        return l
-    }()
 
     override init(style: UITableViewCell.CellStyle, reuseIdentifier: String?) {
         super.init(style: style, reuseIdentifier: reuseIdentifier)
-        accessoryType = .disclosureIndicator
 
-        contentView.addSubview(statusIcon)
+        contentView.addSubview(thumbnailContainerView)
+        thumbnailContainerView.addSubview(thumbnailIconView)
+        thumbnailContainerView.addSubview(thumbnailDotView)
         contentView.addSubview(groupLabel)
         contentView.addSubview(timeLabel)
         contentView.addSubview(durationLabel)
 
-        statusIcon.snp.makeConstraints { make in
+        thumbnailContainerView.snp.makeConstraints { make in
             make.leading.equalTo(16)
             make.centerY.equalToSuperview()
-            make.width.equalTo(32)
+            make.width.equalTo(56)
+            make.height.equalTo(40)
         }
+        thumbnailIconView.snp.makeConstraints { make in
+            make.center.equalToSuperview()
+            make.width.height.equalTo(22)
+        }
+        thumbnailDotView.snp.makeConstraints { make in
+            make.top.equalTo(4)
+            make.trailing.equalTo(-4)
+            make.width.height.equalTo(8)
+        }
+
         groupLabel.snp.makeConstraints { make in
-            make.leading.equalTo(statusIcon.snp.trailing).offset(12)
+            make.leading.equalTo(thumbnailContainerView.snp.trailing).offset(12)
             make.top.equalTo(14)
         }
         timeLabel.snp.makeConstraints { make in
@@ -260,20 +293,42 @@ final class VideoSessionCell: UITableViewCell {
             let mins = Int(dur) / 60
             let secs = Int(dur) % 60
             durationLabel.text = "\(mins)分\(secs)秒"
+            durationLabel.textColor = .systemGreen
         } else {
             durationLabel.text = ""
         }
 
         if !session.isComplete {
-            statusIcon.text = "🔴"
+            // 录制中：红色 video.fill 图标，容器半透明，不可点
+            thumbnailIconView.image = UIImage(systemName: "video.fill")
+            thumbnailIconView.tintColor = .systemRed
+            thumbnailDotView.isHidden = false
+            thumbnailContainerView.alpha = 0.4
+            accessoryType = .none
+            isUserInteractionEnabled = true // handled at didSelectRow level
         } else if session.recordFile != nil {
-            statusIcon.text = "▶️"
+            // 可播放
+            thumbnailIconView.image = UIImage(systemName: "play.fill")
+            thumbnailIconView.tintColor = .systemGreen
+            thumbnailDotView.isHidden = true
+            thumbnailContainerView.alpha = 1.0
+            accessoryType = .disclosureIndicator
         } else if session.recordFetchFailed {
-            statusIcon.text = "✗"
+            // 获取失败
+            thumbnailIconView.image = UIImage(systemName: "xmark")
+            thumbnailIconView.tintColor = .secondaryLabel
+            thumbnailDotView.isHidden = true
+            thumbnailContainerView.alpha = 1.0
+            accessoryType = .none
             durationLabel.textColor = .secondaryLabel
             durationLabel.text = "暂无录像"
         } else {
-            statusIcon.text = "⏳"
+            // 获取中
+            thumbnailIconView.image = UIImage(systemName: "clock")
+            thumbnailIconView.tintColor = .secondaryLabel
+            thumbnailDotView.isHidden = true
+            thumbnailContainerView.alpha = 1.0
+            accessoryType = .none
         }
     }
 }
