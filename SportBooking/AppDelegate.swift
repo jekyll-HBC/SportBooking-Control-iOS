@@ -6,7 +6,9 @@
 //
 
 import UIKit
+#if !targetEnvironment(simulator)
 import EZOpenSDKFramework
+#endif
 import UserNotifications
 import Alamofire
 
@@ -53,10 +55,7 @@ class AppDelegate: UIResponder, UIApplicationDelegate {
         
         BluetoothManager.shared.setup()
 
-#if DEBUG
-        EZOpenSDK.initLib(withAppKey: "3fdc754586e64e9793f2dc81973bb4c8")
-        EZOpenSDK.setAccessToken("at.8o6e2javcoulpt066nxfh7wu85f58dfx-1aor7heuw1-0tcc138-l5lszx8l0")
-#else
+#if !targetEnvironment(simulator)
         EZOpenSDK.initLib(withAppKey: "3fdc754586e64e9793f2dc81973bb4c8")
         EZOpenSDK.setAccessToken("at.8o6e2javcoulpt066nxfh7wu85f58dfx-1aor7heuw1-0tcc138-l5lszx8l0")
 #endif

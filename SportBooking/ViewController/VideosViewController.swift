@@ -2,7 +2,9 @@
 
 import UIKit
 import SnapKit
+#if !targetEnvironment(simulator)
 import EZOpenSDKFramework
+#endif
 
 final class VideosViewController: UIViewController {
 
@@ -85,10 +87,22 @@ final class VideosViewController: UIViewController {
 
     // MARK: - NVR 录像查询
 
+#if targetEnvironment(simulator)
+    // 模拟器：1.5 秒后模拟"已获取"，方便测试完整 UI 流程
+    private func fetchRecordFile(for session: TrainingSession, atIndex index: Int) {
+        DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) { [weak self] in
+            guard let self else { return }
+            TrainingSessionManager.shared.setRecordFile(EZDeviceRecordFile(), for: session)
+            self.sessions = TrainingSessionManager.shared.sessions.reversed()
+            if index < self.sessions.count {
+                self.tableView.reloadRows(at: [IndexPath(row: index, section: 0)], with: .none)
+            }
+        }
+    }
+#else
     private func fetchRecordFile(for session: TrainingSession, atIndex index: Int) {
         guard let end = session.endTime else { return }
 
-        // 1. 优先用 session 里缓存的 camera，其次用 TrainingSessionManager 的缓存
         if let camera = session.camera ?? TrainingSessionManager.shared.cachedCamera {
             queryNVR(deviceSerial: camera.device_serial,
                      cameraNo: camera.channel_no,
@@ -97,7 +111,6 @@ final class VideosViewController: UIViewController {
             return
         }
 
-        // 2. 没有缓存时先去后端取摄像头信息
         guard let siteId = OrderManager.shared.siteTime?.site._id else { return }
 
         Endpoint.getSiteCameraList(siteId: siteId) { [weak self] data, error in
@@ -108,7 +121,6 @@ final class VideosViewController: UIViewController {
                 return
             }
 
-            // 缓存，下次直接用
             TrainingSessionManager.shared.cachedCamera = camera
 
             self.queryNVR(deviceSerial: camera.device_serial,
@@ -145,6 +157,7 @@ final class VideosViewController: UIViewController {
             }
         }
     }
+#endif
 }
 
 // MARK: - UITableViewDataSource / Delegate
@@ -178,16 +191,22 @@ extension VideosViewController: UITableViewDataSource, UITableViewDelegate {
             HUD.show(status: .error, subtitle: msg, direction: .horizontal)
             return
         }
+        #if targetEnvironment(simulator)
+        let vc = VideoViewController()
+        vc.replayMode = true
+        vc.replayDeviceFile = file
+        navigationController?.pushViewController(vc, animated: true)
+        #else
         guard let camera = session.camera ?? TrainingSessionManager.shared.cachedCamera else {
             HUD.show(status: .error, subtitle: "摄像头信息获取失败", direction: .horizontal)
             return
         }
-
         let vc = VideoViewController()
         vc.replayMode = true
         vc.replayCamera = camera
         vc.replayDeviceFile = file
         navigationController?.pushViewController(vc, animated: true)
+        #endif
     }
 }
 

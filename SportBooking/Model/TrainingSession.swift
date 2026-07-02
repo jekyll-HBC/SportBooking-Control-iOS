@@ -1,7 +1,9 @@
 // SportBooking/Model/TrainingSession.swift
 
 import Foundation
+#if !targetEnvironment(simulator)
 import EZOpenSDKFramework
+#endif
 
 /// One training group: start tap → stop tap
 struct TrainingSession {
