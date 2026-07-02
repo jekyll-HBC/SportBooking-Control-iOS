@@ -234,16 +234,29 @@ class AppDelegate: UIResponder, UIApplicationDelegate {
     
     func applicationDidBecomeActive(_ application: UIApplication) {
         print("applicationDidBecomeActive")
-        
+
         if OrderManager.shared.placeList == nil, let data = UserDefaults.standard.object(forKey: "SportBooking-PlaceList") as? Data {
             let decoder = JSONDecoder()
             if let placeList = try? decoder.decode(PlaceList.self, from: data) {
                 OrderManager.shared.placeList = placeList
             }
         }
-        
+
         BluetoothManager.shared.autoConnect()
-        
+
+#if targetEnvironment(simulator)
+        // 模拟器调试：注入一个 2 小时有效的假订单，跳过登录流程
+        if OrderManager.shared.siteTime == nil {
+            var fakeSite = Site()
+            fakeSite._id = "debug-site-id"
+            fakeSite.name = "调试场地"
+            var fakeSiteTime = SiteTime()
+            fakeSiteTime.site = fakeSite
+            fakeSiteTime.start = Date().timeIntervalSince1970
+            fakeSiteTime.end = Date().timeIntervalSince1970 + 7200 // 2小时后到期
+            OrderManager.shared.siteTime = fakeSiteTime
+        }
+#else
         if let data = UserDefaults.standard.object(forKey: "SportBooking-SiteTime") as? Data {
             let decoder = JSONDecoder()
             if let siteTime = try? decoder.decode(SiteTime.self, from: data) {
@@ -256,6 +269,7 @@ class AppDelegate: UIResponder, UIApplicationDelegate {
         } else {
             showLogin()
         }
+#endif
     }
     
     func applicationWillResignActive(_ application: UIApplication) {
