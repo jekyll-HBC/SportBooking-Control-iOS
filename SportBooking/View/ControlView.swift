@@ -7,6 +7,7 @@
 
 import UIKit
 import AVFoundation
+import SnapKit
 
 class ControlView: UIView {
     private lazy var plusMinusTipLabel: UILabel = {
