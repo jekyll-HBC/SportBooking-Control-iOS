@@ -291,13 +291,6 @@ class ControlView: UIView {
             videoEntranceHeightConstraint = make.height.equalTo(0).constraint
         }
 
-        videoEntranceView.onStateChanged = { [weak self] in
-            guard let self else { return }
-            let h: CGFloat = self.videoEntranceView.isHidden ? 0 : 88
-            self.videoEntranceHeightConstraint?.update(offset: h)
-            UIView.animate(withDuration: 0.25) { self.layoutIfNeeded() }
-        }
-
         startButton.snp.makeConstraints { make in
             make.leading.equalTo(12)
             make.top.equalTo(videoEntranceView.snp.bottom).offset(8)
@@ -405,8 +398,7 @@ class ControlView: UIView {
         alertController.addAction(UIAlertAction(title: "确定", style: .default, handler: { _ in
             OrderManager.shared.siteTime = nil
             TrainingSessionManager.shared.reset()
-            self.videoEntranceView.isHidden = true
-            self.videoEntranceView.onStateChanged?()
+            self.hideVideoEntrance()
         }))
         alertController.view.tintColor = UIColor(named: "AccentColor")
         findViewController()?.present(alertController, animated: true)
@@ -439,7 +431,20 @@ class ControlView: UIView {
     }
     
     // MARK: - Public methods
-    
+
+    func showVideoEntrance(subtitle: String) {
+        videoEntranceView.setSubtitle(subtitle)
+        videoEntranceView.isHidden = false
+        videoEntranceHeightConstraint?.update(offset: 88)
+        UIView.animate(withDuration: 0.25) { self.layoutIfNeeded() }
+    }
+
+    func hideVideoEntrance() {
+        videoEntranceView.isHidden = true
+        videoEntranceHeightConstraint?.update(offset: 0)
+        UIView.animate(withDuration: 0.25) { self.layoutIfNeeded() }
+    }
+
     func update(topRound: Int, bottomRound: Int, frequency: Int, shortAngle: Int) {
         let array = [
             ["index": 0, "value": topRound],

@@ -169,9 +169,7 @@ class ControlPositionViewController: UIViewController {
         // Wire start/stop to TrainingSessionManager and VideoEntranceView
         controlView.onStart = { [weak self] in
             TrainingSessionManager.shared.startSession()
-            self?.controlView.videoEntranceView.isHidden = false
-            self?.controlView.videoEntranceView.setSubtitle("本次训练录像")
-            self?.controlView.videoEntranceView.onStateChanged?()
+            self?.controlView.showVideoEntrance(subtitle: "本次训练录像")
         }
         controlView.onStop = { [weak self] in
             TrainingSessionManager.shared.endSession()
@@ -182,9 +180,7 @@ class ControlPositionViewController: UIViewController {
                 let secs = Int(dur) % 60
                 durationText = "\(mins)分\(secs)秒 · 点击播放"
             }
-            self?.controlView.videoEntranceView.isHidden = false
-            self?.controlView.videoEntranceView.setSubtitle(durationText)
-            self?.controlView.videoEntranceView.onStateChanged?()
+            self?.controlView.showVideoEntrance(subtitle: durationText)
             // Badge the Videos tab
             self?.tabBarController?.tabBar.items?[1].badgeValue = "●"
         }
@@ -275,13 +271,11 @@ class ControlPositionViewController: UIViewController {
             }
             courseSeconds = 0
             stopTimer()
-            controlView.videoEntranceView.isHidden = true
-            controlView.videoEntranceView.onStateChanged?()
+            controlView.hideVideoEntrance()
         } else {
             // 新订单开始——清空上一个订单的录像记录
             TrainingSessionManager.shared.reset()
-            controlView.videoEntranceView.isHidden = true
-            controlView.videoEntranceView.onStateChanged?()
+            controlView.hideVideoEntrance()
         }
     }
     
