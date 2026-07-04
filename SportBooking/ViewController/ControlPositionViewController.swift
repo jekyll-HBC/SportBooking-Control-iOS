@@ -166,10 +166,12 @@ class ControlPositionViewController: UIViewController {
         containerView.addSubview(positionsView)
         containerView.addSubview(controlView)
 
-        // Wire start/stop to TrainingSessionManager and ReplayBannerView
+        // Wire start/stop to TrainingSessionManager and VideoEntranceView
         controlView.onStart = { [weak self] in
             TrainingSessionManager.shared.startSession()
-            self?.controlView.replayBannerView.setState(.recording)
+            self?.controlView.videoEntranceView.isHidden = false
+            self?.controlView.videoEntranceView.setSubtitle("本次训练录像")
+            self?.controlView.videoEntranceView.onStateChanged?()
         }
         controlView.onStop = { [weak self] in
             TrainingSessionManager.shared.endSession()
@@ -180,11 +182,13 @@ class ControlPositionViewController: UIViewController {
                 let secs = Int(dur) % 60
                 durationText = "\(mins)分\(secs)秒 · 点击播放"
             }
-            self?.controlView.replayBannerView.setState(.readyToReplay, durationText: durationText)
+            self?.controlView.videoEntranceView.isHidden = false
+            self?.controlView.videoEntranceView.setSubtitle(durationText)
+            self?.controlView.videoEntranceView.onStateChanged?()
             // Badge the Videos tab
             self?.tabBarController?.tabBar.items?[1].badgeValue = "●"
         }
-        controlView.replayBannerView.onTap = { [weak self] in
+        controlView.videoEntranceView.onTap = { [weak self] in
             self?.tabBarController?.selectedIndex = 1
             self?.tabBarController?.tabBar.items?[1].badgeValue = nil
         }
@@ -271,11 +275,13 @@ class ControlPositionViewController: UIViewController {
             }
             courseSeconds = 0
             stopTimer()
-            controlView.replayBannerView.setState(.idle)
+            controlView.videoEntranceView.isHidden = true
+            controlView.videoEntranceView.onStateChanged?()
         } else {
             // 新订单开始——清空上一个订单的录像记录
             TrainingSessionManager.shared.reset()
-            controlView.replayBannerView.setState(.idle)
+            controlView.videoEntranceView.isHidden = true
+            controlView.videoEntranceView.onStateChanged?()
         }
     }
     

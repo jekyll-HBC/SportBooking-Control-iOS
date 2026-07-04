@@ -43,13 +43,13 @@ class ControlView: UIView {
     private lazy var startButton: UIButton = {
         let button = UIButton(type: .system)
         button.backgroundColor = .systemGreen
-        button.layer.cornerRadius = 30
+        button.layer.cornerRadius = 24
         button.layer.shadowColor = UIColor.systemGreen.withAlphaComponent(0.2).cgColor
         button.layer.shadowOffset = .zero
         button.layer.shadowOpacity = 1
         button.layer.shadowRadius = 8
         button.tintColor = .white
-        button.titleLabel?.font = .systemFont(ofSize: 24, weight: .medium)
+        button.titleLabel?.font = .systemFont(ofSize: 20, weight: .medium)
         button.setTitle("启动", for: .normal)
         button.addTarget(self, action: #selector(actionStart), for: .touchUpInside)
         return button
@@ -57,13 +57,13 @@ class ControlView: UIView {
     private lazy var stopButton: UIButton = {
         let button = UIButton(type: .system)
         button.backgroundColor = .systemRed
-        button.layer.cornerRadius = 30
+        button.layer.cornerRadius = 24
         button.layer.shadowColor = UIColor.systemRed.withAlphaComponent(0.2).cgColor
         button.layer.shadowOffset = .zero
         button.layer.shadowOpacity = 1
         button.layer.shadowRadius = 8
         button.tintColor = .white
-        button.titleLabel?.font = .systemFont(ofSize: 24, weight: .medium)
+        button.titleLabel?.font = .systemFont(ofSize: 20, weight: .medium)
         button.setTitle("停止", for: .normal)
         button.addTarget(self, action: #selector(actionStop), for: .touchUpInside)
         return button
@@ -164,11 +164,12 @@ class ControlView: UIView {
         l.textColor = .systemBlue
         return l
     }()
-    private(set) lazy var replayBannerView: ReplayBannerView = {
-        let v = ReplayBannerView()
+    private(set) lazy var videoEntranceView: VideoEntranceView = {
+        let v = VideoEntranceView()
+        v.isHidden = true
         return v
     }()
-    private var replayBannerHeightConstraint: Constraint?
+    private var videoEntranceHeightConstraint: Constraint?
 
     private var items: [[String: AnyHashable]] = [
         ["key": "topRound", "name": "上轮速度", "min": 30, "max": 50, "step": 1, "value": 35],
@@ -249,7 +250,7 @@ class ControlView: UIView {
         paramsCollapseRow.addSubview(paramsExpandIcon)
 
         // Replay banner
-        addSubview(replayBannerView)
+        addSubview(videoEntranceView)
 
         // collectionView has zero-height (hidden) — keep constraints for data binding
         var height = 16 + 96 + 32 + 8 + 18 + 4 + 16 + 16
@@ -283,32 +284,32 @@ class ControlView: UIView {
             make.centerY.equalToSuperview()
         }
 
-        replayBannerView.snp.makeConstraints { make in
+        videoEntranceView.snp.makeConstraints { make in
             make.leading.equalTo(12)
             make.trailing.equalTo(-12)
             make.top.equalTo(paramsCollapseRow.snp.bottom).offset(8)
-            replayBannerHeightConstraint = make.height.equalTo(0).constraint
+            videoEntranceHeightConstraint = make.height.equalTo(0).constraint
         }
 
-        replayBannerView.onStateChanged = { [weak self] in
+        videoEntranceView.onStateChanged = { [weak self] in
             guard let self else { return }
-            let h: CGFloat = self.replayBannerView.state == .idle ? 0 : 64
-            self.replayBannerHeightConstraint?.update(offset: h)
+            let h: CGFloat = self.videoEntranceView.isHidden ? 0 : 88
+            self.videoEntranceHeightConstraint?.update(offset: h)
             UIView.animate(withDuration: 0.25) { self.layoutIfNeeded() }
         }
 
         startButton.snp.makeConstraints { make in
             make.leading.equalTo(12)
-            make.top.equalTo(replayBannerView.snp.bottom).offset(8)
-            make.height.equalTo(60)
+            make.top.equalTo(videoEntranceView.snp.bottom).offset(8)
+            make.height.equalTo(48)
         }
 
         stopButton.snp.makeConstraints { make in
             make.leading.equalTo(startButton.snp.trailing).offset(12)
             make.trailing.equalTo(-12)
-            make.top.equalTo(replayBannerView.snp.bottom).offset(8)
+            make.top.equalTo(videoEntranceView.snp.bottom).offset(8)
             make.width.equalTo(startButton)
-            make.height.equalTo(60)
+            make.height.equalTo(48)
         }
         
         acTitleLabel.snp.makeConstraints { make in
@@ -404,7 +405,8 @@ class ControlView: UIView {
         alertController.addAction(UIAlertAction(title: "确定", style: .default, handler: { _ in
             OrderManager.shared.siteTime = nil
             TrainingSessionManager.shared.reset()
-            self.replayBannerView.setState(.idle)
+            self.videoEntranceView.isHidden = true
+            self.videoEntranceView.onStateChanged?()
         }))
         alertController.view.tintColor = UIColor(named: "AccentColor")
         findViewController()?.present(alertController, animated: true)
