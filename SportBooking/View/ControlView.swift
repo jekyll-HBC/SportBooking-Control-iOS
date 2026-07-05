@@ -19,7 +19,7 @@ class ControlView: UIView {
     }()
     private lazy var collectionView: UICollectionView = {
         let width = floor((UIScreen.main.bounds.width - 16) / CGFloat(items.count))
-        horizontalLayout = width >= 160
+        horizontalLayout = false
 
         let layout = UICollectionViewFlowLayout()
         if horizontalLayout {
