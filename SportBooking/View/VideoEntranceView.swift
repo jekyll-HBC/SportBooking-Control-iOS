@@ -71,8 +71,8 @@ final class VideoEntranceView: UIView {
         imageView.snp.makeConstraints { make in
             make.leading.equalTo(8)
             make.centerY.equalToSuperview()
-            make.width.equalTo(96)
-            make.height.equalTo(72)
+            make.width.equalTo(80)
+            make.height.equalTo(56)
         }
         titleLabel.snp.makeConstraints { make in
             make.leading.equalTo(imageView.snp.trailing).offset(8)

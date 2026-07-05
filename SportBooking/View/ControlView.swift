@@ -20,10 +20,10 @@ class ControlView: UIView {
     private lazy var collectionView: UICollectionView = {
         let width = floor((UIScreen.main.bounds.width - 16) / CGFloat(items.count))
         horizontalLayout = width >= 160
-        
+
         let layout = UICollectionViewFlowLayout()
         if horizontalLayout {
-            layout.itemSize = CGSize(width: width, height: 16 + 60 + 8 + 18 + 4 + 16 + 16)
+            layout.itemSize = CGSize(width: width, height: 16 + 40 + 8 + 16 + 4 + 14 + 8)
         } else {
             layout.itemSize = CGSize(width: width, height: 16 + 96 + 32 + 8 + 18 + 4 + 16 + 16)
         }
@@ -31,13 +31,13 @@ class ControlView: UIView {
         layout.minimumLineSpacing = 0
         layout.minimumInteritemSpacing = 0
         layout.sectionInset = .zero
-        
+
         let collectionView = UICollectionView.defaultCollectionView(layout: layout)
         collectionView.alwaysBounceVertical = false
         collectionView.alwaysBounceHorizontal = false
         collectionView.register(ControlItemCell.self, forCellWithReuseIdentifier: "ControlItemCell")
         collectionView.dataSource = self
-        
+
         return collectionView
     }()
     private lazy var startButton: UIButton = {
@@ -131,39 +131,10 @@ class ControlView: UIView {
         label.text = "请您在订单结束前收好球，谢谢～"
         return label
     }()
-    
+
     var onStart: (() -> Void)?
     var onStop: (() -> Void)?
 
-    private lazy var paramsCollapseRow: UIControl = {
-        let control = UIControl()
-        control.backgroundColor = .systemBackground
-        control.layer.cornerRadius = 10
-        control.layer.borderWidth = 1
-        control.layer.borderColor = UIColor.separator.cgColor
-        control.addTarget(self, action: #selector(actionExpandParams), for: .touchUpInside)
-        return control
-    }()
-    private lazy var paramsSummaryLabel: UILabel = {
-        let l = UILabel()
-        l.font = .systemFont(ofSize: 13)
-        l.textColor = .secondaryLabel
-        l.text = "当前参数"
-        return l
-    }()
-    private lazy var paramsValueLabel: UILabel = {
-        let l = UILabel()
-        l.font = .systemFont(ofSize: 13, weight: .medium)
-        l.textColor = .label
-        return l
-    }()
-    private lazy var paramsExpandIcon: UILabel = {
-        let l = UILabel()
-        l.text = "调整 ›"
-        l.font = .systemFont(ofSize: 12, weight: .semibold)
-        l.textColor = .systemBlue
-        return l
-    }()
     private(set) lazy var videoEntranceView: VideoEntranceView = {
         let v = VideoEntranceView()
         v.isHidden = true
@@ -181,7 +152,7 @@ class ControlView: UIView {
     private var finsihTipPlaying = false
     private var stopTipShowing = false
     private var audioPlayer: AVAudioPlayer? = nil
-    
+
     private var leftTime: TimeInterval = 0 {
         didSet {
             leftTimeLabel.textColor = leftTime <= OrderManager.finishTipDelta ? .systemRed : .label
@@ -197,43 +168,39 @@ class ControlView: UIView {
             }
         }
     }
-    
+
     // MARK: - Life cycle
-    
+
     override init(frame: CGRect) {
         super.init(frame: frame)
-        
+
         setup()
         createUI()
     }
-    
+
     required init?(coder: NSCoder) {
         fatalError("init(coder:) has not been implemented")
     }
-    
+
     deinit {
         NotificationCenter.default.removeObserver(self)
     }
-    
+
     // MARK: - Setup
-    
+
     private func setup() {
         backgroundColor = .secondarySystemBackground
         layer.cornerRadius = 4
-        
+
         NotificationCenter.default.addObserver(self, selector: #selector(siteLeftTimeUpdated), name: .SiteLeftTimeUpdated, object: nil)
-
-        updateParamsSummary()
     }
-    
-    // MARK: - Create UI
-    
-    private func createUI() {
-        // Keep collectionView in hierarchy for data purposes, but hide it visually
-        collectionView.isHidden = true
-        plusMinusTipLabel.isHidden = true
 
+    // MARK: - Create UI
+
+    private func createUI() {
+        addSubview(plusMinusTipLabel)
         addSubview(collectionView)
+        addSubview(videoEntranceView)
         addSubview(startButton)
         addSubview(stopButton)
         addSubview(acTitleLabel)
@@ -243,51 +210,26 @@ class ControlView: UIView {
         addSubview(leftTimeLabel)
         addSubview(tipLabel)
 
-        // Collapsed summary row
-        addSubview(paramsCollapseRow)
-        paramsCollapseRow.addSubview(paramsSummaryLabel)
-        paramsCollapseRow.addSubview(paramsValueLabel)
-        paramsCollapseRow.addSubview(paramsExpandIcon)
+        plusMinusTipLabel.snp.makeConstraints { make in
+            make.centerX.equalToSuperview()
+            make.top.equalTo(8)
+        }
 
-        // Replay banner
-        addSubview(videoEntranceView)
-
-        // collectionView has zero-height (hidden) — keep constraints for data binding
         var height = 16 + 96 + 32 + 8 + 18 + 4 + 16 + 16
         if horizontalLayout {
-            height = 16 + 60 + 8 + 18 + 4 + 16 + 16
+            height = 16 + 40 + 8 + 16 + 4 + 14 + 8
         }
         collectionView.snp.makeConstraints { make in
             make.leading.equalTo(0)
             make.trailing.equalTo(0)
-            make.top.equalTo(0)
+            make.top.equalTo(plusMinusTipLabel.snp.bottom).offset(0)
             make.height.equalTo(height)
-        }
-
-        paramsCollapseRow.snp.makeConstraints { make in
-            make.leading.equalTo(12)
-            make.trailing.equalTo(-12)
-            make.top.equalTo(8)
-            make.height.equalTo(52)
-        }
-        paramsSummaryLabel.snp.makeConstraints { make in
-            make.leading.equalTo(14)
-            make.top.equalTo(8)
-        }
-        paramsValueLabel.snp.makeConstraints { make in
-            make.leading.equalTo(14)
-            make.top.equalTo(paramsSummaryLabel.snp.bottom).offset(2)
-            make.bottom.equalTo(-8)
-        }
-        paramsExpandIcon.snp.makeConstraints { make in
-            make.trailing.equalTo(-14)
-            make.centerY.equalToSuperview()
         }
 
         videoEntranceView.snp.makeConstraints { make in
             make.leading.equalTo(12)
             make.trailing.equalTo(-12)
-            make.top.equalTo(paramsCollapseRow.snp.bottom).offset(8)
+            make.top.equalTo(collectionView.snp.bottom).offset(8)
             videoEntranceHeightConstraint = make.height.equalTo(0).constraint
         }
 
@@ -304,48 +246,48 @@ class ControlView: UIView {
             make.width.equalTo(startButton)
             make.height.equalTo(48)
         }
-        
+
         acTitleLabel.snp.makeConstraints { make in
             make.leading.equalTo(12)
             make.bottom.equalTo(-12)
             make.height.equalTo(40)
         }
-        
+
         acOnButton.snp.makeConstraints { make in
             make.leading.equalTo(acTitleLabel.snp.trailing).offset(4)
             make.bottom.equalTo(-12)
             make.width.equalTo(40)
             make.height.equalTo(40)
         }
-        
+
         acOffButton.snp.makeConstraints { make in
             make.leading.equalTo(acOnButton.snp.trailing).offset(8)
             make.bottom.equalTo(-12)
             make.width.equalTo(40)
             make.height.equalTo(40)
         }
-        
+
         closeButton.snp.makeConstraints { make in
             make.trailing.equalTo(-12)
             make.bottom.equalTo(-12)
             make.width.equalTo(80)
             make.height.equalTo(40)
         }
-        
+
         leftTimeLabel.snp.makeConstraints { make in
             make.centerX.equalToSuperview()
             make.top.equalTo(startButton.snp.bottom).offset(16)
         }
-        
+
         tipLabel.snp.makeConstraints { make in
             make.centerX.equalToSuperview()
             make.top.equalTo(leftTimeLabel.snp.bottom).offset(4)
             make.bottom.equalTo(-8)
         }
     }
-    
+
     // MARK: - Actions
-    
+
     @objc func actionStart() {
         OrderManager.shared.started = true
         onStart?()
@@ -355,41 +297,13 @@ class ControlView: UIView {
         OrderManager.shared.started = false
         onStop?()
     }
-    
+
     @objc private func actionAcOn() {
         requestControlAc(on: true)
     }
 
     @objc private func actionAcOff() {
         requestControlAc(on: false)
-    }
-
-    @objc private func actionExpandParams() {
-        guard let vc = findViewController() else { return }
-        let sheet = ParamSheetViewController(items: items) { [weak self] updatedItems in
-            guard let self = self else { return }
-            for (i, item) in updatedItems.enumerated() {
-                self.items[i] = item
-            }
-            self.collectionView.reloadData()
-            self.updateParamsSummary()
-        }
-        sheet.modalPresentationStyle = .pageSheet
-        if #available(iOS 15.0, *) {
-            if let detent = sheet.sheetPresentationController {
-                detent.detents = [.medium()]
-                detent.prefersGrabberVisible = true
-            }
-        }
-        vc.present(sheet, animated: true)
-    }
-
-    private func updateParamsSummary() {
-        let topRound    = items[0]["value"] as? Int ?? 0
-        let bottomRound = items[1]["value"] as? Int ?? 0
-        let frequency   = items[2]["value"] as? Int ?? 0
-        let shortAngle  = items[3]["value"] as? Int ?? 0
-        paramsValueLabel.text = "上轮\(topRound) · 下轮\(bottomRound) · 频率\(frequency) · 高度\(shortAngle)"
     }
 
     @objc private func actionClose() {
@@ -404,9 +318,9 @@ class ControlView: UIView {
         findViewController()?.present(alertController, animated: true)
         AudioServicesPlaySystemSound(1123)
     }
-    
+
     // MARK: - Networking
-    
+
     private func requestControlAc(on: Bool) {
         if let siteTime = OrderManager.shared.siteTime {
             HUD.showLoading(progress: -1, subtitle: "加载中...", direction: .horizontal)
@@ -421,21 +335,21 @@ class ControlView: UIView {
             HUD.show(status: .error, subtitle: "订单信息为空", direction: .horizontal)
         }
     }
-    
+
     // MARK: - Notifications
-    
+
     @objc private func siteLeftTimeUpdated(_ notification: Notification) {
         if let userInfo = notification.userInfo, let leftTime = userInfo["leftTime"] as? TimeInterval {
             self.leftTime = leftTime
         }
     }
-    
+
     // MARK: - Public methods
 
     func showVideoEntrance(subtitle: String) {
         videoEntranceView.setSubtitle(subtitle)
         videoEntranceView.isHidden = false
-        videoEntranceHeightConstraint?.update(offset: 88)
+        videoEntranceHeightConstraint?.update(offset: 72)
         UIView.animate(withDuration: 0.25) { self.layoutIfNeeded() }
     }
 
@@ -459,19 +373,19 @@ class ControlView: UIView {
             updateItem(atIndex: index, item: item)
         }
     }
-    
+
     // MARK: - Private methods
-    
+
     private func updateItem(atIndex index: Int, item: [String: AnyHashable]) {
         items.remove(at: index)
         items.insert(item, at: index)
-        
+
         collectionView.reloadData()
-        
+
         let key = item["key"] as! String
         let value = item["value"] as! Int
         print(value)
-        
+
         switch key {
         case "topRound":
             Control.topRound = UInt8(value)
@@ -489,25 +403,25 @@ class ControlView: UIView {
             break
         }
     }
-    
+
     private func playFinishTipAudio() {
         if finsihTipPlaying {
             return
         }
-        
+
         finsihTipPlaying = true
-        
+
         do {
             try AVAudioSession.sharedInstance().setCategory(.playback)
             try AVAudioSession.sharedInstance().setActive(true)
         } catch {
             print("Failed to set audio session category: \(error.localizedDescription)")
         }
-        
+
         guard let url = Bundle.main.url(forResource: "finish_tip", withExtension: "mp3") else {
             return
         }
-        
+
         do {
             audioPlayer = try AVAudioPlayer(contentsOf: url)
             audioPlayer?.volume = 1
@@ -516,23 +430,23 @@ class ControlView: UIView {
         } catch {
             print("Error loading audio file: \(error.localizedDescription)")
         }
-        
+
         audioPlayer?.play()
-        
+
         DispatchQueue.main.asyncAfter(deadline: .now() + 5) {
             self.finsihTipPlaying = false
         }
     }
-    
+
     private func showStopTipVC() {
         if stopTipShowing {
             return
         }
-        
+
         OrderManager.shared.started = false
-        
+
         stopTipShowing = true
-        
+
         if let appDelegate = UIApplication.shared.delegate as? AppDelegate,
            let tabBarController = appDelegate.tabBarController {
             if let navi = tabBarController.presentedViewController as? UINavigationController, let top = navi.topViewController {
@@ -540,19 +454,19 @@ class ControlView: UIView {
                     return
                 }
             }
-            
+
             let vc = SiteTimeFinishedViewController()
             vc.mode = .stop
             vc.modalPresentationStyle = .fullScreen
             vc.modalTransitionStyle = .coverVertical
             tabBarController.present(vc, animated: true)
         }
-        
+
         DispatchQueue.main.asyncAfter(deadline: .now() + 5) {
             self.stopTipShowing = false
         }
     }
-    
+
     private func getTimeText(_ time: TimeInterval) -> String {
         var total = time
         let hours = Int(total / 3600)
@@ -568,7 +482,7 @@ extension ControlView: UICollectionViewDataSource {
     func collectionView(_ collectionView: UICollectionView, numberOfItemsInSection section: Int) -> Int {
         return items.count
     }
-    
+
     func collectionView(_ collectionView: UICollectionView, cellForItemAt indexPath: IndexPath) -> UICollectionViewCell {
         let cell = collectionView.dequeueReusableCell(withReuseIdentifier: "ControlItemCell", for: indexPath) as! ControlItemCell
         cell.item = items[indexPath.item]
@@ -581,7 +495,7 @@ extension ControlView: UICollectionViewDataSource {
 }
 
 extension ControlView: AVAudioPlayerDelegate {
-    
+
 }
 
 class ControlItemCell: UICollectionViewCell {
@@ -591,16 +505,16 @@ class ControlItemCell: UICollectionViewCell {
     private lazy var valueLabel = makeValueLabel()
     private lazy var nameLabel = makeNameLabel()
     private lazy var minMaxLabel = makeMinMaxLabel()
-    
+
     private var timer: Timer?
     private var notify = true
-    
+
     var item: [String: AnyHashable]! {
         didSet {
             let value = item["value"] as? Int ?? 0
             let min = item["min"] as? Int ?? 0
             let max = item["max"] as? Int ?? 0
-            
+
             valueLabel.text = "\(value)"
             nameLabel.text = item["name"] as? String
             minMaxLabel.text = "(\(min)~\(max))"
@@ -613,32 +527,32 @@ class ControlItemCell: UICollectionViewCell {
                     make.centerX.equalToSuperview()
                     make.top.equalTo(16)
                     make.width.equalTo(96 + 32)
-                    make.height.equalTo(60)
+                    make.height.equalTo(40)
                 }
-                
+
                 plusButton.snp.makeConstraints { make in
                     make.trailing.equalTo(0)
                     make.top.equalTo(0)
                     make.bottom.equalTo(0)
                     make.width.equalTo(48)
                 }
-                
+
                 minusButton.snp.makeConstraints { make in
                     make.leading.equalTo(0)
                     make.top.equalTo(0)
                     make.bottom.equalTo(0)
                     make.width.equalTo(48)
                 }
-                
+
                 valueLabel.snp.makeConstraints { make in
                     make.center.equalToSuperview()
                 }
-                
+
                 nameLabel.snp.makeConstraints { make in
                     make.centerX.equalToSuperview()
                     make.top.equalTo(valueView.snp.bottom).offset(8)
                 }
-                
+
                 minMaxLabel.snp.makeConstraints { make in
                     make.centerX.equalToSuperview()
                     make.top.equalTo(nameLabel.snp.bottom).offset(4)
@@ -650,30 +564,30 @@ class ControlItemCell: UICollectionViewCell {
                     make.width.equalTo(60)
                     make.height.equalTo(96 + 32)
                 }
-                
+
                 plusButton.snp.makeConstraints { make in
                     make.leading.equalTo(0)
                     make.trailing.equalTo(0)
                     make.top.equalTo(0)
                     make.height.equalTo(48)
                 }
-                
+
                 minusButton.snp.makeConstraints { make in
                     make.leading.equalTo(0)
                     make.trailing.equalTo(0)
                     make.bottom.equalTo(0)
                     make.height.equalTo(48)
                 }
-                
+
                 valueLabel.snp.makeConstraints { make in
                     make.center.equalToSuperview()
                 }
-                
+
                 nameLabel.snp.makeConstraints { make in
                     make.centerX.equalToSuperview()
                     make.top.equalTo(valueView.snp.bottom).offset(8)
                 }
-                
+
                 minMaxLabel.snp.makeConstraints { make in
                     make.centerX.equalToSuperview()
                     make.top.equalTo(nameLabel.snp.bottom).offset(4)
@@ -682,44 +596,44 @@ class ControlItemCell: UICollectionViewCell {
         }
     }
     var itemUpdatedBlock: (([String: AnyHashable]) -> Void)?
-    
+
     override init(frame: CGRect) {
         super.init(frame: frame)
-        
+
         contentView.addSubview(valueView)
-        
+
         plusButton.addTarget(self, action: #selector(actionPlus), for: .touchUpInside)
         let plusLongPressGesture = UILongPressGestureRecognizer(target: self, action: #selector(actionPlusLongPress))
         plusLongPressGesture.minimumPressDuration = 0.5
         plusButton.addGestureRecognizer(plusLongPressGesture)
         valueView.addSubview(plusButton)
-        
+
         minusButton.addTarget(self, action: #selector(actionMinus), for: .touchUpInside)
         let minusLongPressGesture = UILongPressGestureRecognizer(target: self, action: #selector(actionMinusLongPress))
         minusLongPressGesture.minimumPressDuration = 0.5
         minusButton.addGestureRecognizer(minusLongPressGesture)
         valueView.addSubview(minusButton)
-        
+
         valueView.addSubview(valueLabel)
         contentView.addSubview(nameLabel)
         contentView.addSubview(minMaxLabel)
     }
-    
+
     required init?(coder: NSCoder) {
         fatalError("init(coder:) has not been implemented")
     }
-    
+
     private func makeValueView() -> UIView {
         let view = UIView()
         view.backgroundColor = .systemBackground
-        view.layer.cornerRadius = 30
+        view.layer.cornerRadius = 20
         view.layer.shadowColor = UIColor.black.withAlphaComponent(0.2).cgColor
         view.layer.shadowOffset = .zero
         view.layer.shadowOpacity = 1
         view.layer.shadowRadius = 8
         return view
     }
-    
+
     private func makeButton(title: String) -> UIButton {
         let button = UIButton(type: .system)
         button.tintColor = UIColor.label
@@ -727,34 +641,34 @@ class ControlItemCell: UICollectionViewCell {
         button.setTitle(title, for: .normal)
         return button
     }
-    
+
     private func makeValueLabel() -> UILabel {
         let label = UILabel()
         label.textColor = UIColor.label
         label.font = .systemFont(ofSize: 18)
         return label
     }
-    
+
     private func makeNameLabel() -> UILabel {
         let label = UILabel()
         label.textColor = UIColor.label
-        label.font = .systemFont(ofSize: 16)
-        return label
-    }
-    
-    private func makeMinMaxLabel() -> UILabel {
-        let label = UILabel()
-        label.textColor = UIColor.secondaryLabel
         label.font = .systemFont(ofSize: 14)
         return label
     }
-    
+
+    private func makeMinMaxLabel() -> UILabel {
+        let label = UILabel()
+        label.textColor = UIColor.secondaryLabel
+        label.font = .systemFont(ofSize: 12)
+        return label
+    }
+
     @objc private func actionPlus() {
         notify = true
         updateValue(plus: true)
         AudioServicesPlaySystemSound(1123)
     }
-    
+
     @objc private func actionPlusLongPress(_ gesture: UILongPressGestureRecognizer) {
         if gesture.state == .began {
             notify = false
@@ -764,13 +678,13 @@ class ControlItemCell: UICollectionViewCell {
             itemUpdatedBlock?(item)
         }
     }
-    
+
     @objc private func actionMinus() {
         notify = true
         updateValue(plus: false)
         AudioServicesPlaySystemSound(1123)
     }
-    
+
     @objc private func actionMinusLongPress(_ gesture: UILongPressGestureRecognizer) {
         if gesture.state == .began {
             notify = false
@@ -780,7 +694,7 @@ class ControlItemCell: UICollectionViewCell {
             itemUpdatedBlock?(item)
         }
     }
-    
+
     private func startTimer(plus: Bool) {
         stopTimer()
         timer = Timer.scheduledTimer(withTimeInterval: 0.05, repeats: true) { [weak self] _ in
@@ -788,18 +702,18 @@ class ControlItemCell: UICollectionViewCell {
             AudioServicesPlaySystemSound(1123)
         }
     }
-    
+
     private func stopTimer() {
         timer?.invalidate()
         timer = nil
     }
-    
+
     private func updateValue(plus: Bool) {
         var value = item["value"] as! Int
         let min = item["min"] as! Int
         let max = item["max"] as! Int
         let step = item["step"] as! Int
-        
+
         if plus {
             value += step
             if value > max {
@@ -811,10 +725,10 @@ class ControlItemCell: UICollectionViewCell {
                 value += step
             }
         }
-        
+
         item["value"] = value
         valueLabel.text = "\(value)"
-        
+
         if notify {
             itemUpdatedBlock?(item)
         }
