@@ -9,7 +9,6 @@ import SnapKit
 final class VideoEntranceView: UIView {
 
     var onTap: (() -> Void)?
-    var onStateChanged: (() -> Void)?
 
     private lazy var imageView: UIImageView = {
         let imageView = UIImageView()
