@@ -23,7 +23,7 @@ class ControlView: UIView {
 
         let layout = UICollectionViewFlowLayout()
         if horizontalLayout {
-            layout.itemSize = CGSize(width: width, height: 16 + 40 + 8 + 16 + 4 + 14 + 8)
+            layout.itemSize = CGSize(width: width, height: 16 + 56 + 8 + 18 + 4 + 16 + 16)
         } else {
             layout.itemSize = CGSize(width: width, height: 16 + 96 + 32 + 8 + 18 + 4 + 16 + 16)
         }
@@ -217,7 +217,7 @@ class ControlView: UIView {
 
         var height = 16 + 96 + 32 + 8 + 18 + 4 + 16 + 16
         if horizontalLayout {
-            height = 16 + 40 + 8 + 16 + 4 + 14 + 8
+            height = 16 + 56 + 8 + 18 + 4 + 16 + 16
         }
         collectionView.snp.makeConstraints { make in
             make.leading.equalTo(0)
@@ -527,7 +527,7 @@ class ControlItemCell: UICollectionViewCell {
                     make.centerX.equalToSuperview()
                     make.top.equalTo(16)
                     make.width.equalTo(96 + 32)
-                    make.height.equalTo(40)
+                    make.height.equalTo(56)
                 }
 
                 plusButton.snp.makeConstraints { make in
@@ -626,7 +626,7 @@ class ControlItemCell: UICollectionViewCell {
     private func makeValueView() -> UIView {
         let view = UIView()
         view.backgroundColor = .systemBackground
-        view.layer.cornerRadius = 20
+        view.layer.cornerRadius = 28
         view.layer.shadowColor = UIColor.black.withAlphaComponent(0.2).cgColor
         view.layer.shadowOffset = .zero
         view.layer.shadowOpacity = 1
@@ -652,14 +652,14 @@ class ControlItemCell: UICollectionViewCell {
     private func makeNameLabel() -> UILabel {
         let label = UILabel()
         label.textColor = UIColor.label
-        label.font = .systemFont(ofSize: 14)
+        label.font = .systemFont(ofSize: 16)
         return label
     }
 
     private func makeMinMaxLabel() -> UILabel {
         let label = UILabel()
         label.textColor = UIColor.secondaryLabel
-        label.font = .systemFont(ofSize: 12)
+        label.font = .systemFont(ofSize: 14)
         return label
     }
 
