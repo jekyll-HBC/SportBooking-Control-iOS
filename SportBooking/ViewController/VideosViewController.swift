@@ -6,7 +6,11 @@ import SnapKit
 import EZOpenSDKFramework
 #endif
 
+// MARK: - VideosViewController
+
 final class VideosViewController: UIViewController {
+
+    // MARK: - Subviews
 
     private lazy var tableView: UITableView = {
         let tv = UITableView(frame: .zero, style: .plain)
@@ -29,8 +33,12 @@ final class VideosViewController: UIViewController {
         return l
     }()
 
+    // MARK: - State
+
     private var sessions: [TrainingSession] = []
     private weak var currentPlayingCell: VideoPlayerCell?
+
+    // MARK: - Lifecycle
 
     override func viewDidLoad() {
         super.viewDidLoad()
@@ -48,10 +56,14 @@ final class VideosViewController: UIViewController {
             make.trailing.lessThanOrEqualTo(-32)
         }
 
+        setupHeaderView()
+
         NotificationCenter.default.addObserver(self, selector: #selector(onSessionsChanged),
                                                name: .TrainingSessionEnded, object: nil)
         NotificationCenter.default.addObserver(self, selector: #selector(onSessionsChanged),
                                                name: .TrainingSessionStarted, object: nil)
+        NotificationCenter.default.addObserver(self, selector: #selector(onThumbnailUpdated),
+                                               name: .CourtThumbnailUpdated, object: nil)
     }
 
     override func viewWillAppear(_ animated: Bool) {
@@ -69,8 +81,30 @@ final class VideosViewController: UIViewController {
         NotificationCenter.default.removeObserver(self)
     }
 
+    // MARK: - Setup
+
+    private func setupHeaderView() {
+        let header = UIView(frame: CGRect(x: 0, y: 0, width: 0, height: 44))
+        let label = UILabel()
+        label.text = "完整录像可上 TT 网球小程序查看"
+        label.font = .systemFont(ofSize: 13)
+        label.textColor = .secondaryLabel
+        label.textAlignment = .center
+        header.addSubview(label)
+        label.snp.makeConstraints { make in
+            make.edges.equalToSuperview().inset(UIEdgeInsets(top: 0, left: 16, bottom: 0, right: 16))
+        }
+        tableView.tableHeaderView = header
+    }
+
+    // MARK: - Data
+
     @objc private func onSessionsChanged() {
         DispatchQueue.main.async { self.reloadSessions() }
+    }
+
+    @objc private func onThumbnailUpdated() {
+        tableView.reloadData()
     }
 
     private func reloadSessions() {
@@ -174,13 +208,36 @@ final class VideoPlayerCell: UITableViewCell {
 
     var onPlayRequested: (() -> Void)?
 
-    // MARK: - Subviews
+    // MARK: - Player state
+
+    private enum PlayerDisplayState {
+        case idle        // 等待 recordFile（录像获取中 / 暂无录像）
+        case recording   // session 未结束
+        case ready       // 有 recordFile，未播放
+        case buffering   // 已调用 startPlayback，等待首帧
+        case playing     // 正在播放
+        case paused      // 已暂停
+    }
+
+    private var displayState: PlayerDisplayState = .idle {
+        didSet { applyDisplayState() }
+    }
+
+    // MARK: - Subviews — player container
 
     private let playerContainerView: UIView = {
         let v = UIView()
         v.backgroundColor = UIColor(red: 15/255, green: 15/255, blue: 15/255, alpha: 1)
         v.clipsToBounds = true
         return v
+    }()
+
+    private let thumbnailImageView: UIImageView = {
+        let iv = UIImageView()
+        iv.contentMode = .scaleAspectFill
+        iv.clipsToBounds = true
+        iv.alpha = 0
+        return iv
     }()
 
     private lazy var stateLabel: UILabel = {
@@ -199,6 +256,76 @@ final class VideoPlayerCell: UITableViewCell {
         v.isHidden = true
         return v
     }()
+
+    private let loadingIndicator: UIActivityIndicatorView = {
+        let ai = UIActivityIndicatorView(style: .medium)
+        ai.color = .white
+        ai.hidesWhenStopped = true
+        return ai
+    }()
+
+    // MARK: - Subviews — controls overlay
+
+    private let controlsOverlay: UIView = {
+        let v = UIView()
+        v.backgroundColor = UIColor.black.withAlphaComponent(0.35)
+        v.isHidden = true
+        return v
+    }()
+
+    private lazy var overlayPlayPauseButton: UIButton = {
+        let b = UIButton(type: .system)
+        b.setImage(UIImage(systemName: "play.fill", withConfiguration: UIImage.SymbolConfiguration(pointSize: 36)), for: .normal)
+        b.tintColor = .white
+        b.addTarget(self, action: #selector(handlePlayPause), for: .touchUpInside)
+        return b
+    }()
+
+    private let seekBackLabel: UILabel = {
+        let l = UILabel()
+        l.text = "« 5秒"
+        l.font = .systemFont(ofSize: 15, weight: .semibold)
+        l.textColor = .white
+        l.alpha = 0
+        return l
+    }()
+
+    private let seekFwdLabel: UILabel = {
+        let l = UILabel()
+        l.text = "5秒 »"
+        l.font = .systemFont(ofSize: 15, weight: .semibold)
+        l.textColor = .white
+        l.alpha = 0
+        return l
+    }()
+
+    private let overlayCurrentTimeLabel: UILabel = {
+        let l = UILabel()
+        l.font = .monospacedDigitSystemFont(ofSize: 11, weight: .regular)
+        l.textColor = .white
+        l.text = "0:00"
+        l.setContentHuggingPriority(.required, for: .horizontal)
+        return l
+    }()
+
+    private let overlayTotalTimeLabel: UILabel = {
+        let l = UILabel()
+        l.font = .monospacedDigitSystemFont(ofSize: 11, weight: .regular)
+        l.textColor = UIColor.white.withAlphaComponent(0.7)
+        l.text = "0:00"
+        l.setContentHuggingPriority(.required, for: .horizontal)
+        return l
+    }()
+
+    private let overlayProgressSlider: UISlider = {
+        let s = UISlider()
+        s.minimumTrackTintColor = .systemGreen
+        s.thumbTintColor = .systemGreen
+        s.value = 0
+        return s
+    }()
+
+    // MARK: - Subviews — info row
 
     private let groupLabel: UILabel = {
         let l = UILabel()
@@ -221,52 +348,17 @@ final class VideoPlayerCell: UITableViewCell {
         return l
     }()
 
-    private lazy var playPauseButton: UIButton = {
-        let b = UIButton(type: .system)
-        b.setImage(UIImage(systemName: "play.fill"), for: .normal)
-        b.tintColor = .label
-        b.addTarget(self, action: #selector(handlePlayPause), for: .touchUpInside)
-        return b
-    }()
-
-    private let progressSlider: UISlider = {
-        let s = UISlider()
-        s.minimumTrackTintColor = .systemGreen
-        s.thumbTintColor = .systemGreen
-        s.value = 0
-        return s
-    }()
-
-    private let currentTimeLabel: UILabel = {
-        let l = UILabel()
-        l.font = .monospacedDigitSystemFont(ofSize: 12, weight: .regular)
-        l.textColor = .secondaryLabel
-        l.text = "0:00"
-        l.setContentHuggingPriority(.required, for: .horizontal)
-        return l
-    }()
-
-    private let totalTimeLabel: UILabel = {
-        let l = UILabel()
-        l.font = .monospacedDigitSystemFont(ofSize: 12, weight: .regular)
-        l.textColor = .secondaryLabel
-        l.text = "0:00"
-        l.setContentHuggingPriority(.required, for: .horizontal)
-        return l
-    }()
-
     // MARK: - State
 
-    private var isPlaying = false
+    private var storedSession: TrainingSession?
     private var totalDuration: TimeInterval = 0
-    private var playStartDate: Date?
     private var progressTimer: Timer?
+    private var overlayHideTimer: Timer?
     private var isSeeking = false
 
-    #if !targetEnvironment(simulator)
+#if !targetEnvironment(simulator)
     private var player: EZPlayer?
-    private var storedSession: TrainingSession?
-    #endif
+#endif
 
     // MARK: - Init
 
@@ -276,6 +368,7 @@ final class VideoPlayerCell: UITableViewCell {
         backgroundColor = .clear
         contentView.backgroundColor = .clear
         setupUI()
+        setupGestures()
     }
 
     required init?(coder: NSCoder) { fatalError() }
@@ -283,9 +376,12 @@ final class VideoPlayerCell: UITableViewCell {
     override func prepareForReuse() {
         super.prepareForReuse()
         stopPlayback()
+        overlayHideTimer?.invalidate()
+        overlayHideTimer = nil
+        controlsOverlay.isHidden = true
     }
 
-    // MARK: - UI
+    // MARK: - UI layout
 
     private func setupUI() {
         let card = UIView()
@@ -301,14 +397,20 @@ final class VideoPlayerCell: UITableViewCell {
             make.bottom.equalTo(-6)
         }
 
-        // Video container — 16:9
+        // Player container — 16:9
         card.addSubview(playerContainerView)
+        playerContainerView.addSubview(thumbnailImageView)
         playerContainerView.addSubview(stateLabel)
         playerContainerView.addSubview(recordingDotView)
+        playerContainerView.addSubview(loadingIndicator)
+        playerContainerView.addSubview(controlsOverlay)
 
         playerContainerView.snp.makeConstraints { make in
             make.leading.trailing.top.equalToSuperview()
             make.height.equalTo(playerContainerView.snp.width).multipliedBy(9.0 / 16.0)
+        }
+        thumbnailImageView.snp.makeConstraints { make in
+            make.edges.equalToSuperview()
         }
         stateLabel.snp.makeConstraints { make in
             make.center.equalToSuperview()
@@ -320,6 +422,49 @@ final class VideoPlayerCell: UITableViewCell {
             make.trailing.equalTo(-10)
             make.width.height.equalTo(10)
         }
+        loadingIndicator.snp.makeConstraints { make in
+            make.center.equalToSuperview()
+        }
+
+        // Controls overlay
+        controlsOverlay.snp.makeConstraints { make in
+            make.edges.equalToSuperview()
+        }
+        controlsOverlay.addSubview(overlayPlayPauseButton)
+        controlsOverlay.addSubview(seekBackLabel)
+        controlsOverlay.addSubview(seekFwdLabel)
+        controlsOverlay.addSubview(overlayCurrentTimeLabel)
+        controlsOverlay.addSubview(overlayTotalTimeLabel)
+        controlsOverlay.addSubview(overlayProgressSlider)
+
+        overlayPlayPauseButton.snp.makeConstraints { make in
+            make.center.equalToSuperview()
+        }
+        seekBackLabel.snp.makeConstraints { make in
+            make.centerY.equalToSuperview()
+            make.leading.equalTo(24)
+        }
+        seekFwdLabel.snp.makeConstraints { make in
+            make.centerY.equalToSuperview()
+            make.trailing.equalTo(-24)
+        }
+        overlayCurrentTimeLabel.snp.makeConstraints { make in
+            make.leading.equalTo(12)
+            make.bottom.equalTo(-10)
+        }
+        overlayTotalTimeLabel.snp.makeConstraints { make in
+            make.trailing.equalTo(-12)
+            make.bottom.equalTo(-10)
+        }
+        overlayProgressSlider.snp.makeConstraints { make in
+            make.leading.equalTo(overlayCurrentTimeLabel.snp.trailing).offset(8)
+            make.trailing.equalTo(overlayTotalTimeLabel.snp.leading).offset(-8)
+            make.centerY.equalTo(overlayCurrentTimeLabel)
+        }
+
+        overlayProgressSlider.addTarget(self, action: #selector(sliderTouchDown), for: .touchDown)
+        overlayProgressSlider.addTarget(self, action: #selector(sliderChanged), for: .valueChanged)
+        overlayProgressSlider.addTarget(self, action: #selector(sliderReleased), for: [.touchUpInside, .touchUpOutside])
 
         // Info row
         card.addSubview(groupLabel)
@@ -338,45 +483,27 @@ final class VideoPlayerCell: UITableViewCell {
         durationLabel.snp.makeConstraints { make in
             make.leading.equalTo(12)
             make.top.equalTo(groupLabel.snp.bottom).offset(2)
-        }
-
-        // Controls row
-        card.addSubview(playPauseButton)
-        card.addSubview(currentTimeLabel)
-        card.addSubview(progressSlider)
-        card.addSubview(totalTimeLabel)
-
-        playPauseButton.snp.makeConstraints { make in
-            make.leading.equalTo(12)
-            make.top.equalTo(durationLabel.snp.bottom).offset(10)
             make.bottom.equalTo(-14)
-            make.width.height.equalTo(28)
         }
-        currentTimeLabel.snp.makeConstraints { make in
-            make.leading.equalTo(playPauseButton.snp.trailing).offset(8)
-            make.centerY.equalTo(playPauseButton)
-        }
-        totalTimeLabel.snp.makeConstraints { make in
-            make.trailing.equalTo(-12)
-            make.centerY.equalTo(playPauseButton)
-        }
-        progressSlider.snp.makeConstraints { make in
-            make.leading.equalTo(currentTimeLabel.snp.trailing).offset(8)
-            make.trailing.equalTo(totalTimeLabel.snp.leading).offset(-8)
-            make.centerY.equalTo(playPauseButton)
-        }
+    }
 
-        progressSlider.addTarget(self, action: #selector(sliderTouchDown), for: .touchDown)
-        progressSlider.addTarget(self, action: #selector(sliderChanged), for: .valueChanged)
-        progressSlider.addTarget(self, action: #selector(sliderReleased), for: [.touchUpInside, .touchUpOutside])
+    private func setupGestures() {
+        let doubleTap = UITapGestureRecognizer(target: self, action: #selector(handleDoubleTap(_:)))
+        doubleTap.numberOfTapsRequired = 2
+
+        let singleTap = UITapGestureRecognizer(target: self, action: #selector(handleSingleTap))
+        singleTap.numberOfTapsRequired = 1
+        singleTap.require(toFail: doubleTap)
+
+        playerContainerView.addGestureRecognizer(singleTap)
+        playerContainerView.addGestureRecognizer(doubleTap)
+        playerContainerView.isUserInteractionEnabled = true
     }
 
     // MARK: - Configure
 
     func configure(with session: TrainingSession, index: Int) {
-        #if !targetEnvironment(simulator)
         storedSession = session
-        #endif
 
         groupLabel.text = "第 \(index) 组训练"
 
@@ -395,78 +522,116 @@ final class VideoPlayerCell: UITableViewCell {
             let secs = Int(dur) % 60
             durationLabel.text = "\(mins)分\(secs)秒"
             durationLabel.textColor = .systemGreen
-            totalTimeLabel.text = formatTime(dur)
+            overlayTotalTimeLabel.text = formatTime(dur)
         } else {
             totalDuration = 0
             durationLabel.text = session.isComplete ? "" : "录制中..."
             durationLabel.textColor = .secondaryLabel
-            totalTimeLabel.text = "--:--"
+            overlayTotalTimeLabel.text = "--:--"
         }
 
-        updatePlayerState(session: session)
+        // 封面
+        thumbnailImageView.image = TrainingSessionManager.shared.courtThumbnail
+
+        if !session.isComplete {
+            displayState = .recording
+        } else if session.recordFetchFailed {
+            displayState = .idle   // 暂无录像
+        } else if session.recordFile == nil {
+            displayState = .idle   // 录像获取中
+        } else {
+            displayState = .ready
+        }
     }
 
-    private func updatePlayerState(session: TrainingSession) {
-        if !session.isComplete {
-            // 录制中
+    // MARK: - Display state
+
+    private func applyDisplayState() {
+        // Reset visibility
+        stateLabel.isHidden = false
+        recordingDotView.isHidden = true
+        thumbnailImageView.alpha = 0
+        loadingIndicator.stopAnimating()
+
+        switch displayState {
+        case .idle:
+            stateLabel.text = storedSession?.recordFetchFailed == true ? "暂无对应录像" : "录像获取中..."
+            stateLabel.textColor = .secondaryLabel
+            controlsOverlay.isHidden = true
+
+        case .recording:
             stateLabel.text = "录像中..."
             stateLabel.textColor = .systemRed
             recordingDotView.isHidden = false
-            setControlsEnabled(false)
-        } else if session.recordFetchFailed {
-            stateLabel.text = "暂无对应录像"
-            stateLabel.textColor = .secondaryLabel
-            recordingDotView.isHidden = true
-            setControlsEnabled(false)
-        } else if session.recordFile == nil {
-            stateLabel.text = "录像获取中..."
-            stateLabel.textColor = .secondaryLabel
-            recordingDotView.isHidden = true
-            setControlsEnabled(false)
-        } else {
-            // 可播放
-            recordingDotView.isHidden = true
+            controlsOverlay.isHidden = true
+
+        case .ready:
             #if targetEnvironment(simulator)
             stateLabel.text = "模拟器不支持视频播放\n请在真机上测试"
             stateLabel.textColor = .secondaryLabel
             #else
             stateLabel.text = nil
+            stateLabel.isHidden = true
             #endif
-            setControlsEnabled(true)
+            thumbnailImageView.alpha = thumbnailImageView.image != nil ? 1 : 0
+            controlsOverlay.isHidden = true
+            updateOverlayButton(isPlaying: false)
+
+        case .buffering:
+            stateLabel.isHidden = true
+            thumbnailImageView.alpha = thumbnailImageView.image != nil ? 1 : 0
+            loadingIndicator.startAnimating()
+            controlsOverlay.isHidden = true
+
+        case .playing:
+            stateLabel.isHidden = true
+            thumbnailImageView.alpha = 0
+            updateOverlayButton(isPlaying: true)
+
+        case .paused:
+            stateLabel.isHidden = true
+            thumbnailImageView.alpha = 0
+            updateOverlayButton(isPlaying: false)
         }
     }
 
-    private func setControlsEnabled(_ enabled: Bool) {
-        playPauseButton.isEnabled = enabled
-        progressSlider.isEnabled = enabled
-        playPauseButton.tintColor = enabled ? .label : .tertiaryLabel
+    private func updateOverlayButton(isPlaying: Bool) {
+        let name = isPlaying ? "pause.fill" : "play.fill"
+        let config = UIImage.SymbolConfiguration(pointSize: 36)
+        overlayPlayPauseButton.setImage(UIImage(systemName: name, withConfiguration: config), for: .normal)
     }
 
-    // MARK: - Playback
+    // MARK: - Playback control
 
     @objc private func handlePlayPause() {
-        if isPlaying {
-            pausePlayback()
-        } else {
+        switch displayState {
+        case .ready:
             onPlayRequested?()
             startPlayback()
+        case .playing:
+            pausePlayback()
+        case .paused:
+            resumePlayback()
+        default:
+            break
         }
+        resetOverlayHideTimer()
     }
 
     func startPlayback() {
-        guard !isPlaying else { return }
-        isPlaying = true
-        let elapsed = TimeInterval(progressSlider.value) * totalDuration
-        playStartDate = Date().addingTimeInterval(-elapsed)
-        playPauseButton.setImage(UIImage(systemName: "pause.fill"), for: .normal)
-        startProgressTimer()
+        guard displayState == .ready else { return }
+        displayState = .buffering
 
         #if !targetEnvironment(simulator)
         guard let session = storedSession,
               let file = session.recordFile,
-              let cam = session.camera ?? TrainingSessionManager.shared.cachedCamera else { return }
+              let cam = session.camera ?? TrainingSessionManager.shared.cachedCamera else {
+            displayState = .ready
+            return
+        }
         if player == nil {
             player = EZOpenSDK.createPlayer(withDeviceSerial: cam.device_serial, cameraNo: cam.channel_no)
+            player?.delegate = self
             player?.setPlayerView(playerContainerView)
         }
         player?.startPlayback(fromDevice: file)
@@ -474,70 +639,189 @@ final class VideoPlayerCell: UITableViewCell {
     }
 
     func pausePlayback() {
-        guard isPlaying else { return }
-        isPlaying = false
-        playPauseButton.setImage(UIImage(systemName: "play.fill"), for: .normal)
-        progressTimer?.invalidate()
-
+        guard displayState == .playing else { return }
         #if !targetEnvironment(simulator)
-        player?.stopPlayback()
+        player?.pausePlayback()
         #endif
+        displayState = .paused
+        stopProgressTimer()
+    }
+
+    func resumePlayback() {
+        guard displayState == .paused else { return }
+        #if !targetEnvironment(simulator)
+        player?.resumePlayback()
+        #endif
+        displayState = .playing
+        startProgressTimer()
     }
 
     func stopPlayback() {
-        isPlaying = false
-        playPauseButton.setImage(UIImage(systemName: "play.fill"), for: .normal)
         progressTimer?.invalidate()
         progressTimer = nil
-        progressSlider.value = 0
-        currentTimeLabel.text = "0:00"
 
         #if !targetEnvironment(simulator)
         player?.stopPlayback()
+        player?.destoryPlayer()
         player = nil
         #endif
+
+        overlayCurrentTimeLabel.text = "0:00"
+        overlayProgressSlider.value = 0
+        isSeeking = false
+
+        guard displayState != .idle, displayState != .recording else { return }
+        displayState = .ready
     }
 
-    // MARK: - Progress
+    // MARK: - Seek ±5 s
+
+    private func seek(by offset: TimeInterval) {
+        guard displayState == .playing || displayState == .paused else { return }
+
+        #if !targetEnvironment(simulator)
+        guard let player,
+              let start = storedSession?.startTime,
+              let end = storedSession?.endTime,
+              let currentDate = player.getOSDTime() else { return }
+
+        let target = currentDate.addingTimeInterval(offset)
+        let clampedTarget = min(max(target, start), end)
+        player.seekPlayback(clampedTarget)
+        #endif
+
+        // Update slider label immediately for responsiveness
+        let currentSlider = overlayProgressSlider.value
+        let newSlider = max(0, min(1, currentSlider + Float(offset / max(totalDuration, 1))))
+        overlayProgressSlider.value = newSlider
+        overlayCurrentTimeLabel.text = formatTime(TimeInterval(newSlider) * totalDuration)
+    }
+
+    // MARK: - Progress timer
 
     private func startProgressTimer() {
         progressTimer?.invalidate()
-        guard totalDuration > 0 else { return }
         progressTimer = Timer.scheduledTimer(withTimeInterval: 0.5, repeats: true) { [weak self] _ in
             self?.tickProgress()
         }
     }
 
+    private func stopProgressTimer() {
+        progressTimer?.invalidate()
+        progressTimer = nil
+    }
+
     private func tickProgress() {
-        guard isPlaying, !isSeeking, let start = playStartDate, totalDuration > 0 else { return }
-        let elapsed = min(Date().timeIntervalSince(start), totalDuration)
-        progressSlider.value = Float(elapsed / totalDuration)
-        currentTimeLabel.text = formatTime(elapsed)
-        if elapsed >= totalDuration {
-            progressTimer?.invalidate()
-            isPlaying = false
-            playPauseButton.setImage(UIImage(systemName: "play.fill"), for: .normal)
+        guard displayState == .playing, !isSeeking else { return }
+
+        #if !targetEnvironment(simulator)
+        guard let player,
+              let startTime = storedSession?.startTime,
+              let currentDate = player.getOSDTime(),
+              totalDuration > 0 else { return }
+
+        let elapsed = currentDate.timeIntervalSince(startTime)
+        let clamped = max(0, min(elapsed, totalDuration))
+        overlayProgressSlider.value = Float(clamped / totalDuration)
+        overlayCurrentTimeLabel.text = formatTime(clamped)
+        #endif
+    }
+
+    // MARK: - Overlay show/hide
+
+    @objc private func handleSingleTap() {
+        if controlsOverlay.isHidden {
+            // 尚未播放时，单击直接触发播放
+            if displayState == .ready {
+                onPlayRequested?()
+                startPlayback()
+                return
+            }
+            showControlsOverlay()
+        } else {
+            hideControlsOverlay()
         }
     }
 
+    @objc private func handleDoubleTap(_ gesture: UITapGestureRecognizer) {
+        guard displayState == .playing || displayState == .paused else {
+            // 双击也能触发首次播放
+            if displayState == .ready {
+                onPlayRequested?()
+                startPlayback()
+            }
+            return
+        }
+        let location = gesture.location(in: playerContainerView)
+        if location.x < playerContainerView.bounds.midX {
+            seek(by: -5)
+            flashSeekLabel(seekBackLabel)
+        } else {
+            seek(by: 5)
+            flashSeekLabel(seekFwdLabel)
+        }
+        showControlsOverlay()
+    }
+
+    private func flashSeekLabel(_ label: UILabel) {
+        label.alpha = 1
+        UIView.animate(withDuration: 0.6, delay: 0.3, options: [], animations: {
+            label.alpha = 0
+        })
+    }
+
+    private func showControlsOverlay() {
+        controlsOverlay.isHidden = false
+        resetOverlayHideTimer()
+    }
+
+    private func hideControlsOverlay() {
+        overlayHideTimer?.invalidate()
+        overlayHideTimer = nil
+        UIView.animate(withDuration: 0.2) {
+            self.controlsOverlay.alpha = 0
+        } completion: { _ in
+            self.controlsOverlay.isHidden = true
+            self.controlsOverlay.alpha = 1
+        }
+    }
+
+    private func resetOverlayHideTimer() {
+        overlayHideTimer?.invalidate()
+        // 播放中 3 秒无操作自动隐藏，暂停时保持显示
+        guard displayState == .playing else { return }
+        overlayHideTimer = Timer.scheduledTimer(withTimeInterval: 3, repeats: false) { [weak self] _ in
+            self?.hideControlsOverlay()
+        }
+    }
+
+    // MARK: - Slider
+
     @objc private func sliderTouchDown() {
         isSeeking = true
-        progressTimer?.invalidate()
+        overlayHideTimer?.invalidate()
     }
 
     @objc private func sliderChanged() {
-        currentTimeLabel.text = formatTime(TimeInterval(progressSlider.value) * totalDuration)
+        overlayCurrentTimeLabel.text = formatTime(TimeInterval(overlayProgressSlider.value) * totalDuration)
     }
 
     @objc private func sliderReleased() {
         isSeeking = false
-        let t = TimeInterval(progressSlider.value) * totalDuration
-        playStartDate = Date().addingTimeInterval(-t)
-        if isPlaying { startProgressTimer() }
+        let targetTime = TimeInterval(overlayProgressSlider.value) * totalDuration
+
         #if !targetEnvironment(simulator)
-        // player?.seek(toTime: Int32(t))  // connect to EZPlayer seek API when available
+        if let startTime = storedSession?.startTime {
+            let targetDate = startTime.addingTimeInterval(targetTime)
+            player?.seekPlayback(targetDate)
+        }
         #endif
+
+        overlayCurrentTimeLabel.text = formatTime(targetTime)
+        if displayState == .playing { resetOverlayHideTimer() }
     }
+
+    // MARK: - Helpers
 
     private func formatTime(_ seconds: TimeInterval) -> String {
         let s = max(0, Int(seconds))
@@ -547,3 +831,44 @@ final class VideoPlayerCell: UITableViewCell {
         return String(format: "%d:%02d", s / 60, s % 60)
     }
 }
+
+// MARK: - EZPlayerDelegate
+
+#if !targetEnvironment(simulator)
+extension VideoPlayerCell: EZPlayerDelegate {
+    func player(_ player: EZPlayer, didReceivedMessage messageCode: NSInteger) {
+        DispatchQueue.main.async { [weak self] in
+            guard let self else { return }
+            switch EZMessageCode(rawValue: messageCode) {
+            case .some(let code) where code == PLAYER_PLAYBACK_START:
+                self.loadingIndicator.stopAnimating()
+                self.displayState = .playing
+                self.startProgressTimer()
+                self.showControlsOverlay()
+
+            case .some(let code) where code == PLAYER_PLAYBACK_STOP || code == PLAYER_PLAYBACK_FINISHED:
+                self.stopProgressTimer()
+                self.displayState = .ready
+                self.controlsOverlay.isHidden = true
+
+            case .some(let code) where code == PLAYER_PLAYBACK_PAUSE:
+                self.displayState = .paused
+
+            default:
+                break
+            }
+        }
+    }
+
+    func player(_ player: EZPlayer, didPlayFailed error: Error) {
+        DispatchQueue.main.async { [weak self] in
+            guard let self else { return }
+            self.stopProgressTimer()
+            self.displayState = .ready
+            self.stateLabel.text = "播放失败，请重试"
+            self.stateLabel.textColor = .systemRed
+            self.stateLabel.isHidden = false
+        }
+    }
+}
+#endif
