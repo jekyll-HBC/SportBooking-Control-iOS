@@ -19,7 +19,7 @@ class ControlView: UIView {
     }()
     private lazy var collectionView: UICollectionView = {
         let width = floor((UIScreen.main.bounds.width - 16) / CGFloat(items.count))
-        horizontalLayout = false
+        horizontalLayout = width >= 160
 
         let layout = UICollectionViewFlowLayout()
         if horizontalLayout {
@@ -149,7 +149,7 @@ class ControlView: UIView {
         ["key": "shortAngle", "name": "发球高度", "min": 25, "max": 55, "step": 1, "value": 45],
     ]
     private var horizontalLayout = false
-    private var finsihTipPlaying = false
+    private var finishTipPlaying = false
     private var stopTipShowing = false
     private var audioPlayer: AVAudioPlayer? = nil
 
@@ -165,6 +165,7 @@ class ControlView: UIView {
             }
             if leftTime <= 0 {
                 OrderManager.shared.started = false
+                onStop?()
             }
         }
     }
@@ -405,11 +406,11 @@ class ControlView: UIView {
     }
 
     private func playFinishTipAudio() {
-        if finsihTipPlaying {
+        if finishTipPlaying {
             return
         }
 
-        finsihTipPlaying = true
+        finishTipPlaying = true
 
         do {
             try AVAudioSession.sharedInstance().setCategory(.playback)
@@ -434,7 +435,7 @@ class ControlView: UIView {
         audioPlayer?.play()
 
         DispatchQueue.main.asyncAfter(deadline: .now() + 5) {
-            self.finsihTipPlaying = false
+            self.finishTipPlaying = false
         }
     }
 
@@ -523,72 +524,72 @@ class ControlItemCell: UICollectionViewCell {
     var horizontalLayout = false {
         didSet {
             if horizontalLayout {
-                valueView.snp.makeConstraints { make in
+                valueView.snp.remakeConstraints { make in
                     make.centerX.equalToSuperview()
                     make.top.equalTo(16)
                     make.width.equalTo(96 + 32)
                     make.height.equalTo(56)
                 }
 
-                plusButton.snp.makeConstraints { make in
+                plusButton.snp.remakeConstraints { make in
                     make.trailing.equalTo(0)
                     make.top.equalTo(0)
                     make.bottom.equalTo(0)
                     make.width.equalTo(48)
                 }
 
-                minusButton.snp.makeConstraints { make in
+                minusButton.snp.remakeConstraints { make in
                     make.leading.equalTo(0)
                     make.top.equalTo(0)
                     make.bottom.equalTo(0)
                     make.width.equalTo(48)
                 }
 
-                valueLabel.snp.makeConstraints { make in
+                valueLabel.snp.remakeConstraints { make in
                     make.center.equalToSuperview()
                 }
 
-                nameLabel.snp.makeConstraints { make in
+                nameLabel.snp.remakeConstraints { make in
                     make.centerX.equalToSuperview()
                     make.top.equalTo(valueView.snp.bottom).offset(8)
                 }
 
-                minMaxLabel.snp.makeConstraints { make in
+                minMaxLabel.snp.remakeConstraints { make in
                     make.centerX.equalToSuperview()
                     make.top.equalTo(nameLabel.snp.bottom).offset(4)
                 }
             } else {
-                valueView.snp.makeConstraints { make in
+                valueView.snp.remakeConstraints { make in
                     make.centerX.equalToSuperview()
                     make.top.equalTo(16)
                     make.width.equalTo(60)
                     make.height.equalTo(96 + 32)
                 }
 
-                plusButton.snp.makeConstraints { make in
+                plusButton.snp.remakeConstraints { make in
                     make.leading.equalTo(0)
                     make.trailing.equalTo(0)
                     make.top.equalTo(0)
                     make.height.equalTo(48)
                 }
 
-                minusButton.snp.makeConstraints { make in
+                minusButton.snp.remakeConstraints { make in
                     make.leading.equalTo(0)
                     make.trailing.equalTo(0)
                     make.bottom.equalTo(0)
                     make.height.equalTo(48)
                 }
 
-                valueLabel.snp.makeConstraints { make in
+                valueLabel.snp.remakeConstraints { make in
                     make.center.equalToSuperview()
                 }
 
-                nameLabel.snp.makeConstraints { make in
+                nameLabel.snp.remakeConstraints { make in
                     make.centerX.equalToSuperview()
                     make.top.equalTo(valueView.snp.bottom).offset(8)
                 }
 
-                minMaxLabel.snp.makeConstraints { make in
+                minMaxLabel.snp.remakeConstraints { make in
                     make.centerX.equalToSuperview()
                     make.top.equalTo(nameLabel.snp.bottom).offset(4)
                 }
