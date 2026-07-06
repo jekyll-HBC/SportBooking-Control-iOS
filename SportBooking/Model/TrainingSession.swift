@@ -1,6 +1,7 @@
 // SportBooking/Model/TrainingSession.swift
 
 import Foundation
+import UIKit
 #if !targetEnvironment(simulator)
 import EZOpenSDKFramework
 #endif
@@ -45,8 +46,9 @@ extension TrainingSession: Codable {
 }
 
 extension Notification.Name {
-    static let TrainingSessionStarted = Notification.Name("SportBooking-TrainingSessionStarted")
-    static let TrainingSessionEnded   = Notification.Name("SportBooking-TrainingSessionEnded")
+    static let TrainingSessionStarted  = Notification.Name("SportBooking-TrainingSessionStarted")
+    static let TrainingSessionEnded    = Notification.Name("SportBooking-TrainingSessionEnded")
+    static let CourtThumbnailUpdated   = Notification.Name("SportBooking-CourtThumbnailUpdated")
 }
 
 final class TrainingSessionManager {
@@ -63,6 +65,8 @@ final class TrainingSessionManager {
     var latestSession: TrainingSession? { sessions.last }
 
     func startSession() {
+        // 幂等：已有未结束的 session 时不重复创建
+        guard latestSession?.isComplete != false else { return }
         var session = TrainingSession(startTime: Date())
         session.camera = cachedCamera
         sessions.append(session)
@@ -71,7 +75,8 @@ final class TrainingSessionManager {
     }
 
     func endSession() {
-        guard !sessions.isEmpty else { return }
+        // 幂等：没有 session 或最后一个已结束时直接返回
+        guard !sessions.isEmpty, sessions[sessions.count - 1].endTime == nil else { return }
         sessions[sessions.count - 1].endTime = Date()
         save()
         NotificationCenter.default.post(name: .TrainingSessionEnded, object: nil)
@@ -98,6 +103,33 @@ final class TrainingSessionManager {
     // MARK: - Camera 缓存（避免每次查录像都重新请求）
 
     var cachedCamera: Camera?
+
+    // MARK: - 球场封面缩略图
+
+    private var _courtThumbnail: UIImage?
+
+    var courtThumbnail: UIImage? {
+        if let cached = _courtThumbnail { return cached }
+        if let data = try? Data(contentsOf: thumbnailCacheURL),
+           let image = UIImage(data: data) {
+            _courtThumbnail = image
+            return image
+        }
+        return nil
+    }
+
+    private var thumbnailCacheURL: URL {
+        let caches = FileManager.default.urls(for: .cachesDirectory, in: .userDomainMask)[0]
+        return caches.appendingPathComponent("court_thumbnail.jpg")
+    }
+
+    func saveThumbnail(_ image: UIImage) {
+        _courtThumbnail = image
+        if let data = image.jpegData(compressionQuality: 0.8) {
+            try? data.write(to: thumbnailCacheURL)
+        }
+        NotificationCenter.default.post(name: .CourtThumbnailUpdated, object: nil)
+    }
 
     // MARK: - Persistence
 
