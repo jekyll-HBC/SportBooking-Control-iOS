@@ -18,7 +18,7 @@ final class VideoEntranceView: UIView {
         imageView.contentMode = .scaleAspectFill
 
         let playImageView = UIImageView()
-        playImageView.tintColor = .black.withAlphaComponent(0.25)
+        playImageView.tintColor = .white.withAlphaComponent(0.8)
         playImageView.image = UIImage(systemName: "play.circle.fill")
         imageView.addSubview(playImageView)
         playImageView.snp.makeConstraints { make in
@@ -51,9 +51,22 @@ final class VideoEntranceView: UIView {
         clipsToBounds = true
         createUI()
         addGestureRecognizer(UITapGestureRecognizer(target: self, action: #selector(handleTap)))
+
+        // 封面：已有缩略图直接显示，之后通过通知更新
+        imageView.image = TrainingSessionManager.shared.courtThumbnail
+        NotificationCenter.default.addObserver(
+            self,
+            selector: #selector(onThumbnailUpdated),
+            name: .CourtThumbnailUpdated,
+            object: nil
+        )
     }
 
     required init?(coder: NSCoder) { fatalError() }
+
+    deinit {
+        NotificationCenter.default.removeObserver(self)
+    }
 
     // MARK: - Public
 
@@ -84,6 +97,10 @@ final class VideoEntranceView: UIView {
             make.trailing.lessThanOrEqualTo(-8)
             make.bottom.equalTo(imageView).offset(-2)
         }
+    }
+
+    @objc private func onThumbnailUpdated() {
+        imageView.image = TrainingSessionManager.shared.courtThumbnail
     }
 
     @objc private func handleTap() {

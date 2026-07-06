@@ -9,6 +9,9 @@ import UIKit
 import SnapKit
 import JXSegmentedView
 import AVFoundation
+#if !targetEnvironment(simulator)
+import EZOpenSDKFramework
+#endif
 
 extension Notification.Name {
     static let SiteChanged = Notification.Name("SportBooking-SiteChangedNotification")
@@ -104,16 +107,17 @@ class ControlPositionViewController: UIViewController {
     private let timerDuration: TimeInterval = 1
     private var timer: DispatchSourceTimer?
     private var courseSeconds = 0
-    private var finsihTipPlaying = false
+    private var finishTipPlaying = false
     private var audioPlayer: AVAudioPlayer? = nil
     
     // MARK: - Life cycle
     
     override func viewDidLoad() {
         super.viewDidLoad()
-        
+
         setup()
         createUI()
+        bindCallbacks()
     }
     
     deinit {
@@ -165,29 +169,6 @@ class ControlPositionViewController: UIViewController {
         containerView.addSubview(selectedBallsView)
         containerView.addSubview(positionsView)
         containerView.addSubview(controlView)
-
-        // Wire start/stop to TrainingSessionManager and VideoEntranceView
-        controlView.onStart = { [weak self] in
-            TrainingSessionManager.shared.startSession()
-            self?.controlView.showVideoEntrance(subtitle: "本次训练录像")
-        }
-        controlView.onStop = { [weak self] in
-            TrainingSessionManager.shared.endSession()
-            let session = TrainingSessionManager.shared.latestSession
-            var durationText = "本次训练录像"
-            if let dur = session?.duration {
-                let mins = Int(dur) / 60
-                let secs = Int(dur) % 60
-                durationText = "\(mins)分\(secs)秒 · 点击播放"
-            }
-            self?.controlView.showVideoEntrance(subtitle: durationText)
-            // Badge the Videos tab
-            self?.tabBarController?.tabBar.items?[1].badgeValue = "●"
-        }
-        controlView.videoEntranceView.onTap = { [weak self] in
-            self?.tabBarController?.selectedIndex = 1
-            self?.tabBarController?.tabBar.items?[1].badgeValue = nil
-        }
         
         courseTipView.snp.makeConstraints { make in
             make.top.equalTo(0)
@@ -226,7 +207,50 @@ class ControlPositionViewController: UIViewController {
         
         return scrollView
     }
-    
+
+    // MARK: - Callback wiring
+
+    private func bindCallbacks() {
+        controlView.onStart = { [weak self] in
+            TrainingSessionManager.shared.startSession()
+            self?.controlView.showVideoEntrance(subtitle: "本次训练录像")
+        }
+        controlView.onStop = { [weak self] in
+            TrainingSessionManager.shared.endSession()
+            let session = TrainingSessionManager.shared.latestSession
+            var durationText = "本次训练录像"
+            if let dur = session?.duration {
+                let mins = Int(dur) / 60
+                let secs = Int(dur) % 60
+                durationText = "\(mins)分\(secs)秒 · 点击播放"
+            }
+            self?.controlView.showVideoEntrance(subtitle: durationText)
+            self?.tabBarController?.tabBar.items?[1].badgeValue = "●"
+            #if !targetEnvironment(simulator)
+            self?.captureCourtThumbnail()
+            #endif
+        }
+        controlView.videoEntranceView.onTap = { [weak self] in
+            self?.tabBarController?.selectedIndex = 1
+            self?.tabBarController?.tabBar.items?[1].badgeValue = nil
+        }
+    }
+
+    #if !targetEnvironment(simulator)
+    private func captureCourtThumbnail() {
+        guard let cam = TrainingSessionManager.shared.cachedCamera else { return }
+        EZOpenSDK.captureCamera(cam.device_serial, cameraNo: cam.channel_no) { urlString, error in
+            guard let urlString, let url = URL(string: urlString), error == nil else { return }
+            URLSession.shared.dataTask(with: url) { data, _, _ in
+                guard let data, let image = UIImage(data: data) else { return }
+                DispatchQueue.main.async {
+                    TrainingSessionManager.shared.saveThumbnail(image)
+                }
+            }.resume()
+        }
+    }
+    #endif
+
     // MARK: - Actions
     
     @objc private func actionViewCourseOffer() {
@@ -376,23 +400,23 @@ class ControlPositionViewController: UIViewController {
     }
     
     private func playFinishTipAudio() {
-        if finsihTipPlaying {
+        if finishTipPlaying {
             return
         }
-        
-        finsihTipPlaying = true
-        
+
+        finishTipPlaying = true
+
         do {
             try AVAudioSession.sharedInstance().setCategory(.playback)
             try AVAudioSession.sharedInstance().setActive(true)
         } catch {
             print("Failed to set audio session category: \(error.localizedDescription)")
         }
-        
+
         guard let url = Bundle.main.url(forResource: "course_finish_tip", withExtension: "mp3") else {
             return
         }
-        
+
         do {
             audioPlayer = try AVAudioPlayer(contentsOf: url)
             audioPlayer?.volume = 1
@@ -401,11 +425,11 @@ class ControlPositionViewController: UIViewController {
         } catch {
             print("Error loading audio file: \(error.localizedDescription)")
         }
-        
+
         audioPlayer?.play()
-        
+
         DispatchQueue.main.asyncAfter(deadline: .now() + 5) {
-            self.finsihTipPlaying = false
+            self.finishTipPlaying = false
         }
     }
 }
