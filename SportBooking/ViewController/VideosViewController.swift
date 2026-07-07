@@ -44,19 +44,26 @@ final class VideosViewController: UIViewController {
         super.viewDidLoad()
         title = "录像"
         view.backgroundColor = .systemGroupedBackground
+
+        let tipBanner = makeTipBanner()
+        view.addSubview(tipBanner)
         view.addSubview(tableView)
         view.addSubview(emptyLabel)
 
+        tipBanner.snp.makeConstraints { make in
+            make.top.equalTo(view.safeAreaLayoutGuide.snp.top)
+            make.leading.trailing.equalToSuperview()
+            make.height.equalTo(36)
+        }
         tableView.snp.makeConstraints { make in
-            make.edges.equalTo(view.safeAreaLayoutGuide)
+            make.top.equalTo(tipBanner.snp.bottom)
+            make.leading.trailing.bottom.equalTo(view.safeAreaLayoutGuide)
         }
         emptyLabel.snp.makeConstraints { make in
             make.center.equalToSuperview()
             make.leading.greaterThanOrEqualTo(32)
             make.trailing.lessThanOrEqualTo(-32)
         }
-
-        setupHeaderView()
 
         NotificationCenter.default.addObserver(self, selector: #selector(onSessionsChanged),
                                                name: .TrainingSessionEnded, object: nil)
@@ -83,18 +90,19 @@ final class VideosViewController: UIViewController {
 
     // MARK: - Setup
 
-    private func setupHeaderView() {
-        let header = UIView(frame: CGRect(x: 0, y: 0, width: 0, height: 44))
+    private func makeTipBanner() -> UIView {
+        let banner = UIView()
+        banner.backgroundColor = UIColor.systemYellow.withAlphaComponent(0.15)
         let label = UILabel()
         label.text = "完整录像可上 TT 网球小程序查看"
-        label.font = .systemFont(ofSize: 13)
-        label.textColor = .secondaryLabel
+        label.font = .systemFont(ofSize: 13, weight: .medium)
+        label.textColor = UIColor(red: 0.6, green: 0.45, blue: 0, alpha: 1)
         label.textAlignment = .center
-        header.addSubview(label)
+        banner.addSubview(label)
         label.snp.makeConstraints { make in
             make.edges.equalToSuperview().inset(UIEdgeInsets(top: 0, left: 16, bottom: 0, right: 16))
         }
-        tableView.tableHeaderView = header
+        return banner
     }
 
     // MARK: - Data
@@ -134,28 +142,47 @@ final class VideosViewController: UIViewController {
     }
 #else
     private func fetchRecordFile(for session: TrainingSession, atIndex index: Int) {
+        print("[Video] fetchRecordFile: startTime=\(session.startTime), endTime=\(String(describing: session.endTime))")
         if let camera = session.camera ?? TrainingSessionManager.shared.cachedCamera {
+            print("[Video] 有缓存摄像头: serial=\(camera.device_serial), channel=\(camera.channel_no)")
             queryNVR(deviceSerial: camera.device_serial, cameraNo: camera.channel_no, session: session, atIndex: index)
             return
         }
 
-        guard let siteId = OrderManager.shared.siteTime?.site._id else { return }
+        guard let siteId = OrderManager.shared.siteTime?.site._id else {
+            print("[Video] ❌ siteTime 为空且无缓存摄像头，标记为暂无录像")
+            TrainingSessionManager.shared.markRecordFetchFailed(for: session)
+            DispatchQueue.main.async {
+                self.sessions = TrainingSessionManager.shared.sessions.reversed()
+                self.tableView.reloadData()
+            }
+            return
+        }
+        print("[Video] 查询摄像头列表 siteId=\(siteId)")
 
         Endpoint.getSiteCameraList(siteId: siteId) { [weak self] data, error in
             guard let self else { return }
+            if let error { print("[Video] ❌ getSiteCameraList 失败: \(error)") }
             guard let data,
                   let cameraList = try? JSONDecoder().decode(CameraList.self, from: data),
-                  let camera = cameraList.data.first else { return }
-            TrainingSessionManager.shared.cachedCamera = camera
+                  let camera = cameraList.data.first else {
+                print("[Video] ❌ 摄像头列表为空或解码失败")
+                return
+            }
+            print("[Video] ✅ 摄像头: serial=\(camera.device_serial), channel=\(camera.channel_no)")
+            TrainingSessionManager.shared.setCameraIfNeeded(camera)
             self.queryNVR(deviceSerial: camera.device_serial, cameraNo: camera.channel_no, session: session, atIndex: index)
         }
     }
 
     private func queryNVR(deviceSerial: String, cameraNo: Int, session: TrainingSession, atIndex index: Int) {
         guard let endTime = session.endTime else { return }
+        print("[Video] searchRecordFile: \(session.startTime) → \(endTime)  serial=\(deviceSerial) ch=\(cameraNo)")
         EZOpenSDK.searchRecordFile(fromDevice: deviceSerial, cameraNo: cameraNo, beginTime: session.startTime, endTime: endTime) { [weak self] records, error in
             guard let self else { return }
+            if let error { print("[Video] ❌ searchRecordFile 错误: \(error)") }
             guard let records = records as? [EZDeviceRecordFile], let file = records.first else {
+                print("[Video] ❌ 未找到对应录像（共 \(records.count) 条）")
                 TrainingSessionManager.shared.markRecordFetchFailed(for: session)
                 DispatchQueue.main.async {
                     self.sessions = TrainingSessionManager.shared.sessions.reversed()
@@ -163,6 +190,7 @@ final class VideosViewController: UIViewController {
                 }
                 return
             }
+            print("[Video] ✅ 找到录像文件")
             TrainingSessionManager.shared.setRecordFile(file, for: session)
             DispatchQueue.main.async {
                 self.sessions = TrainingSessionManager.shared.sessions.reversed()
@@ -550,8 +578,10 @@ final class VideoPlayerCell: UITableViewCell {
         // Reset visibility
         stateLabel.isHidden = false
         recordingDotView.isHidden = true
-        thumbnailImageView.alpha = 0
         loadingIndicator.stopAnimating()
+
+        let hasThumbnail = thumbnailImageView.image != nil
+        thumbnailImageView.alpha = hasThumbnail ? 1 : 0
 
         switch displayState {
         case .idle:
@@ -573,13 +603,11 @@ final class VideoPlayerCell: UITableViewCell {
             stateLabel.text = nil
             stateLabel.isHidden = true
             #endif
-            thumbnailImageView.alpha = thumbnailImageView.image != nil ? 1 : 0
             controlsOverlay.isHidden = true
             updateOverlayButton(isPlaying: false)
 
         case .buffering:
             stateLabel.isHidden = true
-            thumbnailImageView.alpha = thumbnailImageView.image != nil ? 1 : 0
             loadingIndicator.startAnimating()
             controlsOverlay.isHidden = true
 
@@ -839,19 +867,20 @@ extension VideoPlayerCell: EZPlayerDelegate {
     func player(_ player: EZPlayer, didReceivedMessage messageCode: NSInteger) {
         DispatchQueue.main.async { [weak self] in
             guard let self else { return }
-            switch EZMessageCode(rawValue: messageCode) {
-            case .some(let code) where code == PLAYER_PLAYBACK_START:
+            guard let code = EZMessageCode(rawValue: messageCode) else { return }
+            switch code {
+            case .PLAYER_PLAYBACK_START:
                 self.loadingIndicator.stopAnimating()
                 self.displayState = .playing
                 self.startProgressTimer()
                 self.showControlsOverlay()
 
-            case .some(let code) where code == PLAYER_PLAYBACK_STOP || code == PLAYER_PLAYBACK_FINISHED:
+            case .PLAYER_PLAYBACK_STOP, .PLAYER_PLAYBACK_FINISHED:
                 self.stopProgressTimer()
                 self.displayState = .ready
                 self.controlsOverlay.isHidden = true
 
-            case .some(let code) where code == PLAYER_PLAYBACK_PAUSE:
+            case .PLAYER_PLAYBACK_PAUSE:
                 self.displayState = .paused
 
             default:

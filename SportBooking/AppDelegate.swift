@@ -70,12 +70,13 @@ class AppDelegate: UIResponder, UIApplicationDelegate {
     }
     
     func showLogin() {
+        showingLogin = true
         if showingLogin {
             return
         }
-        
+
         showingLogin = true
-        
+
         hideTipView()
         
         if let _ = tabBarController.presentedViewController as? LoginViewController {
@@ -244,38 +245,6 @@ class AppDelegate: UIResponder, UIApplicationDelegate {
 
         BluetoothManager.shared.autoConnect()
 
-#if targetEnvironment(simulator)
-        // 模拟器调试：注入一个 2 小时有效的假订单，跳过登录流程
-        if OrderManager.shared.siteTime == nil {
-            var fakeSite = Site()
-            fakeSite._id = "debug-site-id"
-            fakeSite.name = "调试场地"
-            fakeSite.position_sections = [
-                {
-                    var s = PositionSection(); s.title = "基础套餐"
-                    s.items = [
-                        { var i = PositionItem(); i.name = "全场均匀"; i.positions = [1,2,3,4,5,6,7,8,9,10]; i.top_round = 35; i.bottom_round = 30; i.frequency = 5; i.short_angle = 45; return i }(),
-                        { var i = PositionItem(); i.name = "左侧斜线"; i.positions = [1,2,6,7]; i.top_round = 38; i.bottom_round = 30; i.frequency = 4; i.short_angle = 42; return i }(),
-                        { var i = PositionItem(); i.name = "右侧斜线"; i.positions = [4,5,9,10]; i.top_round = 38; i.bottom_round = 30; i.frequency = 4; i.short_angle = 42; return i }(),
-                    ]
-                    return s
-                }(),
-                {
-                    var s = PositionSection(); s.title = "进阶套餐"
-                    s.items = [
-                        { var i = PositionItem(); i.name = "底线深球"; i.positions = [6,7,8,9,10]; i.top_round = 45; i.bottom_round = 40; i.frequency = 6; i.short_angle = 50; return i }(),
-                        { var i = PositionItem(); i.name = "网前短球"; i.positions = [1,2,3,4,5]; i.top_round = 30; i.bottom_round = 28; i.frequency = 3; i.short_angle = 30; return i }(),
-                    ]
-                    return s
-                }(),
-            ]
-            var fakeSiteTime = SiteTime()
-            fakeSiteTime.site = fakeSite
-            fakeSiteTime.start = Date().timeIntervalSince1970
-            fakeSiteTime.end = Date().timeIntervalSince1970 + 7200
-            OrderManager.shared.siteTime = fakeSiteTime
-        }
-#else
         if let data = UserDefaults.standard.object(forKey: "SportBooking-SiteTime") as? Data {
             let decoder = JSONDecoder()
             if let siteTime = try? decoder.decode(SiteTime.self, from: data) {
@@ -288,7 +257,6 @@ class AppDelegate: UIResponder, UIApplicationDelegate {
         } else {
             showLogin()
         }
-#endif
     }
     
     func applicationWillResignActive(_ application: UIApplication) {

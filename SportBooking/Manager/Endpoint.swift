@@ -24,11 +24,7 @@ struct Endpoint {
     static let secret = "5ca980b3fd55653fa859e2b47108198a"
     
     static let cloudfunctionURL = "https://api.weixin.qq.com/tcb/invokecloudfunction"
-#if DEBUG
-    static let cloudEnv = "tt-cloud-test-4g538klic9ed29c9"
-#else
     static let cloudEnv = "tt-cloud-3gmp5vxye8a33522"
-#endif
     
     typealias ErrorMsg = String
     

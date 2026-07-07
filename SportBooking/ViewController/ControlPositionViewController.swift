@@ -130,12 +130,17 @@ class ControlPositionViewController: UIViewController {
     
     private func setup() {
         title = "按落点"
-        
+
         view.backgroundColor = .systemBackground
-        
+
         NotificationCenter.default.addObserver(self, selector: #selector(onSiteChanged), name: .SiteChanged, object: nil)
         NotificationCenter.default.addObserver(self, selector: #selector(onSiteTimeUpdated), name: .SiteTimeUpdated, object: nil)
         NotificationCenter.default.addObserver(self, selector: #selector(onCourseOfferUpdated), name: .CourseOfferUpdated, object: nil)
+
+        // Initialize positionsView from current site (handles case where SiteChanged fired before viewDidLoad)
+        if let sections = OrderManager.shared.siteTime?.site.position_sections {
+            positionsView.positionSections = sections
+        }
     }
     
     // MARK: - Create UI
@@ -214,6 +219,12 @@ class ControlPositionViewController: UIViewController {
         controlView.onStart = { [weak self] in
             TrainingSessionManager.shared.startSession()
             self?.controlView.showVideoEntrance(subtitle: "本次训练录像")
+            #if !targetEnvironment(simulator)
+            DispatchQueue.main.asyncAfter(deadline: .now() + 10) { [weak self] in
+                guard TrainingSessionManager.shared.latestSession?.isComplete == false else { return }
+                self?.captureCourtThumbnail()
+            }
+            #endif
         }
         controlView.onStop = { [weak self] in
             TrainingSessionManager.shared.endSession()
@@ -226,9 +237,6 @@ class ControlPositionViewController: UIViewController {
             }
             self?.controlView.showVideoEntrance(subtitle: durationText)
             self?.tabBarController?.tabBar.items?[1].badgeValue = "●"
-            #if !targetEnvironment(simulator)
-            self?.captureCourtThumbnail()
-            #endif
         }
         controlView.videoEntranceView.onTap = { [weak self] in
             self?.tabBarController?.selectedIndex = 1
@@ -240,7 +248,7 @@ class ControlPositionViewController: UIViewController {
     private func captureCourtThumbnail() {
         guard let cam = TrainingSessionManager.shared.cachedCamera else { return }
         EZOpenSDK.captureCamera(cam.device_serial, cameraNo: cam.channel_no) { urlString, error in
-            guard let urlString, let url = URL(string: urlString), error == nil else { return }
+            guard error == nil, !urlString.isEmpty, let url = URL(string: urlString) else { return }
             URLSession.shared.dataTask(with: url) { data, _, _ in
                 guard let data, let image = UIImage(data: data) else { return }
                 DispatchQueue.main.async {
@@ -300,6 +308,20 @@ class ControlPositionViewController: UIViewController {
             // 新订单开始——清空上一个订单的录像记录
             TrainingSessionManager.shared.reset()
             controlView.hideVideoEntrance()
+            if let sections = OrderManager.shared.siteTime?.site.position_sections {
+                positionsView.positionSections = sections
+            }
+            // 提前缓存摄像头，保证 fetchRecordFile 在订单结束后仍能找到设备
+            #if !targetEnvironment(simulator)
+            if let siteId = OrderManager.shared.siteTime?.site._id {
+                Endpoint.getSiteCameraList(siteId: siteId) { data, _ in
+                    guard let data,
+                          let cameraList = try? JSONDecoder().decode(CameraList.self, from: data),
+                          let camera = cameraList.data.first else { return }
+                    TrainingSessionManager.shared.setCameraIfNeeded(camera)
+                }
+            }
+            #endif
         }
     }
     

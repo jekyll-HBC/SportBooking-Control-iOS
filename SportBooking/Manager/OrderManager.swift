@@ -334,7 +334,9 @@ class OrderManager {
         }
         let end = siteTime.end
         let now = Date().timeIntervalSince1970
-        
+        let remaining = end - now
+        print("[Order] checkSiteTime siteId=\(siteTime.site._id) remaining=\(Int(remaining))s (end=\(Date(timeIntervalSince1970: end)))")
+
         if now - end > OrderManager.endDelta {
             stopTimer()
             self.siteTime = nil

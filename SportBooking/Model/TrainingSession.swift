@@ -104,6 +104,17 @@ final class TrainingSessionManager {
 
     var cachedCamera: Camera?
 
+    /// 设置摄像头缓存，同时回填当前已有但 camera 为 nil 的 session（避免 startSession 先于异步查询完成）
+    func setCameraIfNeeded(_ camera: Camera) {
+        cachedCamera = camera
+        var changed = false
+        for i in sessions.indices where sessions[i].camera == nil {
+            sessions[i].camera = camera
+            changed = true
+        }
+        if changed { save() }
+    }
+
     // MARK: - 球场封面缩略图
 
     private var _courtThumbnail: UIImage?
