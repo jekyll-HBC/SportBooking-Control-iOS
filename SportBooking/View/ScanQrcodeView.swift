@@ -131,12 +131,16 @@ class ScanQrcodeView: UIView {
     }
     
     // MARK: - Setup
-    
+
     private func setup() {
         backgroundColor = .clear
-        
+
+        #if targetEnvironment(simulator)
+        // 模拟器无摄像头，跳过 AVCaptureSession 初始化
+        return
+        #else
         captureSession = AVCaptureSession()
-        
+
         if let videoDevice = AVCaptureDevice.default(.builtInWideAngleCamera, for: .video, position: .front) {
             do {
                 let videoInput = try AVCaptureDeviceInput(device: videoDevice)
@@ -154,22 +158,23 @@ class ScanQrcodeView: UIView {
             failed()
             return
         }
-        
+
         let metadataOutput = AVCaptureMetadataOutput()
-        
+
         if captureSession.canAddOutput(metadataOutput) {
             captureSession.addOutput(metadataOutput)
-            
+
             metadataOutput.setMetadataObjectsDelegate(self, queue: DispatchQueue.main)
             metadataOutput.metadataObjectTypes = [.qr]
         } else {
             failed()
             return
         }
-        
+
         layer.insertSublayer(previewLayer, at: 0)
-        
+
         NotificationCenter.default.addObserver(self, selector: #selector(applicationDidBecomeActive), name: UIApplication.didBecomeActiveNotification, object: nil)
+        #endif
     }
     
     // MARK: - Create UI

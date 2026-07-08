@@ -118,6 +118,9 @@ class ControlPositionViewController: UIViewController {
         setup()
         createUI()
         bindCallbacks()
+        // createUI 完成后约束已建立，再设置 positionsView 初始状态
+        let sections = OrderManager.shared.siteTime?.site.position_sections ?? []
+        updatePositionsView(sections: sections)
     }
     
     deinit {
@@ -136,11 +139,6 @@ class ControlPositionViewController: UIViewController {
         NotificationCenter.default.addObserver(self, selector: #selector(onSiteChanged), name: .SiteChanged, object: nil)
         NotificationCenter.default.addObserver(self, selector: #selector(onSiteTimeUpdated), name: .SiteTimeUpdated, object: nil)
         NotificationCenter.default.addObserver(self, selector: #selector(onCourseOfferUpdated), name: .CourseOfferUpdated, object: nil)
-
-        // Initialize positionsView from current site (handles case where SiteChanged fired before viewDidLoad)
-        if let sections = OrderManager.shared.siteTime?.site.position_sections {
-            positionsView.positionSections = sections
-        }
     }
     
     // MARK: - Create UI
@@ -197,10 +195,12 @@ class ControlPositionViewController: UIViewController {
             make.trailing.equalTo(-8)
         }
         
+        positionsView.isHidden = true
         positionsView.snp.makeConstraints { make in
-            make.top.equalTo(selectedBallsView.snp.bottom).offset(8)
+            make.top.equalTo(selectedBallsView.snp.bottom)
             make.leading.equalTo(8)
             make.trailing.equalTo(-8)
+            make.height.equalTo(0)
         }
         
         controlView.snp.makeConstraints { make in
@@ -220,9 +220,14 @@ class ControlPositionViewController: UIViewController {
             TrainingSessionManager.shared.startSession()
             self?.controlView.showVideoEntrance(subtitle: "本次训练录像")
             #if !targetEnvironment(simulator)
-            DispatchQueue.main.asyncAfter(deadline: .now() + 10) { [weak self] in
-                guard TrainingSessionManager.shared.latestSession?.isComplete == false else { return }
-                self?.captureCourtThumbnail()
+            // 开始后立即截一次封面，5秒后再截一次（摄像头需要时间稳定）
+            if let session = TrainingSessionManager.shared.latestSession {
+                self?.captureCourtThumbnail(for: session)
+                DispatchQueue.main.asyncAfter(deadline: .now() + 5) { [weak self] in
+                    guard let session = TrainingSessionManager.shared.latestSession,
+                          session.isComplete == false else { return }
+                    self?.captureCourtThumbnail(for: session)
+                }
             }
             #endif
         }
@@ -237,6 +242,12 @@ class ControlPositionViewController: UIViewController {
             }
             self?.controlView.showVideoEntrance(subtitle: durationText)
             self?.tabBarController?.tabBar.items?[1].badgeValue = "●"
+            #if !targetEnvironment(simulator)
+            // 停止时再截一次封面，确保录像页封面已经有内容
+            if let session = TrainingSessionManager.shared.latestSession {
+                self?.captureCourtThumbnail(for: session)
+            }
+            #endif
         }
         controlView.videoEntranceView.onTap = { [weak self] in
             self?.tabBarController?.selectedIndex = 1
@@ -245,14 +256,34 @@ class ControlPositionViewController: UIViewController {
     }
 
     #if !targetEnvironment(simulator)
-    private func captureCourtThumbnail() {
-        guard let cam = TrainingSessionManager.shared.cachedCamera else { return }
+    private func captureCourtThumbnail(for session: TrainingSession) {
+        guard let cam = session.camera ?? TrainingSessionManager.shared.cachedCamera else {
+            print("[Thumbnail] ❌ 无摄像头缓存，放弃截图")
+            return
+        }
+        print("[Thumbnail] 开始截图 serial=\(cam.device_serial)")
         EZOpenSDK.captureCamera(cam.device_serial, cameraNo: cam.channel_no) { urlString, error in
-            guard error == nil, !urlString.isEmpty, let url = URL(string: urlString) else { return }
-            URLSession.shared.dataTask(with: url) { data, _, _ in
-                guard let data, let image = UIImage(data: data) else { return }
+            if let error {
+                print("[Thumbnail] ❌ captureCamera 失败: \(error)")
+                return
+            }
+            guard !urlString.isEmpty, let url = URL(string: urlString) else {
+                print("[Thumbnail] ❌ urlString 无效: \(urlString ?? "nil")")
+                return
+            }
+            print("[Thumbnail] 下载截图 url=\(url)")
+            URLSession.shared.dataTask(with: url) { data, _, downloadError in
+                if let downloadError {
+                    print("[Thumbnail] ❌ 下载失败: \(downloadError)")
+                    return
+                }
+                guard let data, let image = UIImage(data: data) else {
+                    print("[Thumbnail] ❌ 图片数据无效")
+                    return
+                }
+                print("[Thumbnail] ✅ 截图成功，保存到 session")
                 DispatchQueue.main.async {
-                    TrainingSessionManager.shared.saveThumbnail(image)
+                    TrainingSessionManager.shared.saveThumbnail(image, for: session)
                 }
             }.resume()
         }
@@ -290,8 +321,10 @@ class ControlPositionViewController: UIViewController {
     // MARK: - Notifications
     
     @objc private func onSiteChanged(_ notification: Notification) {
-        if let site = notification.userInfo?["site"] as? Site {
-            positionsView.positionSections = site.position_sections ?? []
+        if let site = notification.userInfo?["site"] as? Site,
+           let sections = site.position_sections {
+            // 只有接口确实返回了 position_sections 才更新，避免用 ?? [] 清空现有数据
+            updatePositionsView(sections: sections)
         }
     }
     
@@ -309,7 +342,7 @@ class ControlPositionViewController: UIViewController {
             TrainingSessionManager.shared.reset()
             controlView.hideVideoEntrance()
             if let sections = OrderManager.shared.siteTime?.site.position_sections {
-                positionsView.positionSections = sections
+                updatePositionsView(sections: sections)
             }
             // 提前缓存摄像头，保证 fetchRecordFile 在订单结束后仍能找到设备
             #if !targetEnvironment(simulator)
@@ -352,7 +385,21 @@ class ControlPositionViewController: UIViewController {
     }
     
     // MARK: - Private methods
-    
+
+    private func updatePositionsView(sections: [PositionSection]) {
+        positionsView.positionSections = sections
+        let hasContent = !sections.isEmpty
+        positionsView.isHidden = !hasContent
+        positionsView.snp.remakeConstraints { make in
+            make.leading.equalTo(8)
+            make.trailing.equalTo(-8)
+            make.top.equalTo(selectedBallsView.snp.bottom).offset(hasContent ? 8 : 0)
+            if !hasContent {
+                make.height.equalTo(0)
+            }
+        }
+    }
+
     private func removePosition(_ position: Int) {
         if positions.isEmpty {
             return

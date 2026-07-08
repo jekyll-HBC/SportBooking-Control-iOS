@@ -57,7 +57,7 @@ class AppDelegate: UIResponder, UIApplicationDelegate {
 
 #if !targetEnvironment(simulator)
         EZOpenSDK.initLib(withAppKey: "3fdc754586e64e9793f2dc81973bb4c8")
-        EZOpenSDK.setAccessToken("at.8o6e2javcoulpt066nxfh7wu85f58dfx-1aor7heuw1-0tcc138-l5lszx8l0")
+        refreshEzvizToken()
 #endif
         
         TXPlayerManager.shared.setup()
@@ -70,7 +70,6 @@ class AppDelegate: UIResponder, UIApplicationDelegate {
     }
     
     func showLogin() {
-        showingLogin = true
         if showingLogin {
             return
         }
@@ -333,6 +332,21 @@ class AppDelegate: UIResponder, UIApplicationDelegate {
         }
     }
     
+    func refreshEzvizToken() {
+        Endpoint.getEzvizToken { token, error in
+            if let error {
+                print("refreshEzvizToken error: \(error)")
+                return
+            }
+            if let token {
+#if !targetEnvironment(simulator)
+                EZOpenSDK.setAccessToken(token)
+#endif
+                print("refreshEzvizToken success")
+            }
+        }
+    }
+
     private func scheduleOrderFinishFlowIfNeeded() {
         guard OrderManager.shared.siteTime == nil, !orderFinishFlowScheduled else {
             return

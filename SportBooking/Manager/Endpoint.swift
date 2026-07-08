@@ -24,7 +24,11 @@ struct Endpoint {
     static let secret = "5ca980b3fd55653fa859e2b47108198a"
     
     static let cloudfunctionURL = "https://api.weixin.qq.com/tcb/invokecloudfunction"
+    #if DEBUG
+    static let cloudEnv = "tt-cloud-test-4g538klic9ed29c9"
+    #else
     static let cloudEnv = "tt-cloud-3gmp5vxye8a33522"
+    #endif
     
     typealias ErrorMsg = String
     
@@ -275,6 +279,32 @@ struct Endpoint {
         }
     }
     
+    static func getEzvizToken(completion: @escaping (String?, ErrorMsg?) -> Void) {
+        getAccessToken() { accessToken, error in
+            if error != nil {
+                completion(nil, error)
+                return
+            }
+            AF.request(cloudfunctionURL(accessToken!, "getAccessToken"), method: .post, parameters: ["key": "ys"], encoder: JSONParameterEncoder.default).responseDecodable(of: ResponseDecodable.self) { response in
+                debugPrint("Response: \(response)")
+                switch response.result {
+                case .success(let value):
+                    if let dataString = value.resp_data,
+                       let jsonData = dataString.data(using: .utf8),
+                       let result = try? JSONSerialization.jsonObject(with: jsonData) as? [String: Any],
+                       let dataArray = result["data"] as? [[String: Any]],
+                       let token = dataArray.first?["value"] as? String {
+                        completion(token, nil)
+                    } else {
+                        completion(nil, "获取萤石Token失败，数据格式错误")
+                    }
+                case .failure(let error):
+                    completion(nil, "获取萤石Token失败，\(error.localizedDescription)")
+                }
+            }
+        }
+    }
+
     static func getSiteCameraList(siteId: String, completion: @escaping (Data?, ErrorMsg?) -> Void) {
         getAccessToken() { accessToken, error in
             if error != nil {
