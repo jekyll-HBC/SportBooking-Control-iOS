@@ -96,12 +96,14 @@ class PositionsView: UIView {
     }
     
     func reset() {
+        guard !positionSections.isEmpty else { return }
         sectionSelectedIndexs = Array(repeating: 0, count: positionSections.count)
         segmentedControl.selectedSegmentIndex = 0
         selectSection(0)
     }
     
     private func selectSection(_ index: Int) {
+        guard index >= 0, index < positionSections.count else { return }
         selectedSection = positionSections[index]
         
         let itemIndex = sectionSelectedIndexs[index]

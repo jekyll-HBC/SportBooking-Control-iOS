@@ -118,9 +118,10 @@ class ControlPositionViewController: UIViewController {
         setup()
         createUI()
         bindCallbacks()
-        // createUI 完成后约束已建立，再设置 positionsView 初始状态
-        let sections = OrderManager.shared.siteTime?.site.position_sections ?? []
-        updatePositionsView(sections: sections)
+        // createUI 完成后约束已建立，再设置 positionsView 初始状态（只在有数据时才初始化）
+        if let sections = OrderManager.shared.siteTime?.site.position_sections, !sections.isEmpty {
+            updatePositionsView(sections: sections)
+        }
     }
     
     deinit {
