@@ -110,8 +110,10 @@ class ScanQrcodeView: UIView {
     
     override func layoutSubviews() {
         super.layoutSubviews()
+        #if !targetEnvironment(simulator)
         previewLayer.frame = bounds
-        
+        #endif
+
         let size = bounds.size
         let frame = CGRect(x: (size.width - 280) / 2, y: (size.height - 280) / 2, width: 280, height: 280)
         let maskLayer = CAShapeLayer()
