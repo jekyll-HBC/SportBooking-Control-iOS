@@ -6,3 +6,6 @@ SportBooking.xcworkspace/xcuserdata/zhanglong.xcuserdatad/xcdebugger/Breakpoints
 Pods/Pods.xcodeproj/xcuserdata/aimee.xcuserdatad/xcschemes/xcschememanagement.plist
 SportBooking.xcodeproj/xcuserdata/aimee.xcuserdatad/xcschemes/xcschememanagement.plist
 SportBooking.xcworkspace/xcuserdata/aimee.xcuserdatad/xcdebugger/Breakpoints_v2.xcbkptlist
+
+.DS_Store
+xcuserdata/

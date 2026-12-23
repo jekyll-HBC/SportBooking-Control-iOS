@@ -1,5 +1,5 @@
 PODS:
-  - Alamofire (5.11.2)
+  - Alamofire (5.8.1)
   - EZOpenSDK (5.28.4)
   - JXSegmentedView (1.4.1)
   - Nuke (10.7.1)
@@ -7,7 +7,7 @@ PODS:
   - TXLiteAVSDK_Player (13.3.20845)
 
 DEPENDENCIES:
-  - Alamofire
+  - Alamofire (~> 5.8.0)
   - EZOpenSDK
   - JXSegmentedView
   - Nuke
@@ -24,13 +24,13 @@ SPEC REPOS:
     - TXLiteAVSDK_Player
 
 SPEC CHECKSUMS:
-  Alamofire: 400275dd1c6d87d95a041861d2a59da4b520a203
+  Alamofire: 3ca42e259043ee0dc5c0cdd76c4bc568b8e42af7
   EZOpenSDK: 786a27a4881cb45bb0df21fc74f0a3cfd4cb6954
   JXSegmentedView: cd73555ce2134d1656db2cb383ba9c2f36fb5078
   Nuke: 279f17a599fd1c83cf51de5e0e1f2db143a287b0
   SnapKit: d612e99e678a2d3b95bf60b0705ed0a35c03484a
   TXLiteAVSDK_Player: e6da4516930fe728f6a3df77f9dff186e049af5d
 
-PODFILE CHECKSUM: b61d844f31e313ce0700210eafe8d1cfefa924d8
+PODFILE CHECKSUM: b6a9fcbea4127ff6aee0b2a28eff214beb7162b9
 
 COCOAPODS: 1.16.2
